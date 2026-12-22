@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.luma.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientMixin",
+    "HudMixin",
+    "LightmapMixin",
+    "LightingMixin",
+    "WorldLightMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
