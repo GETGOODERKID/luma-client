@@ -21,7 +21,7 @@ public abstract class TitleScreenMixin {
     @Inject(method="init", at=@At("TAIL"))
     private void luma$addMainMenuButton(CallbackInfo ci) {
         int x=10;
-        int y=((TitleScreen)(Object)this).height-30;
+        int y=MinecraftClient.getInstance().getWindow().getScaledHeight()-30;
         addDrawableChild(ButtonWidget.builder(Text.literal("Luma Client"), button ->
             MinecraftClient.getInstance().setScreen(new LumaScreen())
         ).dimensions(x,y,100,20).build());
