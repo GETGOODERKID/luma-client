@@ -255,6 +255,20 @@ public final class LumaScreen extends Screen {
                 optionY+=17;
                 text(d,"name when the multiplayer player list is open.",cx+8,optionY+5,MUTED);
                 optionY+=20;
+            } else if(detail==16){
+                heading(d,"Armor durability panel");
+                text(d,"Equipped armor appears on the right side",cx+8,optionY+5,MUTED);
+                optionY+=17;
+                text(d,"with its icon, remaining/max durability, and",cx+8,optionY+5,MUTED);
+                optionY+=17;
+                text(d,"a green, yellow, or red condition bar.",cx+8,optionY+5,MUTED);
+                optionY+=21;
+            } else if(detail==20){
+                heading(d,"Held item durability");
+                text(d,"Shows remaining durability out of the item's",cx+8,optionY+5,MUTED);
+                optionY+=17;
+                text(d,"maximum durability, plus its percentage.",cx+8,optionY+5,MUTED);
+                optionY+=21;
             } else if(detail==14){
                 heading(d,"Keystrokes display");
                 text(d,"Shows W A S D, left Shift and Space",cx+8,optionY+5,MUTED);
