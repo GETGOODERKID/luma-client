@@ -111,7 +111,7 @@ public final class LumaScreen extends Screen {
     private boolean included(int i){
         return switch(tab){
             case 0 -> true;
-            case 1 -> i!=0 && i!=6;
+            case 1 -> i!=0 && i!=6 && i!=13;
             case 2 -> i==0 || i==6;
             case 3 -> i==5 || i==7 || i==8 || i==9 || i==13;
             default -> false;
