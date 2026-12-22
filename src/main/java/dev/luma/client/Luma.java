@@ -45,8 +45,11 @@ public final class Luma {
     }
     public static float hudScale = 0.25f, hudX = 0f, hudY = 0f;
     public static final float[] moduleScale = new float[NAMES.length];
+    public static final int[] moduleKeys = new int[NAMES.length];
+    private static final boolean[] moduleKeyHeld = new boolean[NAMES.length];
     static {
         java.util.Arrays.fill(moduleScale, 0.2f);
+        java.util.Arrays.fill(moduleKeys, GLFW.GLFW_KEY_UNKNOWN);
         java.util.Arrays.fill(moduleBackground,true); java.util.Arrays.fill(moduleAccent,true);
     }
     private static float readUnit(Properties p, String key, float fallback) {
@@ -84,6 +87,7 @@ public final class Luma {
             hudScale=readUnit(p,"hud.scale",hudScale);
             hudX=readUnit(p,"hud.x",hudX); hudY=readUnit(p,"hud.y",hudY);
             for(int i=0;i<moduleScale.length;i++) {
+                try { int key=Integer.parseInt(p.getProperty("module."+i+".key","-1")); moduleKeys[i]=(key==-1 || (key>=32 && key<=348))?key:GLFW.GLFW_KEY_UNKNOWN; } catch(NumberFormatException ignored) { moduleKeys[i]=GLFW.GLFW_KEY_UNKNOWN; }
                 moduleScale[i]=readUnit(p,"module."+i+".scale",moduleScale[i]);
                 moduleBackground[i]=Boolean.parseBoolean(p.getProperty("module."+i+".background","true"));
                 moduleAccent[i]=Boolean.parseBoolean(p.getProperty("module."+i+".accent","true"));
@@ -104,6 +108,7 @@ public final class Luma {
         p.setProperty("cross.size",""+((crossSize-1)/7f)); p.setProperty("cross.gap",""+(crossGap/6f));
         p.setProperty("cross.thickness",""+((crossThickness-1)/3f));
         for(int i=0;i<moduleScale.length;i++) {
+            p.setProperty("module."+i+".key",""+(moduleKeys[i]==GLFW.GLFW_KEY_UNKNOWN?-1:moduleKeys[i]));
             p.setProperty("module."+i+".scale",""+moduleScale[i]);
             p.setProperty("module."+i+".background",""+moduleBackground[i]);
             p.setProperty("module."+i+".accent",""+moduleAccent[i]);
@@ -124,6 +129,12 @@ public final class Luma {
             enabled[0]=!enabled[0]; save();
         }
         brightHeld=brightDown;
+        for(int i=0;i<moduleKeys.length;i++) {
+            int key=moduleKeys[i];
+            boolean keyDown=key!=GLFW.GLFW_KEY_UNKNOWN && c.player!=null && c.currentScreen==null && GLFW.glfwGetKey(c.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
+            if(keyDown && !moduleKeyHeld[i]) { enabled[i]=!enabled[i]; save(); }
+            moduleKeyHeld[i]=keyDown;
+        }
 
         // Small, throttled inventory and FPS samples keep HUD rendering inexpensive.
         if (c.player != null && ++inventoryScanTicks >= 10) {
@@ -178,7 +189,7 @@ public final class Luma {
             d.drawText(f,text,6,3,0xFFF0F5FA,false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && i != 14 && i != 22 && i != 30 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && i != 14 && i != 16 && i != 22 && i != 30 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
@@ -289,8 +300,39 @@ public final class Luma {
         }
         matrices.popMatrix();
         if (enabled[14]) drawKeystrokes(d,c);
+        if (enabled[16]) drawArmorDurability(d,c);
         if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
         if (enabled[30]) drawFpsGraph(d,c);
+    }
+
+    private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
+        if(c.player==null) return;
+        EquipmentSlot[] slots={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
+        int x=d.getScaledWindowWidth()-142, y=72, shown=0;
+        for(EquipmentSlot slot:slots) {
+            var stack=c.player.getEquippedStack(slot);
+            if(stack.isEmpty()) continue;
+            int rowY=y+shown*27;
+            d.fill(x,rowY,x+132,rowY+24,0xD51A1422);
+            d.fill(x,rowY,x+2,rowY+24,0xFF7651A8);
+            d.drawItem(stack,x+5,rowY+4);
+            String name=stack.getName().getString();
+            if(name.length()>12) name=name.substring(0,11)+"…";
+            d.drawText(c.textRenderer,name,x+27,rowY+3,0xFFEDE7F7,false);
+            if(stack.isDamageable() && stack.getMaxDamage()>0) {
+                int max=stack.getMaxDamage(), remaining=Math.max(0,max-stack.getDamage());
+                int pct=Math.round(remaining*100f/max);
+                int color=pct>60?0xFF54C78A:pct>30?0xFFFFC857:0xFFFF626D;
+                String amount=remaining+" / "+max+"  ("+pct+"%)";
+                d.drawText(c.textRenderer,amount,x+27,rowY+13,color,false);
+                d.fill(x+27,rowY+21,x+126,rowY+23,0xFF39313F);
+                int fill=Math.round(99f*remaining/max);
+                if(fill>0) d.fill(x+27,rowY+21,x+27+fill,rowY+23,color);
+            } else {
+                d.drawText(c.textRenderer,"Unbreakable",x+27,rowY+13,0xFFB9A7D8,false);
+            }
+            shown++;
+        }
     }
 
     private static void drawKey(DrawContext d,int x,int y,int width,String label,boolean pressed) {

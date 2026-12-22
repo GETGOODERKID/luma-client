@@ -1,4 +1,4 @@
-# Luma Client 1.3.0
+# Luma Client 1.4.0
 
 Fabric client mod for Minecraft Java 1.21.11, Java 21, Fabric Loader 0.18.6 or newer.
 
@@ -44,3 +44,15 @@ All eight are disabled by default and can be enabled separately in the Luma modu
 - **FPS Graph** — small FPS history graph, sampled every ten client ticks.
 
 The original monochrome module browser remains intact, with a sliding tab indicator, brief staggered card entrance, and optional low-volume UI click sounds. Movable HUD widgets are not included in this release.
+
+
+## Luma 1.4.0 — core update
+
+- Added a **Luma Client** button to the Minecraft title screen, so the module browser can be opened before entering a world.
+- Added instant module search across names and descriptions.
+- Added an independent configurable keybind to every module. Bindings are stored in Luma's own config and do not register entries in Minecraft's Controls screen. Duplicate module bindings are cleared when a key is assigned; Right Shift remains reserved for opening Luma.
+- Updated the existing UI palette to dark purple while preserving its layout and lightweight animation style.
+- Reworked Armor Durability into a right-side equipment panel with the actual equipped armor icons, remaining durability as current/max, percentage, and green/yellow/red status bar.
+- Improved the held-item durability readout to show remaining durability out of maximum durability.
+
+The 3D skin preview continues to use the active local player model when a world/player is loaded. On the title screen, Luma's browser is available, but no in-world player entity exists to render yet.

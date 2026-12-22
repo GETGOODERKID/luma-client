@@ -15,16 +15,18 @@ import org.lwjgl.glfw.GLFW;
 
 /** Monochrome, four-column module browser. */
 public final class LumaScreen extends Screen {
-    private static final int BACK=0xFF111111, PANEL=0xFF191919, CARD=0xFF242424,
-        OVER=0xFF303030, LINE=0xFF393939, TEXT=0xFFE7E7E7, MUTED=0xFFA4A4A4,
-        DIM=0xFF777777, WHITE=0xFFD3D3D3, TRACK=0xFF404040;
+    private static final int BACK=0xFF100B18, PANEL=0xFF191126, CARD=0xFF241936,
+        OVER=0xFF35234D, LINE=0xFF49345F, TEXT=0xFFF0E8FA, MUTED=0xFFC0B0D4,
+        DIM=0xFF9B86B6, WHITE=0xFFD9C4FF, TRACK=0xFF49365E;
     private static final String[] TABS={"All","HUD","Visuals","Player","Settings"};
     private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
     private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+(i%13)+".png"); }
     private int tab,detail=-1,scroll,maxScroll,drag=-1;
     private int x,y,w,h,cx,cy,cw,ch;
-    private boolean bindKey;
+    private boolean bindKey,searchFocused;
+    private int bindingModule=-1;
+    private String searchQuery="";
     private final List<Hit> hits=new ArrayList<>();
     private final List<Slider> sliders=new ArrayList<>();
     private final float[] hover=new float[ART.length], switches=new float[ART.length];
@@ -76,7 +78,7 @@ public final class LumaScreen extends Screen {
     private void layout(){
         w=Math.min(820,width-12);h=Math.min(470,height-12);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+10;cy=y+69;cw=w-20;ch=Math.max(1,h-91);
+        cx=x+10;cy=y+91;cw=w-20;ch=Math.max(1,h-113);
     }
     @Override public void render(DrawContext d,int mx,int my,float delta){
         long now=System.nanoTime();
@@ -105,10 +107,11 @@ public final class LumaScreen extends Screen {
         if(tabUnderlineX<0) tabUnderlineX=underlineTarget;
         tabUnderlineX+=(underlineTarget-tabUnderlineX)*(1-Math.exp(-dt*18));
         d.fill(Math.round(tabUnderlineX),navY+19,Math.round(tabUnderlineX)+Math.max(8,navW-13),navY+20,WHITE);
+        drawSearch(d,mx,my);
         if(detail<0 && tab!=4) renderGrid(d,mx,my);
         else renderOptions(d,mx,my);
         d.fill(x+10,y+h-21,x+w-10,y+h-20,LINE);
-        text(d,bindKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Right Shift opens Luma",x+12,y+h-15,MUTED);
+        text(d,bindingModule>=0?"Press a key for "+Luma.NAMES[bindingModule]+" · Esc cancels":bindKey?"Press a key to bind · Esc cancels":searchFocused?"Type to filter modules · Esc clears search":detail>=0?"Back to modules":"Search modules · Right Shift opens Luma",x+12,y+h-15,MUTED);
         text(d,"ESC",x+w-30,y+h-15,DIM);
         float open=Math.min(1f,(now-opened)/1_000_000_000f*speed);
         if(open<1f) {
@@ -116,14 +119,27 @@ public final class LumaScreen extends Screen {
             d.fill(0,0,width,height,((int)(90*(1-eased)))<<24);
         }
     }
+    private void drawSearch(DrawContext d,int mx,int my){
+        int sy=y+68;
+        box(d,x+10,sy,x+w-10,sy+18,5,searchFocused?0xFF38264F:CARD);
+        d.fill(x+10,sy,x+11,sy+18,searchFocused?0xFFB88AEF:LINE);
+        String shown=searchQuery.isEmpty()?"Search modules…":searchQuery;
+        text(d,fit(shown,w-58),x+18,sy+5,searchQuery.isEmpty()?DIM:TEXT);
+        if(!searchQuery.isEmpty()) text(d,"×",x+w-25,sy+4,MUTED);
+    }
     private boolean included(int i){
-        return switch(tab){
+        boolean category=switch(tab){
             case 0 -> true;
             case 1 -> i!=0 && i!=6 && i!=13 && i!=14 && i!=22;
             case 2 -> i==0 || i==6 || i==22;
             case 3 -> i==5 || i==7 || i==8 || i==9 || i==13 || i==14 || i==22 || i==24 || i==28;
             default -> false;
         };
+        if(!searchQuery.isBlank()) category=true;
+        if(!category) return false;
+        if(searchQuery.isBlank()) return true;
+        String q=searchQuery.toLowerCase(java.util.Locale.ROOT);
+        return Luma.NAMES[i].toLowerCase(java.util.Locale.ROOT).contains(q) || Luma.DESCRIPTIONS[i].toLowerCase(java.util.Locale.ROOT).contains(q);
     }
     private boolean visible(int b,int height){return b<cy+ch && b+height>cy;}
     private void renderGrid(DrawContext d,int mx,int my){
@@ -195,6 +211,12 @@ public final class LumaScreen extends Screen {
         box(d,k-4,sy-3,k+5,sy+6,4,WHITE);
         sliders.add(new Slider(a,sy+1,sw,id));optionY+=40;
     }
+    private String moduleKeyName(int index){
+        int key=Luma.moduleKeys[index];
+        if(key==GLFW.GLFW_KEY_UNKNOWN)return "Unbound";
+        String name=GLFW.glfwGetKeyName(key,0);
+        return name==null?"Key "+key:name.toUpperCase(java.util.Locale.ROOT);
+    }
     private String keyName(){
         if(Luma.brightKey<0)return "Unbound";
         String name=GLFW.glfwGetKeyName(Luma.brightKey,0);
@@ -211,6 +233,7 @@ public final class LumaScreen extends Screen {
             text(d,fit(Luma.DESCRIPTIONS[detail],cw-60),cx+54,b+19,MUTED);
             optionY+=43;
             toggleRow(d,"Enabled","Module visibility",Luma.enabled[detail],710);
+            choiceRow(d,"Module keybind",bindingModule==detail?"Press a key…":moduleKeyName(detail),800);
             if(detail==0){
                 heading(d,"Fullbright settings");
                 toggleRow(d,"Pause light updates","Requires both light channels",Luma.pauseLight,200);
@@ -299,6 +322,7 @@ public final class LumaScreen extends Screen {
             case 204 -> Luma.brightStatus=!Luma.brightStatus;
             case 205 -> Luma.tint=(Luma.tint+1)%3;
             case 206 -> {bindKey=true;return;}
+            case 800 -> {bindingModule=detail;return;}
             case 4 -> Luma.uiSounds=!Luma.uiSounds;
             case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> Luma.enabled[detail]=!Luma.enabled[detail];
@@ -309,6 +333,12 @@ public final class LumaScreen extends Screen {
     @Override public boolean mouseClicked(Click click,boolean doubled){
         double a=click.x(),b=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
+        if(b>=y+68 && b<y+86 && a>=x+10 && a<x+w-10){
+            searchFocused=true;
+            if(a>=x+w-34 && !searchQuery.isEmpty()) searchQuery="";
+            return true;
+        }
+        searchFocused=false;
         int navW=(w-20)/TABS.length;
         if(b>=y+44 && b<y+64 && a>=x+10 && a<x+w-10){
             tab=Math.min(TABS.length-1,(int)((a-x-10)/navW));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;pageStarted=System.nanoTime();playClickSound(1.04f);return true;
@@ -336,7 +366,27 @@ public final class LumaScreen extends Screen {
         }
         return super.mouseScrolled(a,b,horizontal,vertical);
     }
+    @Override public boolean charTyped(char chr,int modifiers){
+        if(searchFocused && !Character.isISOControl(chr) && searchQuery.length()<48){searchQuery+=chr;scroll=0;scrollPos=scrollGoal=0;return true;}
+        return super.charTyped(chr,modifiers);
+    }
     @Override public boolean keyPressed(KeyInput key){
+        if(bindingModule>=0){
+            int index=bindingModule; bindingModule=-1;
+            int code=key.getKeycode();
+            if(code==GLFW.GLFW_KEY_ESCAPE)return true;
+            if(code==GLFW.GLFW_KEY_BACKSPACE){Luma.moduleKeys[index]=GLFW.GLFW_KEY_UNKNOWN;Luma.save();return true;}
+            if(code>=32 && code<=348 && code!=GLFW.GLFW_KEY_RIGHT_SHIFT){
+                for(int i=0;i<Luma.moduleKeys.length;i++) if(i!=index && Luma.moduleKeys[i]==code)Luma.moduleKeys[i]=GLFW.GLFW_KEY_UNKNOWN;
+                Luma.moduleKeys[index]=code;Luma.save();
+            }
+            return true;
+        }
+        if(searchFocused){
+            if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE){searchFocused=false;searchQuery="";return true;}
+            if(key.getKeycode()==GLFW.GLFW_KEY_BACKSPACE){if(!searchQuery.isEmpty())searchQuery=searchQuery.substring(0,searchQuery.length()-1);scroll=0;scrollPos=scrollGoal=0;return true;}
+            if(key.getKeycode()==GLFW.GLFW_KEY_ENTER){searchFocused=false;return true;}
+        }
         if(bindKey){
             bindKey=false;
             if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE)return true;
