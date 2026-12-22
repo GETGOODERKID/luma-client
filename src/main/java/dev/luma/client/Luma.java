@@ -3,6 +3,7 @@ package dev.luma.client;
 import java.nio.file.*;
 import java.util.Properties;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -174,30 +175,35 @@ public final class Luma {
                     yield "CPS  L " + recentClicks(leftClicks,now) + "  R " + recentClicks(rightClicks,now);
                 }
                 case 16 -> {
-                    StringBuilder value=new StringBuilder("Armor ");
-                    int slot=0;
-                    for (var stack : c.player.getArmorItems()) {
-                        if (slot>0) value.append("  ");
-                        if (stack.isEmpty()) value.append("--");
-                        else if (stack.isDamageable()) value.append(Math.max(0,100-(stack.getDamage()*100/stack.getMaxDamage()))).append('%');
-                        else value.append("∞");
-                        slot++;
+                    StringBuilder armorLine=new StringBuilder("Armor ");
+                    for (int slot=0;slot<4;slot++) {
+                        if (slot>0) armorLine.append("  ");
+                        var equipmentSlot=switch(slot) {
+                            case 0 -> EquipmentSlot.HEAD;
+                            case 1 -> EquipmentSlot.CHEST;
+                            case 2 -> EquipmentSlot.LEGS;
+                            default -> EquipmentSlot.FEET;
+                        };
+                        var stack=c.player.getEquippedStack(equipmentSlot);
+                        if (stack.isEmpty()) armorLine.append("--");
+                        else if (stack.isDamageable()) armorLine.append(Math.max(0,100-(stack.getDamage()*100/stack.getMaxDamage()))).append('%');
+                        else armorLine.append("∞");
                     }
-                    yield value.toString();
+                    yield armorLine.toString();
                 }
                 case 17 -> {
-                    StringBuilder value=new StringBuilder("Effects ");
+                    StringBuilder effectsLine=new StringBuilder("Effects ");
                     int shown=0;
                     for (var effect : c.player.getStatusEffects()) {
-                        if (shown>0) value.append("  ·  ");
-                        value.append(effect.getEffectType().value().getName().getString());
-                        if (effect.getAmplifier()>0) value.append(' ').append(effect.getAmplifier()+1);
+                        if (shown>0) effectsLine.append("  ·  ");
+                        effectsLine.append(effect.getEffectType().value().getName().getString());
+                        if (effect.getAmplifier()>0) effectsLine.append(' ').append(effect.getAmplifier()+1);
                         int seconds=Math.max(0,effect.getDuration()/20);
-                        value.append(' ').append(seconds/60).append(':')
+                        effectsLine.append(' ').append(seconds/60).append(':')
                              .append(String.format(java.util.Locale.ROOT,"%02d",seconds%60));
                         if (++shown>=3) break;
                     }
-                    yield shown==0 ? "Effects None" : value.toString();
+                    yield shown==0 ? "Effects None" : effectsLine.toString();
                 }
                 case 18 -> {
                     if(c.crosshairTarget instanceof EntityHitResult hit) {
