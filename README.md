@@ -13,3 +13,19 @@ Fullbright pauses client-world light propagation and uses a white lightmap. Serv
 Use JDK 21 and Gradle 9.9.3, then run gradle build. Install the remapped JAR from build/libs. Mixin selectors use production intermediary names, so test the production JAR in a Fabric instance.
 
 The original UI artwork can be regenerated with Python and Pillow using tools/draw_assets.py.
+
+
+## Added HUD and player modules (1.2.0)
+
+The client now includes eight additional optional modules:
+
+- **Keystrokes** — W/A/S/D, left Shift, and Space pressed-state display.
+- **CPS Counter** — passive left/right mouse click counts over the previous second.
+- **Armor Durability** — remaining durability percentages for equipped armor.
+- **Potion Effects** — active effects, levels, and remaining timers.
+- **Target Info** — name and health of the entity under the crosshair.
+- **Held Item** — the currently held item name.
+- **Item Durability** — remaining durability percentage of the held item.
+- **World Info** — current dimension, in-game day, and time.
+
+All eight are disabled by default and can be enabled separately in the Luma module browser. The modules are read-only HUD information; they do not automate player input or alter combat behavior.
