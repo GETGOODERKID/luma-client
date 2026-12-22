@@ -2,21 +2,25 @@ package dev.luma.client;
 
 import java.nio.file.*;
 import java.util.Properties;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Luma {
-    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge"};
-    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list"};
-    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true};
+    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Effects", "Target Info", "Held Item", "Item Durability", "World Info"};
+    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time"};
+    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
     public static int lightLevel=15, tint=0, brightKey=GLFW.GLFW_KEY_G;
     public static int crossSize=5, crossGap=2, crossThickness=1;
     public static final boolean[] moduleBackground=new boolean[NAMES.length], moduleAccent=new boolean[NAMES.length], moduleShadow=new boolean[NAMES.length];
-    private static boolean brightHeld;
+    private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
+    private static final long[] leftClicks = new long[64], rightClicks = new long[64];
+    private static int leftClickIndex, rightClickIndex;
     public static boolean pauseLighting() { return enabled[0] && pauseLight && blockLight && skyLight; }
     public static int lightCoordinates(int packed) {
         if(!enabled[0]) return packed;
@@ -110,6 +114,23 @@ public final class Luma {
             enabled[0]=!enabled[0]; save();
         }
         brightHeld=brightDown;
+
+        // Passive click sampling for the CPS HUD. No synthetic input is generated.
+        boolean inGame = c.currentScreen == null && c.player != null;
+        boolean leftDown = inGame && GLFW.glfwGetMouseButton(c.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean rightDown = inGame && GLFW.glfwGetMouseButton(c.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+        long now = System.currentTimeMillis();
+        if (leftDown && !leftMouseHeld) leftClicks[leftClickIndex++ % leftClicks.length] = now;
+        if (rightDown && !rightMouseHeld) rightClicks[rightClickIndex++ % rightClicks.length] = now;
+        leftMouseHeld = leftDown;
+        rightMouseHeld = rightDown;
+    }
+
+    private static int recentClicks(long[] clicks, long now) {
+        int count = 0;
+        long cutoff = now - 1000L;
+        for (long time : clicks) if (time >= cutoff && time > 0L) count++;
+        return count;
     }
     public static void hud(DrawContext d) {
         MinecraftClient c = MinecraftClient.getInstance();
@@ -129,7 +150,7 @@ public final class Luma {
             d.drawText(f,text,6,3,0xFFF0F5FA,false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && i != 14 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
@@ -148,6 +169,64 @@ public final class Luma {
                     long seconds=(System.currentTimeMillis()-START)/1000;
                     yield String.format(java.util.Locale.ROOT, "Session %02d:%02d", seconds/60, seconds%60);
                 }
+                case 15 -> {
+                    long now=System.currentTimeMillis();
+                    yield "CPS  L " + recentClicks(leftClicks,now) + "  R " + recentClicks(rightClicks,now);
+                }
+                case 16 -> {
+                    StringBuilder value=new StringBuilder("Armor ");
+                    int slot=0;
+                    for (var stack : c.player.getArmorItems()) {
+                        if (slot>0) value.append("  ");
+                        if (stack.isEmpty()) value.append("--");
+                        else if (stack.isDamageable()) value.append(Math.max(0,100-(stack.getDamage()*100/stack.getMaxDamage()))).append('%');
+                        else value.append("∞");
+                        slot++;
+                    }
+                    yield value.toString();
+                }
+                case 17 -> {
+                    StringBuilder value=new StringBuilder("Effects ");
+                    int shown=0;
+                    for (var effect : c.player.getStatusEffects()) {
+                        if (shown>0) value.append("  ·  ");
+                        value.append(effect.getEffectType().value().getName().getString());
+                        if (effect.getAmplifier()>0) value.append(' ').append(effect.getAmplifier()+1);
+                        int seconds=Math.max(0,effect.getDuration()/20);
+                        value.append(' ').append(seconds/60).append(':')
+                             .append(String.format(java.util.Locale.ROOT,"%02d",seconds%60));
+                        if (++shown>=3) break;
+                    }
+                    yield shown==0 ? "Effects None" : value.toString();
+                }
+                case 18 -> {
+                    if(c.crosshairTarget instanceof EntityHitResult hit) {
+                        var target=hit.getEntity();
+                        if(target instanceof LivingEntity living) {
+                            yield "Target " + target.getName().getString() + "  "
+                                + String.format(java.util.Locale.ROOT,"%.1f/%.1f HP",living.getHealth(),living.getMaxHealth());
+                        }
+                        yield "Target " + target.getName().getString();
+                    }
+                    yield "Target —";
+                }
+                case 19 -> {
+                    var stack=c.player.getMainHandStack();
+                    yield stack.isEmpty() ? "Held Empty" : "Held " + stack.getName().getString();
+                }
+                case 20 -> {
+                    var stack=c.player.getMainHandStack();
+                    if(!stack.isDamageable()) yield "Durability —";
+                    int remaining=Math.max(0,100-(stack.getDamage()*100/stack.getMaxDamage()));
+                    yield "Durability " + remaining + "%";
+                }
+                case 21 -> {
+                    long dayTime=c.world==null?0:c.world.getTimeOfDay();
+                    long clock=Math.floorMod(dayTime+6000L,24000L);
+                    int hour=(int)(clock/1000L), minute=(int)((clock%1000L)*60L/1000L);
+                    String dimension=c.world==null?"—":c.world.getRegistryKey().getValue().getPath();
+                    yield String.format(java.util.Locale.ROOT,"%s  Day %d  %02d:%02d",dimension,dayTime/24000L+1,hour,minute);
+                }
                 default -> "";
             };
             int w = f.getWidth(value) + 13;
@@ -160,7 +239,29 @@ public final class Luma {
             y += Math.round(18*ms);
         }
         matrices.popMatrix();
+        if (enabled[14]) drawKeystrokes(d,c);
     }
+
+    private static void drawKey(DrawContext d,int x,int y,int width,String label,boolean pressed) {
+        int fill=pressed?0xFF667F72:0xD923252A;
+        d.fill(x,y,x+width,y+18,0xFF555B64);
+        d.fill(x+1,y+1,x+width-1,y+17,fill);
+        d.drawText(MinecraftClient.getInstance().textRenderer,label,
+            x+(width-MinecraftClient.getInstance().textRenderer.getWidth(label))/2,
+            y+5,0xFFF2F2F2,false);
+    }
+
+    private static void drawKeystrokes(DrawContext d,MinecraftClient c) {
+        long window=c.getWindow().getHandle();
+        int x=10,y=d.getScaledWindowHeight()-66;
+        drawKey(d,x+22,y,20,"W",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_W)==GLFW.GLFW_PRESS);
+        drawKey(d,x,y+20,20,"A",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_A)==GLFW.GLFW_PRESS);
+        drawKey(d,x+22,y+20,20,"S",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_S)==GLFW.GLFW_PRESS);
+        drawKey(d,x+44,y+20,20,"D",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_D)==GLFW.GLFW_PRESS);
+        drawKey(d,x+66,y+20,34,"SHFT",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_LEFT_SHIFT)==GLFW.GLFW_PRESS);
+        drawKey(d,x,y+40,64,"SPACE",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_SPACE)==GLFW.GLFW_PRESS);
+    }
+
     public static void crosshair(DrawContext d) {
         int x = d.getScaledWindowWidth()/2, y = d.getScaledWindowHeight()/2;
         int size=crossSize,gap=crossGap,t=crossThickness,half=t/2;
