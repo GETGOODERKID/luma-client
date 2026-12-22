@@ -113,7 +113,7 @@ public final class LumaScreen extends Screen {
             case 0 -> true;
             case 1 -> i!=0 && i!=6;
             case 2 -> i==0 || i==6;
-            case 3 -> i==5 || i==7 || i==8 || i==9;
+            case 3 -> i==5 || i==7 || i==8 || i==9 || i==13;
             default -> false;
         };
     }
@@ -215,6 +215,12 @@ public final class LumaScreen extends Screen {
                 slider(d,"Arm length",""+Luma.crossSize,(Luma.crossSize-1)/7f,11);
                 slider(d,"Center gap",""+Luma.crossGap,Luma.crossGap/6f,12);
                 slider(d,"Thickness",""+Luma.crossThickness,(Luma.crossThickness-1)/3f,13);
+            } else if(detail==13){
+                heading(d,"Player list indicator");
+                text(d,"Shows a small Luma badge beside your own",cx+8,optionY+5,MUTED);
+                optionY+=17;
+                text(d,"name when the multiplayer player list is open.",cx+8,optionY+5,MUTED);
+                optionY+=20;
             } else {
                 heading(d,"HUD appearance");
                 slider(d,"Module scale",String.format(java.util.Locale.ROOT,"%.2fx",0.75f+Luma.moduleScale[detail]*1.25f),Luma.moduleScale[detail],100+detail);
