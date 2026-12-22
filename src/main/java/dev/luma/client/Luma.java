@@ -7,9 +7,9 @@ import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Luma {
-    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time"};
-    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch"};
-    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false};
+    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge"};
+    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list"};
+    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
@@ -129,7 +129,7 @@ public final class Luma {
             d.drawText(f,text,6,3,0xFFF0F5FA,false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 6 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
