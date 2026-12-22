@@ -1,4 +1,4 @@
-# Luma Client 1.1.0
+# Luma Client 1.3.0
 
 Fabric client mod for Minecraft Java 1.21.11, Java 21, Fabric Loader 0.18.6 or newer.
 
@@ -29,3 +29,18 @@ The client now includes eight additional optional modules:
 - **World Info** — current dimension, in-game day, and time.
 
 All eight are disabled by default and can be enabled separately in the Luma module browser. The modules are read-only HUD information; they do not automate player input or alter combat behavior.
+
+
+## Luma 1.3.0 additions
+
+- **3D Skin** — renders the current player skin in the menu and as an optional in-game model.
+- **XP Info** — current experience level and progress percentage.
+- **Inventory Counts** — cached counts for totems, ender pearls, arrows, and firework rockets.
+- **Chunk Info** — current chunk coordinates.
+- **Block Info** — name and coordinates of the block under the crosshair.
+- **Saturation** — current food saturation value.
+- **Nearby Players** — number of other players in the current world.
+- **Weather** — current rain/thunder state.
+- **FPS Graph** — small FPS history graph, sampled every ten client ticks.
+
+The original monochrome module browser remains intact, with a sliding tab indicator, brief staggered card entrance, and optional low-volume UI click sounds. Movable HUD widgets are not included in this release.

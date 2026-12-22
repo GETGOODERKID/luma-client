@@ -5,6 +5,8 @@ import java.util.List;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
@@ -28,6 +30,8 @@ public final class LumaScreen extends Screen {
     private final float[] hover=new float[ART.length], switches=new float[ART.length];
     private long lastFrame=System.nanoTime();
     private final long opened=System.nanoTime();
+    private long pageStarted=System.nanoTime();
+    private float tabUnderlineX=-1;
     private float dt;
     private double scrollPos,scrollGoal;
     private record Hit(int x,int y,int w,int h,int id) {
@@ -87,7 +91,8 @@ public final class LumaScreen extends Screen {
         art(d,LOGO,x+10,y+8,26,26,128,128);
         text(d,"Luma Client",x+43,y+10,TEXT);
         text(d,"Module browser",x+43,y+22,DIM);
-        text(d,"v1.2.0",x+w-42,y+15,DIM);
+        text(d,"v1.3.0",x+w-86,y+15,DIM);
+        if(client!=null && client.player!=null) Luma.drawSkin(d,client,x+w-48,y+2,x+w-12,y+39,23,mx,my);
         d.fill(x+10,y+39,x+w-10,y+40,LINE);
         int navX=x+10, navY=y+44, navW=(w-20)/TABS.length;
         for(int i=0;i<TABS.length;i++){
@@ -95,8 +100,11 @@ public final class LumaScreen extends Screen {
             boolean over=mx>=a && mx<a+navW-3 && my>=navY && my<navY+20;
             box(d,a,navY,a+navW-3,navY+20,4,tab==i?OVER:over?CARD:PANEL);
             center(d,fit(TABS[i],navW-6),a+(navW-3)/2,navY+6,tab==i?TEXT:MUTED);
-            if(tab==i) d.fill(a+5,navY+19,a+navW-8,navY+20,WHITE);
         }
+        float underlineTarget=navX+tab*navW+5;
+        if(tabUnderlineX<0) tabUnderlineX=underlineTarget;
+        tabUnderlineX+=(underlineTarget-tabUnderlineX)*(1-Math.exp(-dt*18));
+        d.fill(Math.round(tabUnderlineX),navY+19,Math.round(tabUnderlineX)+Math.max(8,navW-13),navY+20,WHITE);
         if(detail<0 && tab!=4) renderGrid(d,mx,my);
         else renderOptions(d,mx,my);
         d.fill(x+10,y+h-21,x+w-10,y+h-20,LINE);
@@ -111,9 +119,9 @@ public final class LumaScreen extends Screen {
     private boolean included(int i){
         return switch(tab){
             case 0 -> true;
-            case 1 -> i!=0 && i!=6 && i!=13 && i!=14;
-            case 2 -> i==0 || i==6;
-            case 3 -> i==5 || i==7 || i==8 || i==9 || i==13 || i==14;
+            case 1 -> i!=0 && i!=6 && i!=13 && i!=14 && i!=22;
+            case 2 -> i==0 || i==6 || i==22;
+            case 3 -> i==5 || i==7 || i==8 || i==9 || i==13 || i==14 || i==22 || i==24 || i==28;
             default -> false;
         };
     }
@@ -126,7 +134,10 @@ public final class LumaScreen extends Screen {
         int n=0;
         float rate=1f-(float)Math.exp(-dt/(Luma.animation==0?0.065:Luma.animation==1?0.12:0.20));
         for(int i=0;i<ART.length;i++)if(included(i)){
-            int a=cx+(n%cols)*(card+gap), b=cy+(n/cols)*row-scroll;n++;
+            int a=cx+(n%cols)*(card+gap), b=cy+(n/cols)*row-scroll;
+            int order=n++;
+            float reveal=Math.max(0f,Math.min(1f,(System.nanoTime()-pageStarted-order*8_000_000L)/180_000_000f));
+            b+=Math.round((1f-reveal)*4f);
             if(!visible(b,row-gap))continue;
             boolean over=mx>=a && mx<a+card && my>=Math.max(cy,b) && my<Math.min(cy+ch,b+row-gap);
             hover[i]=ease(hover[i],over?1:0,rate);
@@ -227,6 +238,16 @@ public final class LumaScreen extends Screen {
                 optionY+=17;
                 text(d,"with a pressed-state highlight near the bottom-left.",cx+8,optionY+5,MUTED);
                 optionY+=20;
+            } else if(detail==22){
+                heading(d,"3D skin preview");
+                text(d,"Uses your currently loaded Minecraft skin.",cx+8,optionY+5,MUTED);
+                optionY+=17;
+                text(d,"The in-game model stays fixed in the top-right.",cx+8,optionY+5,MUTED);
+                optionY+=20;
+            } else if(detail==30){
+                heading(d,"FPS history");
+                text(d,"A small graph updates every half second.",cx+8,optionY+5,MUTED);
+                optionY+=20;
             } else {
                 heading(d,"HUD appearance");
                 slider(d,"Module scale",String.format(java.util.Locale.ROOT,"%.2fx",0.75f+Luma.moduleScale[detail]*1.25f),Luma.moduleScale[detail],100+detail);
@@ -241,6 +262,7 @@ public final class LumaScreen extends Screen {
             slider(d,"Vertical position",Math.round(Luma.hudY*100)+"%",Luma.hudY,2);
             heading(d,"Interface");
             slider(d,"Animation speed",new String[]{"Low","Medium","High"}[Luma.animation],Luma.animation/2f,3);
+            toggleRow(d,"UI sounds","Play a quiet click on menu actions",Luma.uiSounds,4);
         }
         d.disableScissor();
         maxScroll=Math.max(0,optionY+scroll-cy-ch+5);scroll=Math.min(scroll,maxScroll);
@@ -260,7 +282,11 @@ public final class LumaScreen extends Screen {
             default -> {if(id>=100 && id<100+ART.length)Luma.moduleScale[id-100]=v;}
         }
     }
+    private void playClickSound(float pitch){
+        if(Luma.uiSounds && client!=null) client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK,pitch,0.45f));
+    }
     private void action(int id){
+        playClickSound(0.96f + (id%5)*0.035f);
         if(id>=600 && id<600+ART.length){detail=id-600;scroll=0;scrollPos=scrollGoal=0;return;}
         if(id>=500 && id<500+ART.length){int i=id-500;Luma.moduleShadow[i]=!Luma.moduleShadow[i];}
         else if(id>=400 && id<400+ART.length){int i=id-400;Luma.moduleAccent[i]=!Luma.moduleAccent[i];}
@@ -273,6 +299,7 @@ public final class LumaScreen extends Screen {
             case 204 -> Luma.brightStatus=!Luma.brightStatus;
             case 205 -> Luma.tint=(Luma.tint+1)%3;
             case 206 -> {bindKey=true;return;}
+            case 4 -> Luma.uiSounds=!Luma.uiSounds;
             case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> Luma.enabled[detail]=!Luma.enabled[detail];
             default -> {if(id>=0 && id<ART.length)Luma.enabled[id]=!Luma.enabled[id];}
@@ -284,12 +311,12 @@ public final class LumaScreen extends Screen {
         if(click.button()!=0)return super.mouseClicked(click,doubled);
         int navW=(w-20)/TABS.length;
         if(b>=y+44 && b<y+64 && a>=x+10 && a<x+w-10){
-            tab=Math.min(TABS.length-1,(int)((a-x-10)/navW));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;
+            tab=Math.min(TABS.length-1,(int)((a-x-10)/navW));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;pageStarted=System.nanoTime();playClickSound(1.04f);return true;
         }
         if(detail>=0 && b>=y+h-21 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
             for(Slider s:sliders)if(s.has(a,b)){
-                drag=s.id;setSlider(drag,(float)((a-s.x)/s.w));Luma.save();return true;
+                drag=s.id;setSlider(drag,(float)((a-s.x)/s.w));Luma.save();playClickSound(1.08f);return true;
             }
             // Options buttons take priority over their containing cards.
             for(int i=hits.size()-1;i>=0;i--){Hit hit=hits.get(i);if(hit.has(a,b)){action(hit.id);return true;}}

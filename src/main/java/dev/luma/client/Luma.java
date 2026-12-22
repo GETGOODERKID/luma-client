@@ -5,14 +5,17 @@ import java.util.Properties;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.item.Items;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Luma {
-    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Effects", "Target Info", "Held Item", "Item Durability", "World Info"};
-    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time"};
-    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false};
+    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Effects", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph"};
+    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph"};
+    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
@@ -20,8 +23,12 @@ public final class Luma {
     public static int crossSize=5, crossGap=2, crossThickness=1;
     public static final boolean[] moduleBackground=new boolean[NAMES.length], moduleAccent=new boolean[NAMES.length], moduleShadow=new boolean[NAMES.length];
     private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
+    public static boolean uiSounds = true;
     private static final long[] leftClicks = new long[64], rightClicks = new long[64];
     private static int leftClickIndex, rightClickIndex;
+    private static int inventoryScanTicks, cachedTotems, cachedPearls, cachedArrows, cachedRockets;
+    private static int fpsSampleTicks, fpsSampleIndex;
+    private static final int[] fpsSamples = new int[30];
     public static boolean pauseLighting() { return enabled[0] && pauseLight && blockLight && skyLight; }
     public static int lightCoordinates(int packed) {
         if(!enabled[0]) return packed;
@@ -59,6 +66,7 @@ public final class Luma {
             p.load(in);
             for (int i = 0; i < enabled.length; i++) enabled[i] = Boolean.parseBoolean(p.getProperty(NAMES[i], "" + enabled[i]));
             animation = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("animation", "0"))));
+            uiSounds = Boolean.parseBoolean(p.getProperty("ui.sounds", "true"));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
             skyLight=Boolean.parseBoolean(p.getProperty("bright.sky","true"));
@@ -87,6 +95,7 @@ public final class Luma {
         Properties p = new Properties();
         for (int i = 0; i < enabled.length; i++) p.setProperty(NAMES[i], "" + enabled[i]);
         p.setProperty("animation", "" + animation);
+        p.setProperty("ui.sounds", "" + uiSounds);
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));
@@ -115,6 +124,24 @@ public final class Luma {
             enabled[0]=!enabled[0]; save();
         }
         brightHeld=brightDown;
+
+        // Small, throttled inventory and FPS samples keep HUD rendering inexpensive.
+        if (c.player != null && ++inventoryScanTicks >= 10) {
+            inventoryScanTicks = 0;
+            int totems=0, pearls=0, arrows=0, rockets=0;
+            for (int slot=0; slot<c.player.getInventory().size(); slot++) {
+                var stack=c.player.getInventory().getStack(slot);
+                if (stack.isOf(Items.TOTEM_OF_UNDYING)) totems += stack.getCount();
+                else if (stack.isOf(Items.ENDER_PEARL)) pearls += stack.getCount();
+                else if (stack.isOf(Items.ARROW)) arrows += stack.getCount();
+                else if (stack.isOf(Items.FIREWORK_ROCKET)) rockets += stack.getCount();
+            }
+            cachedTotems=totems; cachedPearls=pearls; cachedArrows=arrows; cachedRockets=rockets;
+        }
+        if (++fpsSampleTicks >= 10) {
+            fpsSampleTicks=0;
+            fpsSamples[fpsSampleIndex++ % fpsSamples.length]=c.getCurrentFps();
+        }
 
         // Passive click sampling for the CPS HUD. No synthetic input is generated.
         boolean inGame = c.currentScreen == null && c.player != null;
@@ -151,7 +178,7 @@ public final class Luma {
             d.drawText(f,text,6,3,0xFFF0F5FA,false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && i != 14 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && i != 14 && i != 22 && i != 30 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
@@ -233,6 +260,22 @@ public final class Luma {
                     String dimension=c.world==null?"—":c.world.getRegistryKey().getValue().getPath();
                     yield String.format(java.util.Locale.ROOT,"%s  Day %d  %02d:%02d",dimension,dayTime/24000L+1,hour,minute);
                 }
+                case 23 -> String.format(java.util.Locale.ROOT,"XP %d  %d%%",c.player.experienceLevel,Math.round(c.player.experienceProgress*100f));
+                case 24 -> "Items  T"+cachedTotems+"  P"+cachedPearls+"  A"+cachedArrows+"  R"+cachedRockets;
+                case 25 -> {
+                    var pos=c.player.getBlockPos();
+                    yield "Chunk "+Math.floorDiv(pos.getX(),16)+" / "+Math.floorDiv(pos.getZ(),16);
+                }
+                case 26 -> {
+                    if(c.world!=null && c.crosshairTarget instanceof BlockHitResult hit) {
+                        var pos=hit.getBlockPos();
+                        yield c.world.getBlockState(pos).getBlock().getName().getString()+"  "+pos.getX()+" "+pos.getY()+" "+pos.getZ();
+                    }
+                    yield "Block —";
+                }
+                case 27 -> String.format(java.util.Locale.ROOT,"Saturation %.1f",c.player.getHungerManager().getSaturationLevel());
+                case 28 -> "Players "+(c.world==null?0:Math.max(0,c.world.getPlayers().size()-1));
+                case 29 -> c.world==null?"Weather —":c.world.isThundering()?"Thunder":c.world.isRaining()?"Rain":"Clear";
                 default -> "";
             };
             int w = f.getWidth(value) + 13;
@@ -246,6 +289,8 @@ public final class Luma {
         }
         matrices.popMatrix();
         if (enabled[14]) drawKeystrokes(d,c);
+        if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
+        if (enabled[30]) drawFpsGraph(d,c);
     }
 
     private static void drawKey(DrawContext d,int x,int y,int width,String label,boolean pressed) {
@@ -266,6 +311,24 @@ public final class Luma {
         drawKey(d,x+44,y+20,20,"D",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_D)==GLFW.GLFW_PRESS);
         drawKey(d,x+66,y+20,34,"SHFT",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_LEFT_SHIFT)==GLFW.GLFW_PRESS);
         drawKey(d,x,y+40,64,"SPACE",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_SPACE)==GLFW.GLFW_PRESS);
+    }
+
+    public static void drawSkin(DrawContext d,MinecraftClient c,int x1,int y1,int x2,int y2,int size,float mouseX,float mouseY) {
+        if(c.player!=null) InventoryScreen.drawEntity(d,x1,y1,x2,y2,size,0.0625f,mouseX,mouseY,c.player);
+    }
+
+    private static void drawFpsGraph(DrawContext d,MinecraftClient c) {
+        int x=d.getScaledWindowWidth()-91, y=d.getScaledWindowHeight()-42;
+        d.fill(x,y,x+83,y+36,0xC0181818);
+        d.fill(x,y,x+83,y+1,0xFF858585);
+        d.drawText(c.textRenderer,"FPS",x+4,y+3,0xFFE8E8E8,false);
+        d.drawText(c.textRenderer,Integer.toString(c.getCurrentFps()),x+58,y+3,0xFFE8E8E8,false);
+        for(int i=0;i<24;i++) {
+            int index=Math.floorMod(fpsSampleIndex-24+i,fpsSamples.length);
+            int value=fpsSamples[index];
+            int barHeight=value<=0?1:Math.max(1,Math.min(17,value/12));
+            d.fill(x+4+i*3,y+31-barHeight,x+6+i*3,y+31,0xFFBFC4CA);
+        }
     }
 
     public static void crosshair(DrawContext d) {
