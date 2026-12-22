@@ -6,6 +6,7 @@
   "client": [
     "ClientMixin",
     "HudMixin",
+    "PlayerListHudMixin",
     "LightmapMixin",
     "LightingMixin",
     "WorldLightMixin"
