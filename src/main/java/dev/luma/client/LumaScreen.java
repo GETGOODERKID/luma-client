@@ -283,7 +283,7 @@ public final class LumaScreen extends Screen {
         }
     }
     private void playClickSound(float pitch){
-        if(Luma.uiSounds && client!=null) client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK,pitch,0.45f));
+        if(Luma.uiSounds && client!=null) client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK.value(),pitch,0.45f));
     }
     private void action(int id){
         playClickSound(0.96f + (id%5)*0.035f);
