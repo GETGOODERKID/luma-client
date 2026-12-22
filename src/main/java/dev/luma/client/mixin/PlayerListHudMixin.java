@@ -29,7 +29,7 @@ public abstract class PlayerListHudMixin {
             return;
         }
 
-        if (client.player.getUuid().equals(entry.getProfile().getId())) {
+        if (client.player.getUuid().equals(entry.getProfile().id())) {
             Text currentName = cir.getReturnValue();
             if (currentName != null) {
                 cir.setReturnValue(currentName.copy().append(LUMA_BADGE));
