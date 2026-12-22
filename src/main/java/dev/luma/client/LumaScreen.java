@@ -19,7 +19,7 @@ public final class LumaScreen extends Screen {
     private static final String[] TABS={"All","HUD","Visuals","Player","Settings"};
     private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
     private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
-    static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+i+".png"); }
+    static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+(i%13)+".png"); }
     private int tab,detail=-1,scroll,maxScroll,drag=-1;
     private int x,y,w,h,cx,cy,cw,ch;
     private boolean bindKey;
@@ -87,7 +87,7 @@ public final class LumaScreen extends Screen {
         art(d,LOGO,x+10,y+8,26,26,128,128);
         text(d,"Luma Client",x+43,y+10,TEXT);
         text(d,"Module browser",x+43,y+22,DIM);
-        text(d,"v1.2",x+w-34,y+15,DIM);
+        text(d,"v1.2.0",x+w-42,y+15,DIM);
         d.fill(x+10,y+39,x+w-10,y+40,LINE);
         int navX=x+10, navY=y+44, navW=(w-20)/TABS.length;
         for(int i=0;i<TABS.length;i++){
@@ -111,9 +111,9 @@ public final class LumaScreen extends Screen {
     private boolean included(int i){
         return switch(tab){
             case 0 -> true;
-            case 1 -> i!=0 && i!=6 && i!=13;
+            case 1 -> i!=0 && i!=6 && i!=13 && i!=14;
             case 2 -> i==0 || i==6;
-            case 3 -> i==5 || i==7 || i==8 || i==9 || i==13;
+            case 3 -> i==5 || i==7 || i==8 || i==9 || i==13 || i==14;
             default -> false;
         };
     }
@@ -220,6 +220,12 @@ public final class LumaScreen extends Screen {
                 text(d,"Shows a small Luma badge beside your own",cx+8,optionY+5,MUTED);
                 optionY+=17;
                 text(d,"name when the multiplayer player list is open.",cx+8,optionY+5,MUTED);
+                optionY+=20;
+            } else if(detail==14){
+                heading(d,"Keystrokes display");
+                text(d,"Shows W A S D, left Shift and Space",cx+8,optionY+5,MUTED);
+                optionY+=17;
+                text(d,"with a pressed-state highlight near the bottom-left.",cx+8,optionY+5,MUTED);
                 optionY+=20;
             } else {
                 heading(d,"HUD appearance");
