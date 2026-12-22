@@ -357,7 +357,11 @@ public final class Luma {
     }
 
     public static void drawSkin(DrawContext d,MinecraftClient c,int x1,int y1,int x2,int y2,int size,float mouseX,float mouseY) {
-        if(c.player!=null) InventoryScreen.drawEntity(d,x1,y1,x2,y2,size,0.0625f,mouseX,mouseY,c.player);
+        if(c.player!=null) {
+            float localX=mouseX==0f?0f:mouseX-(x1+x2)*0.5f;
+            float localY=mouseY==0f?0f:mouseY-(y1+y2)*0.5f;
+            InventoryScreen.drawEntity(d,x1,y1,x2,y2,size,0.0625f,localX,localY,c.player);
+        }
     }
 
     private static void drawFpsGraph(DrawContext d,MinecraftClient c) {
