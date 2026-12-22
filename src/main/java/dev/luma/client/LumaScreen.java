@@ -380,9 +380,9 @@ public final class LumaScreen extends Screen {
         }
         return super.mouseScrolled(a,b,horizontal,vertical);
     }
-    @Override public boolean charTyped(char chr,int modifiers){
-        if(searchFocused && !Character.isISOControl(chr) && searchQuery.length()<48){searchQuery+=chr;scroll=0;scrollPos=scrollGoal=0;return true;}
-        return super.charTyped(chr,modifiers);
+    @Override public boolean charTyped(net.minecraft.client.input.CharInput input){
+        if(searchFocused && input.isValidChar() && searchQuery.length()<48){searchQuery+=input.asString();scroll=0;scrollPos=scrollGoal=0;return true;}
+        return super.charTyped(input);
     }
     @Override public boolean keyPressed(KeyInput key){
         if(bindingModule>=0){
