@@ -260,9 +260,10 @@ public final class Luma {
                 }
                 case 20 -> {
                     var stack=c.player.getMainHandStack();
-                    if(!stack.isDamageable()) yield "Durability —";
-                    int remaining=Math.max(0,100-(stack.getDamage()*100/stack.getMaxDamage()));
-                    yield "Durability " + remaining + "%";
+                    if(!stack.isDamageable() || stack.getMaxDamage()<=0) yield "Durability —";
+                    int max=stack.getMaxDamage(), remaining=Math.max(0,max-stack.getDamage());
+                    int percent=Math.round(remaining*100f/max);
+                    yield "Durability " + remaining + " / " + max + " (" + percent + "%)";
                 }
                 case 21 -> {
                     long dayTime=c.world==null?0:c.world.getTimeOfDay();
