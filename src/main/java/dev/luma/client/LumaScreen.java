@@ -390,7 +390,7 @@ public final class LumaScreen extends Screen {
             int code=key.getKeycode();
             if(code==GLFW.GLFW_KEY_ESCAPE)return true;
             if(code==GLFW.GLFW_KEY_BACKSPACE){Luma.moduleKeys[index]=GLFW.GLFW_KEY_UNKNOWN;Luma.save();return true;}
-            if(code>=32 && code<=348 && code!=GLFW.GLFW_KEY_RIGHT_SHIFT){
+            if(code>=32 && code<=348 && code!=GLFW.GLFW_KEY_RIGHT_SHIFT && code!=Luma.brightKey){
                 for(int i=0;i<Luma.moduleKeys.length;i++) if(i!=index && Luma.moduleKeys[i]==code)Luma.moduleKeys[i]=GLFW.GLFW_KEY_UNKNOWN;
                 Luma.moduleKeys[index]=code;Luma.save();
             }
