@@ -83,7 +83,7 @@ public final class Veyra {
             p.load(in);
             for (int i = 0; i < enabled.length; i++) enabled[i] = Boolean.parseBoolean(p.getProperty(NAMES[i], "" + enabled[i]));
             enabled[13] = true; // Permanent identity marker, not a toggleable module.
-            enabled[7]=false; enabled[9]=false; enabled[10]=false; enabled[29]=false; enabled[30]=false;
+            enabled[7]=false; enabled[8]=false; enabled[9]=false; enabled[10]=false; enabled[29]=false; enabled[30]=false;
             animation = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("animation", "0"))));
             uiSounds = Boolean.parseBoolean(p.getProperty("ui.sounds", "true"));
             try {
@@ -561,9 +561,9 @@ public final class Veyra {
             int py=cy-(int)Math.round(Math.cos(a)*radius);
             d.fill(px,py,px+1,py+1,0xCFE5EAF2);
         }
-        String[] dirs={"N","E","S","W"};
-        double[] bearings={180.0,270.0,0.0,90.0};
-        for(int i=0;i<4;i++){
+        String[] dirs={"N","NE","E","SE","S","SW","W","NW"};
+        double[] bearings={180.0,225.0,270.0,315.0,0.0,45.0,90.0,135.0};
+        for(int i=0;i<dirs.length;i++){
             double a=Math.toRadians(bearings[i]-yaw);
             int px=cx+(int)Math.round(Math.sin(a)*20.0);
             int py=cy-(int)Math.round(Math.cos(a)*20.0);
@@ -572,7 +572,9 @@ public final class Veyra {
             d.drawText(c.textRenderer,label,px-c.textRenderer.getWidth(label)/2,py-3,col,true);
         }
         d.fill(cx-2,cy-2,cx+2,cy+2,0xFF5FA8FF);
-        String facing=c.player.getHorizontalFacing().asString().toUpperCase(java.util.Locale.ROOT);
+        int facingIndex=Math.floorMod(Math.round((180.0f-yaw)/45.0f),8);
+        String facingName={"North","Northeast","East","Southeast","South","Southwest","West","Northwest"}[facingIndex];
+        String facing=facingName;
         int labelWidth=c.textRenderer.getWidth(facing);
         d.fill(cx-labelWidth/2-3,cy+30,cx+labelWidth/2+4,cy+43,0xB0202732);
         d.drawText(c.textRenderer,facing,cx-labelWidth/2,cy+33,0xFFEAF0F8,false);
