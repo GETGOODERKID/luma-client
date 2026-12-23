@@ -9,7 +9,7 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
 
-/** Original Veyra UI feedback sounds; no vanilla sound aliases. */
+/** Veyra's signature UI soundscape: layered chimes, clicks and distinct module state cues. */
 public final class LumaSounds {
     private static final Identifier OPEN_ID=Identifier.of("luma_client","ui.menu_open");
     private static final Identifier CLICK_ID=Identifier.of("luma_client","ui.menu_click");
