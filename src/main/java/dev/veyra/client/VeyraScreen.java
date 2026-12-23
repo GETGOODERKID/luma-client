@@ -306,8 +306,8 @@ if(page==0){
                 choiceRow(d,"Toggle key",bindKey?"Press a key…":keyName(),206);
             } else if(detail==36){
                 heading(d,"Motion Blur");
-                slider(d,"Blur strength",String.format(java.util.Locale.ROOT,"%.2f",Veyra.motionBlurStrength),Veyra.motionBlurStrength,37);
-                toggleRow(d,"Quality profile","Full-resolution history; off uses half-res",Veyra.motionBlurQuality,39);
+                slider(d,"Blur strength",String.format(java.util.Locale.ROOT,"%.2f",Veyra.motionBlurStrength),(Veyra.motionBlurStrength-0.05f)/0.8f,37);
+                toggleRow(d,"High quality","Use 24 blur samples instead of 12",Veyra.motionBlurQuality,39);
             } else if(detail==11){
                 heading(d,"Ping display");
                 text(d,"Shows the latest latency reported by the server. The server controls when this value refreshes.",cx+8,optionY+4,MUTED);
