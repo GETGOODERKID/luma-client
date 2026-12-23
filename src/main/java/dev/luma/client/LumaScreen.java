@@ -91,8 +91,8 @@ public final class LumaScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.max(1,Math.min(Math.min(1480,Math.round(width*0.78)),width-32));
-        h=Math.max(1,Math.min(Math.min(680,Math.round(height*0.62)),height-32));
+        w=Math.max(1,Math.min(Math.min(1480,(int)Math.round(width*0.78)),width-32));
+        h=Math.max(1,Math.min(Math.min(680,(int)Math.round(height*0.62)),height-32));
         x=(width-w)/2;y=(height-h)/2;
         cx=x+200;cy=y+64;cw=Math.max(120,w-212);ch=Math.max(1,h-86);
     }
