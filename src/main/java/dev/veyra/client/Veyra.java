@@ -234,6 +234,7 @@ public final class Veyra {
 
         synchronized void record(long now) {
             prune(now);
+            if(size>0 && now-timestamps[(head+size-1)%CAPACITY]<8_000_000L)return;
             if(size==CAPACITY) {
                 head=(head+1)%CAPACITY;
                 size--;
@@ -573,8 +574,8 @@ public final class Veyra {
         d.fill(cx-2,cy-2,cx+2,cy+2,0xFF5FA8FF);
         String facing=c.player.getHorizontalFacing().asString().toUpperCase(java.util.Locale.ROOT);
         int labelWidth=c.textRenderer.getWidth(facing);
-        d.fill(cx-labelWidth/2-3,cy+26,cx+labelWidth/2+4,cy+39,0xB0202732);
-        d.drawText(c.textRenderer,facing,cx-labelWidth/2,cy+29,0xFFEAF0F8,false);
+        d.fill(cx-labelWidth/2-3,cy+30,cx+labelWidth/2+4,cy+43,0xB0202732);
+        d.drawText(c.textRenderer,facing,cx-labelWidth/2,cy+33,0xFFEAF0F8,false);
     }
 
     private static void drawFpsGraph(DrawContext d,MinecraftClient c) {
