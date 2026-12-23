@@ -38,6 +38,7 @@ public final class MotionBlur {
     private static GpuSampler sampler;
     private static int targetWidth = -1, targetHeight = -1;
     private static boolean cameraValid, failed;
+    private static Object lastWorld;
     private static float previousYaw, previousPitch;
     private static long previousFrameNanos;
 
@@ -103,6 +104,8 @@ public final class MotionBlur {
         scratchTarget = new SimpleFramebuffer("Veyra Motion Blur", width, height, false);
         targetWidth = width;
         targetHeight = height;
+        cameraValid = false;
+        previousFrameNanos = 0L;
         return scratchTarget.getColorAttachment() != null
             && scratchTarget.getColorAttachmentView() != null;
     }
@@ -122,7 +125,13 @@ public final class MotionBlur {
         if (!Veyra.enabled[36] || client.player == null || client.world == null) {
             cameraValid = false;
             previousFrameNanos = 0L;
+            lastWorld = client.world;
             return;
+        }
+        if (lastWorld != client.world) {
+            lastWorld = client.world;
+            cameraValid = false;
+            previousFrameNanos = 0L;
         }
 
         Camera camera = client.gameRenderer.getCamera();
@@ -174,7 +183,10 @@ public final class MotionBlur {
 
             float fov = Math.max(1.0f, client.options.getFov().getValue().floatValue());
             float aspect = (float) width / (float) height;
-            float horizontalFov = Math.max(1.0f, fov * aspect);
+            float horizontalFov = (float) Math.toDegrees(
+                2.0 * Math.atan(Math.tan(Math.toRadians(fov * 0.5)) * aspect)
+            );
+            horizontalFov = Math.max(1.0f, horizontalFov);
 
             float velocityX = -(deltaYaw / horizontalFov) * frameScale;
             float velocityY = (deltaPitch / fov) * frameScale;
@@ -189,11 +201,20 @@ public final class MotionBlur {
             float pixelMotion = (float) Math.sqrt(
                 velocityX * velocityX * width * width + velocityY * velocityY * height * height
             );
-            int sampleCount = Veyra.motionBlurQuality ? 20 : 10;
-            sampleCount = Math.max(4, Math.min(sampleCount, (int) Math.ceil(pixelMotion) + 4));
+            int sampleCount = Veyra.motionBlurQuality ? 24 : 12;
+            sampleCount = Math.max(6, Math.min(sampleCount, (int) Math.ceil(pixelMotion) + 6));
             uploadConfig(velocityX, velocityY, sampleCount, 1.0f);
 
-            try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+            GpuTexture source = mainTarget.getColorAttachment();
+            GpuTexture destination = scratchTarget.getColorAttachment();
+            if (source == null || destination == null || source == destination) return;
+
+            // Keep an untouched copy in the scratch target first. If pipeline setup or
+            // drawing fails, the main framebuffer is never overwritten with bad output.
+            var encoder = RenderSystem.getDevice().createCommandEncoder();
+            encoder.copyTextureToTexture(source, destination, 0, 0, 0, 0, 0, width, height);
+
+            try (RenderPass pass = encoder.createRenderPass(
                     () -> "Veyra/Motion Blur",
                     scratchTarget.getColorAttachmentView(),
                     OptionalInt.empty())) {
@@ -203,13 +224,8 @@ public final class MotionBlur {
                 pass.draw(0, 3);
             }
 
-            GpuTexture source = scratchTarget.getColorAttachment();
-            GpuTexture destination = mainTarget.getColorAttachment();
-            if (source == null || destination == null) return;
-
-            RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
-                source, destination, 0, 0, 0, 0, 0, width, height
-            );
+            // Submit the completed pass result back only after the render pass closes.
+            encoder.copyTextureToTexture(destination, source, 0, 0, 0, 0, 0, width, height);
         } catch (RuntimeException exception) {
             failed = true;
             cameraValid = false;
