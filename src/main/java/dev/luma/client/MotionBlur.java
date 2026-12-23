@@ -2,54 +2,74 @@ package dev.luma.client;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.texture.GlTexture;
+import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
-/**
- * Previous-frame blending for the HUD render pipeline.
- * Capture happens at GameRenderer.render HEAD, before the next frame clears
- * the main framebuffer. Drawing is queued by DrawContext and therefore must
- * not be followed by a same-frame copy into the sampled texture.
- */
+/** Temporal frame blending at HUD start. Quality=true uses full resolution; off downsamples to half. */
 public final class MotionBlur {
-    private static final Identifier TEXTURE=Identifier.of("luma_client","motion_blur");
-    private static NativeImageBackedTexture history;
-    private static int width=-1,height=-1;
-    private static boolean ready;
-    private MotionBlur() {}
-
-    public static void capture() {
-        MinecraftClient client=MinecraftClient.getInstance();
-        if(!Luma.enabled[36] || client.player==null || client.options.hudHidden) {
-            ready=false;
-            return;
-        }
-        int fw=client.getWindow().getFramebufferWidth(), fh=client.getWindow().getFramebufferHeight();
-        if(fw<1 || fh<1) return;
-        if(history==null || fw!=width || fh!=height) {
-            if(history!=null) client.getTextureManager().destroyTexture(TEXTURE);
-            history=new NativeImageBackedTexture("veyra_motion_history",fw,fh,false);
-            client.getTextureManager().registerTexture(TEXTURE,history);
-            width=fw; height=fh; ready=false;
-        }
-        if(!(history.getGlTexture() instanceof GlTexture gl)) return;
-        int previous=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D,gl.getGlId());
-        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,fw,fh);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D,previous);
-        ready=true;
-    }
-
-    public static void render(DrawContext context) {
-        MinecraftClient client=MinecraftClient.getInstance();
-        if(!Luma.enabled[36] || client.player==null || client.options.hudHidden || !ready) return;
-        int fw=client.getWindow().getFramebufferWidth(), fh=client.getWindow().getFramebufferHeight();
-        if(fw<1 || fh<1) return;
-        int alpha=(int)(Math.max(0.02f,Math.min(0.65f,Luma.motionBlurStrength))*255f);
-        int tint=(alpha<<24)|0x00FFFFFF;
-        context.drawTexture(RenderPipelines.GUI_TEXTURED,TEXTURE,0,0,0,0,
-            client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),fw,fh,tint);
-    }
+ private static final Identifier TEXTURE=Identifier.of("luma_client","motion_blur_history");
+ private static NativeImageBackedTexture history;
+ private static int fbo,sourceW=-1,sourceH=-1,texW=-1,texH=-1;
+ private static boolean ready;
+ private MotionBlur(){}
+ private static boolean prepare(MinecraftClient c,int w,int h){
+  int scale=Luma.motionBlurQuality?1:2,tw=Math.max(1,w/scale),th=Math.max(1,h/scale);
+  if(history!=null&&fbo!=0&&w==sourceW&&h==sourceH&&tw==texW&&th==texH)return true;
+  release(c);
+  history=new NativeImageBackedTexture("veyra_1_9_motion_history",tw,th,false);
+  c.getTextureManager().registerTexture(TEXTURE,history);
+  sourceW=w;sourceH=h;texW=tw;texH=th;
+  if(!(history.getGlTexture() instanceof GlTexture tex))return false;
+  int oldTex=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+  GL11.glBindTexture(GL11.GL_TEXTURE_2D,tex.getGlId());
+  GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MIN_FILTER,GL11.GL_LINEAR);
+  GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MAG_FILTER,GL11.GL_LINEAR);
+  GL11.glBindTexture(GL11.GL_TEXTURE_2D,oldTex);
+  fbo=GL30.glGenFramebuffers();
+  int oldRead=GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING),oldDraw=GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+  GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,fbo);
+  GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER,GL30.GL_COLOR_ATTACHMENT0,GL11.GL_TEXTURE_2D,tex.getGlId(),0);
+  boolean ok=GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER)==GL30.GL_FRAMEBUFFER_COMPLETE;
+  GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldRead);
+  GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,oldDraw);
+  ready=false;
+  return ok;
+ }
+ private static void release(MinecraftClient c){
+  if(fbo!=0){GL30.glDeleteFramebuffers(fbo);fbo=0;}
+  if(history!=null){c.getTextureManager().destroyTexture(TEXTURE);history=null;}
+  sourceW=sourceH=texW=texH=-1;ready=false;
+ }
+ private static void capture(int w,int h){
+  if(fbo==0)return;
+  int oldRead=GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING),oldDraw=GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+  int oldReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER),oldDrawBuffer=GL11.glGetInteger(GL11.GL_DRAW_BUFFER);
+  boolean scissor=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+  GL11.glDisable(GL11.GL_SCISSOR_TEST);
+  GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldDraw);
+  GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,fbo);
+  GL11.glReadBuffer(oldDraw==0?GL11.GL_BACK:GL30.GL_COLOR_ATTACHMENT0);
+  GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
+  GL30.glBlitFramebuffer(0,0,w,h,0,0,texW,texH,GL11.GL_COLOR_BUFFER_BIT,GL11.GL_LINEAR);
+  GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldRead);
+  GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,oldDraw);
+  GL11.glReadBuffer(oldReadBuffer);GL11.glDrawBuffer(oldDrawBuffer);
+  if(scissor)GL11.glEnable(GL11.GL_SCISSOR_TEST);
+  ready=true;
+ }
+ public static void render(DrawContext d){
+  MinecraftClient c=MinecraftClient.getInstance();
+  if(!Luma.enabled[36]||c.player==null||c.options.hudHidden){ready=false;return;}
+  int w=c.getWindow().getFramebufferWidth(),h=c.getWindow().getFramebufferHeight();
+  if(w<1||h<1||!prepare(c,w,h))return;
+  if(ready){
+   int alpha=Math.round(Math.max(.02f,Math.min(.65f,Luma.motionBlurStrength))*255f);
+   d.drawTexture(RenderPipelines.GUI_TEXTURED,TEXTURE,0,0,0,0,c.getWindow().getScaledWidth(),c.getWindow().getScaledHeight(),texW,texH,(alpha<<24)|0x00FFFFFF);
+   d.draw();
+  }
+  capture(w,h);
+ }
 }
