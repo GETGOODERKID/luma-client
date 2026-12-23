@@ -15,9 +15,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** Monochrome, four-column module browser. */
 public final class LumaScreen extends Screen {
-    private static final int BACK=0xFF100B18, PANEL=0xFF191126, CARD=0xFF241936,
-        OVER=0xFF35234D, LINE=0xFF49345F, TEXT=0xFFF0E8FA, MUTED=0xFFC0B0D4,
-        DIM=0xFF9B86B6, WHITE=0xFFD9C4FF, TRACK=0xFF49365E;
+    private static final int BACK=0xFF111111, PANEL=0xFF191919, CARD=0xFF242424,
+        OVER=0xFF303030, LINE=0xFF393939, TEXT=0xFFE7E7E7, MUTED=0xFFA4A4A4,
+        DIM=0xFF777777, WHITE=0xFFD3D3D3, TRACK=0xFF404040;
     private static final String[] TABS={"All","HUD","Visuals","Player","Activated","Settings"};
     private static final int[] MODULE_COLORS={0xFFFFC857,0xFF66D9EF,0xFF70D6A2,0xFFB49CFF,0xFFFFA6D6,0xFF73B9FF,0xFFE8A0FF,0xFFFF7E79,0xFF7ED6C3,0xFFFFCB77,0xFF8DD6FF,0xFF7DB8FF,0xFFC7A6FF,0xFF45D6E8,0xFFFFA36C,0xFFE69CFF,0xFF72D6A4,0xFF9EC5FF,0xFFFF8F9B,0xFFB7A1FF,0xFFFFD166,0xFF81D8E0,0xFFC6A0FF,0xFF9CE6A4,0xFFFFB48F,0xFF82B9FF,0xFFE8A0C8,0xFFB0D99A,0xFF8EC5D8,0xFFFFA58F,0xFF9DB8FF,0xFF9BE6D4,0xFFFFA6C9};
         private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
@@ -76,8 +76,8 @@ public final class LumaScreen extends Screen {
             int left=shade(0xFF43D6D0,0xFF9B83F4,t);
             int right=shade(0xFF9B83F4,0xFF43D6D0,t);
             int yy=b+size/6+i*(size*2/3)/steps;
-            int lx=a+size/5+i*(size/2)/steps;
-            int rx=a+size-size/5-3-i*(size/2)/steps;
+            int lx=a+size/5+i*(size*3/10)/steps;
+            int rx=a+size-size/5-3-i*(size*3/10)/steps;
             d.fill(lx,yy,lx+Math.max(2,size/8),yy+Math.max(2,size/8),left);
             d.fill(rx,yy,rx+Math.max(2,size/8),yy+Math.max(2,size/8),right);
         }
