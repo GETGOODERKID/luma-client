@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'release/**'
     tags:
       - "v*"
   pull_request:
@@ -37,7 +38,7 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: LumaClient-JAR
+          name: VeyraClient-JAR
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30

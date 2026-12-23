@@ -17,13 +17,13 @@ public final class LumaScreen extends Screen {
         OVER=0xFF2A3545, LINE=0xFF354153, TEXT=0xFFF2F5FA, MUTED=0xFFB4BECC,
         DIM=0xFF8B98AA, WHITE=0xFFFFFFFF, TRACK=0xFF3A4658,
         ACCENT=0xFF2F6FC9, ACCENT_HOVER=0xFF3475D1, OFF=0xFF353E4B;
-    private static final String[] TABS={"All","New","HUD","Server","Mechanic"};
+    private static final String[] TABS={"All","New","HUD","Srv","Mech"};
     private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
     private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+i+".png"); }
     private int tab,detail=-1,scroll,maxScroll,drag=-1,page;
     private int x,y,w,h,cx,cy,cw,ch;
-    private boolean bindKey,bindMenuKey,searchFocused;
+    private boolean bindKey,bindMenuKey,bindFreeLookKey,searchFocused;
     private String search="";
     private final List<Hit> hits=new ArrayList<>();
     private final List<Slider> sliders=new ArrayList<>();
@@ -39,7 +39,7 @@ public final class LumaScreen extends Screen {
         boolean has(double a,double b){return a>=x-5 && a<=x+w+5 && b>=y-8 && b<=y+8;}
     }
     public LumaScreen(){
-        super(Text.literal("Luma Client"));
+        super(Text.literal("Veyra Client"));
         for(int i=0;i<switches.length;i++) switches[i]=Luma.enabled[i]?1:0;
         LumaSounds.open();
     }
@@ -73,7 +73,7 @@ public final class LumaScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(660,width-24);h=Math.min(390,height-24);
+        w=Math.min(460,width-24);h=Math.min(290,height-24);
         x=(width-w)/2;y=(height-h)/2;
         cx=x+142;cy=y+105;cw=w-154;ch=Math.max(1,h-132);
     }
@@ -304,7 +304,8 @@ public final class LumaScreen extends Screen {
                 toggleRow(d,"Toggle mode","Use a toggle key instead of hold-to-zoom",Luma.zoomToggleMode,35);
             } else if(detail==34){
                 heading(d,"Freelook controls");
-                text(d,"Freelook key is also available in Controls.",cx+8,optionY+5,MUTED);
+                choiceRow(d,"Freelook bind",bindFreeLookKey?"Press a key…":keyName(Luma.freeLookKey),804);
+                text(d,"Hold this key to look around without turning your player.",cx+8,optionY+4,MUTED);
                 optionY+=20;
             } else if(detail==35){
                 heading(d,"Saved waypoints");
@@ -347,7 +348,8 @@ public final class LumaScreen extends Screen {
     }
     private void action(int id){
         if(id>=600 && id<600+ART.length){detail=id-600;scroll=0;scrollPos=scrollGoal=0;LumaSounds.click();return;}
-        LumaSounds.click();
+        boolean moduleToggle=(id>=0 && id<ART.length)||id==710;
+        if(!moduleToggle)LumaSounds.click();
         if(id>=500 && id<500+ART.length){int i=id-500;Luma.moduleShadow[i]=!Luma.moduleShadow[i];}
         else if(id>=400 && id<400+ART.length){int i=id-400;Luma.moduleAccent[i]=!Luma.moduleAccent[i];}
         else if(id>=300 && id<300+ART.length){int i=id-300;Luma.moduleBackground[i]=!Luma.moduleBackground[i];}
@@ -364,12 +366,18 @@ public final class LumaScreen extends Screen {
             case 801 -> Luma.clearWaypoints();
             case 802 -> Luma.uiSounds=!Luma.uiSounds;
             case 803 -> {bindMenuKey=true;return;}
+            case 804 -> {bindFreeLookKey=true;return;}
             case 35 -> Luma.zoomToggleMode=!Luma.zoomToggleMode;
             case 38 -> Luma.clearWaypoints();
             case 39 -> Luma.motionBlurQuality=!Luma.motionBlurQuality;
             case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
-            case 710 -> Luma.enabled[detail]=!Luma.enabled[detail];
-            default -> {if(id>=0 && id<ART.length)Luma.enabled[id]=!Luma.enabled[id];}
+            case 710 -> {Luma.enabled[detail]=!Luma.enabled[detail];LumaSounds.toggle(Luma.enabled[detail]);}
+            default -> {
+                if(id>=0 && id<ART.length){
+                    Luma.enabled[id]=!Luma.enabled[id];
+                    LumaSounds.toggle(Luma.enabled[id]);
+                }
+            }
         }
         Luma.save();
     }
@@ -379,13 +387,13 @@ public final class LumaScreen extends Screen {
         if(b>=y+7&&b<y+32){
             int[] widths={48,62,80};
             for(int i=0;i<widths.length;i++)if(a>=navButtonX(i)&&a<navButtonX(i)+widths[i]){
-                page=i;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;searchFocused=false;
+                page=i;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;
                 LumaSounds.click();return true;
             }
         }
         int navW=Math.max(1,Math.min(68,(cw-200)/TABS.length));
         if(page==0&&b>=y+46&&b<y+67&&a>=cx&&a<cx+navW*TABS.length+4*(TABS.length-1)){
-            tab=Math.max(0,Math.min(TABS.length-1,(int)((a-cx)/(navW+4))));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;searchFocused=false;LumaSounds.click();return true;
+            tab=Math.max(0,Math.min(TABS.length-1,(int)((a-cx)/(navW+4))));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;LumaSounds.click();return true;
         }
         if(page==0&&b>=y+46&&b<y+67&&a>=cx+cw-155&&a<=cx+cw){searchFocused=true;return true;}
         if(searchFocused){searchFocused=false;}
@@ -425,6 +433,14 @@ public final class LumaScreen extends Screen {
             int code=key.getKeycode();
             if(code!=GLFW.GLFW_KEY_BACKSPACE && (code<32 || code>348))return true;
             Luma.brightKey=code==GLFW.GLFW_KEY_BACKSPACE?-1:code;
+            Luma.save();return true;
+        }
+        if(bindFreeLookKey){
+            bindFreeLookKey=false;
+            if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE)return true;
+            int code=key.getKeycode();
+            if(code!=GLFW.GLFW_KEY_BACKSPACE&&(code<32||code>348))return true;
+            Luma.freeLookKey=code==GLFW.GLFW_KEY_BACKSPACE?-1:code;
             Luma.save();return true;
         }
         if(bindMenuKey){

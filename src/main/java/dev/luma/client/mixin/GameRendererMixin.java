@@ -17,5 +17,4 @@ public class GameRendererMixin {
    cir.setReturnValue(cir.getReturnValue()*(1.0f-strength*Luma.zoomAmount));
   }
  }
-
 }

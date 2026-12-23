@@ -9,20 +9,26 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
 
+/** Veyra's signature UI soundscape: layered chimes, clicks and distinct module state cues. */
 public final class LumaSounds {
     private static final Identifier OPEN_ID=Identifier.of("luma_client","ui.menu_open");
     private static final Identifier CLICK_ID=Identifier.of("luma_client","ui.menu_click");
-    private static SoundEvent openEvent,clickEvent;
+    private static final Identifier ENABLE_ID=Identifier.of("luma_client","ui.module_enable");
+    private static final Identifier DISABLE_ID=Identifier.of("luma_client","ui.module_disable");
+    private static SoundEvent openEvent,clickEvent,enableEvent,disableEvent;
 
     private LumaSounds(){}
 
     public static void register(){
         openEvent=Registry.register(Registries.SOUND_EVENT,OPEN_ID,SoundEvent.of(OPEN_ID));
         clickEvent=Registry.register(Registries.SOUND_EVENT,CLICK_ID,SoundEvent.of(CLICK_ID));
+        enableEvent=Registry.register(Registries.SOUND_EVENT,ENABLE_ID,SoundEvent.of(ENABLE_ID));
+        disableEvent=Registry.register(Registries.SOUND_EVENT,DISABLE_ID,SoundEvent.of(DISABLE_ID));
     }
 
-    public static void open(){play(openEvent,0.65f,1.05f);}
+    public static void open(){play(openEvent,0.68f,1.0f);}
     public static void click(){play(clickEvent,0.42f,1.0f);}
+    public static void toggle(boolean enabled){play(enabled?enableEvent:disableEvent,0.48f,enabled?1.16f:0.82f);}
 
     private static void play(SoundEvent event,float volume,float pitch){
         if(event!=null&&Luma.uiSounds){
