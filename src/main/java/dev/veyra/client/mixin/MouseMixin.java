@@ -23,4 +23,13 @@ public class MouseMixin {
             Veyra.recordMouseClick(input.button());
         }
     }
+    @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
+    private void veyra$zoomScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (Veyra.enabled[33] && Veyra.zoomActive && client.currentScreen == null && vertical != 0) {
+            Veyra.adjustZoomFromScroll(vertical);
+            ci.cancel();
+        }
+    }
+
 }
