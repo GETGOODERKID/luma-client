@@ -39,7 +39,7 @@ public final class LumaScreen extends Screen {
         boolean has(double a,double b){return a>=x-5 && a<=x+w+5 && b>=y-8 && b<=y+8;}
     }
     public LumaScreen(){
-        super(Text.literal("Luma Client"));
+        super(Text.literal("Veyra Client"));
         for(int i=0;i<switches.length;i++) switches[i]=Luma.enabled[i]?1:0;
         LumaSounds.open();
     }
@@ -348,7 +348,8 @@ public final class LumaScreen extends Screen {
     }
     private void action(int id){
         if(id>=600 && id<600+ART.length){detail=id-600;scroll=0;scrollPos=scrollGoal=0;LumaSounds.click();return;}
-        LumaSounds.click();
+        boolean moduleToggle=(id>=0 && id<ART.length)||id==710;
+        if(!moduleToggle)LumaSounds.click();
         if(id>=500 && id<500+ART.length){int i=id-500;Luma.moduleShadow[i]=!Luma.moduleShadow[i];}
         else if(id>=400 && id<400+ART.length){int i=id-400;Luma.moduleAccent[i]=!Luma.moduleAccent[i];}
         else if(id>=300 && id<300+ART.length){int i=id-300;Luma.moduleBackground[i]=!Luma.moduleBackground[i];}
@@ -370,8 +371,13 @@ public final class LumaScreen extends Screen {
             case 38 -> Luma.clearWaypoints();
             case 39 -> Luma.motionBlurQuality=!Luma.motionBlurQuality;
             case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
-            case 710 -> Luma.enabled[detail]=!Luma.enabled[detail];
-            default -> {if(id>=0 && id<ART.length)Luma.enabled[id]=!Luma.enabled[id];}
+            case 710 -> {Luma.enabled[detail]=!Luma.enabled[detail];LumaSounds.toggle(Luma.enabled[detail]);}
+            default -> {
+                if(id>=0 && id<ART.length){
+                    Luma.enabled[id]=!Luma.enabled[id];
+                    LumaSounds.toggle(Luma.enabled[id]);
+                }
+            }
         }
         Luma.save();
     }
