@@ -13,9 +13,10 @@ import org.lwjgl.glfw.GLFW;
 
 /** Monochrome, four-column module browser. */
 public final class LumaScreen extends Screen {
-    private static final int BACK=0xFF111111, PANEL=0xFF191919, CARD=0xFF242424,
-        OVER=0xFF303030, LINE=0xFF393939, TEXT=0xFFE7E7E7, MUTED=0xFFA4A4A4,
-        DIM=0xFF777777, WHITE=0xFFD3D3D3, TRACK=0xFF404040;
+    private static final int BACK=0xFF0B0F14, PANEL=0xFF151A23, CARD=0xFF1E2632,
+        OVER=0xFF2A3545, LINE=0xFF354153, TEXT=0xFFF2F5FA, MUTED=0xFFB4BECC,
+        DIM=0xFF8B98AA, WHITE=0xFFFFFFFF, TRACK=0xFF3A4658,
+        ACCENT=0xFF2F6FC9, ACCENT_HOVER=0xFF3475D1, OFF=0xFF353E4B;
     private static final String[] TABS={"All","New","HUD","Server","Mechanic"};
     private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
     private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
@@ -83,7 +84,7 @@ public final class LumaScreen extends Screen {
         layout();hits.clear();sliders.clear();
         d.fill(0,0,width,height,0x78000000);
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
-        box(d,x,y,x+w,y+h,6,0xFF17191E);
+        box(d,x,y,x+w,y+h,6,PANEL);
         art(d,LOGO,x+12,y+9,23,23,128,128);
         text(d,"VEYRA CLIENT",x+42,y+10,TEXT);
         text(d,"MODS",x+w-206,y+15,WHITE);
@@ -91,28 +92,28 @@ public final class LumaScreen extends Screen {
         text(d,"WAYPOINTS",x+w-73,y+15,MUTED);
         d.fill(x+10,y+38,x+w-10,y+39,LINE);
         // Lunar-style profile rail.
-        box(d,x+9,y+47,x+143,y+h-10,4,0xFF111318);
+        box(d,x+9,y+47,x+143,y+h-10,4,BACK);
         text(d,"PROFILES",x+18,y+57,DIM);
         String[] profiles={"Default","UHC","Hypixel Skyblock","Arena PvP"};
         for(int i=0;i<profiles.length;i++){
             int py=y+76+i*27;
-            box(d,x+15,py,x+137,py+22,3,i==0?0xFF30343C:0xFF191C22);
+            box(d,x+15,py,x+137,py+22,3,i==0?OVER:PANEL);
             text(d,profiles[i],x+22,py+7,i==0?TEXT:MUTED);
         }
-        box(d,x+15,y+h-68,x+137,y+h-43,3,0xFF20242B);
+        box(d,x+15,y+h-68,x+137,y+h-43,3,CARD);
         center(d,"SAVE PROFILE",x+76,y+h-59,DIM);
-        box(d,x+15,y+h-37,x+137,y+h-15,3,0xFF477DBD);
+        box(d,x+15,y+h-37,x+137,y+h-15,3,ACCENT);
         center(d,"EDIT HUD LAYOUT",x+76,y+h-30,0xFFFFFFFF);
         int navX=cx,navY=y+46,navW=Math.min(68,(cw-200)/TABS.length);
         for(int i=0;i<TABS.length;i++){
             int a=navX+i*(navW+4);
             boolean over=mx>=a&&mx<a+navW&&my>=navY&&my<navY+21;
-            int color=tab==i?0xFF477DBD:over?0xFF30343C:0xFF22262D;
+            int color=tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:CARD;
             box(d,a,navY,a+navW,navY+21,3,color);
             center(d,TABS[i].toUpperCase(java.util.Locale.ROOT),a+navW/2,navY+7,0xFFFFFFFF);
         }
         int searchX=cx+cw-155,searchY=navY;
-        box(d,searchX,searchY, cx+cw,searchY+21,3,searchFocused?0xFF303945:0xFF101318);
+        box(d,searchX,searchY, cx+cw,searchY+21,3,searchFocused?OVER:BACK);
         text(d,search.isEmpty()?"⌕  Search mods":search,searchX+7,searchY+7,search.isEmpty()?DIM:TEXT);
         if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
         d.fill(x+10,y+h-9,x+w-10,y+h-8,LINE);
@@ -143,16 +144,16 @@ public final class LumaScreen extends Screen {
             int a=cx+(n%cols)*(card+gap),b=cy+(n/cols)*row-scroll;n++;
             if(!visible(b,row-gap))continue;
             boolean over=mx>=a&&mx<a+card&&my>=Math.max(cy,b)&&my<Math.min(cy+ch,b+row-gap);
-            box(d,a,b,a+card,b+row-gap,4,0xFF41454D);
-            box(d,a+1,b+1,a+card-1,b+row-gap-1,3,over?0xFF282D35:0xFF202329);
+            box(d,a,b,a+card,b+row-gap,4,LINE);
+            box(d,a+1,b+1,a+card-1,b+row-gap-1,3,over?OVER:CARD);
             int aw=34;
             art(d,ART[i],a+(card-aw)/2,b+7,aw,30,64,56);
             center(d,fit(Luma.NAMES[i],card-10),a+card/2,b+43,TEXT);
             // Options strip and gear, like Lunar's individual module tiles.
-            box(d,a+2,b+62,a+card-2,b+86,2,0xFF3B3F46);
+            box(d,a+2,b+62,a+card-2,b+86,2,OVER);
             center(d,"OPTIONS",a+card/2-9,b+71,0xFFE0E2E5);
             text(d,"⚙",a+card-17,b+70,WHITE);
-            box(d,a+2,b+88,a+card-2,b+row-gap-2,2,Luma.enabled[i]?0xFF178A54:0xFF9D2444);
+            box(d,a+2,b+88,a+card-2,b+row-gap-2,2,Luma.enabled[i]?ACCENT:OFF);
             center(d,Luma.enabled[i]?"ENABLED":"DISABLED",a+card/2,b+98,0xFFFFFFFF);
             hits.add(new Hit(a+2,b+88,card-4,row-gap-90,i));
             hits.add(new Hit(a+2,b+62,card-4,24,600+i));
@@ -160,7 +161,7 @@ public final class LumaScreen extends Screen {
         d.disableScissor();bar(d);
     }
     private void drawSwitch(DrawContext d,int a,int b,float on){
-        box(d,a,b,a+23,b+12,6,shade(TRACK,0xFF777777,on));
+        box(d,a,b,a+23,b+12,6,shade(TRACK,ACCENT,on));
         int k=a+2+Math.round(10*on);
         box(d,k,b+2,k+9,b+10,4,shade(MUTED,TEXT,on));
     }
@@ -195,7 +196,7 @@ public final class LumaScreen extends Screen {
         text(d,value,a+sw-textRenderer.getWidth(value),b+6,MUTED);
         box(d,a,sy,a+sw,sy+3,2,TRACK);
         int k=a+Math.round(unit*sw);
-        box(d,a,sy,Math.max(a+2,k),sy+3,2,DIM);
+        box(d,a,sy,Math.max(a+2,k),sy+3,2,ACCENT);
         box(d,k-4,sy-3,k+5,sy+6,4,WHITE);
         sliders.add(new Slider(a,sy+1,sw,id));optionY+=40;
     }
