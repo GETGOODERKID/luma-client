@@ -285,7 +285,7 @@ public final class Veyra {
         freeLookActive=enabled[34] && freeLookDown && c.player!=null && c.currentScreen==null;
         if(freeLookActive && !freeLookWasActive){freeLookYaw=c.player.getYaw();freeLookPitch=c.player.getPitch();}
         freeLookWasActive=freeLookActive;
-        if(VeyraKeys.zoomToggle!=null && VeyraKeys.zoomToggle.wasPressed()){zoomToggleMode=!zoomToggleMode;zoomActive=!zoomActive;}
+        if(zoomToggleMode && VeyraKeys.zoomToggle!=null && VeyraKeys.zoomToggle.wasPressed()) zoomActive=!zoomActive;
         if(!zoomToggleMode) zoomActive=VeyraKeys.zoom!=null && VeyraKeys.zoom.isPressed();
     }
     private static long lastZoomFrameNanos;
@@ -324,7 +324,7 @@ public final class Veyra {
             d.drawText(f,text,6,3,0xFFF0F5FA,false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 7 && i != 8 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
