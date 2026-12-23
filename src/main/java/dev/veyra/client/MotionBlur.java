@@ -66,7 +66,8 @@ public final class MotionBlur {
   int w=c.getWindow().getFramebufferWidth(),h=c.getWindow().getFramebufferHeight();
   if(w<1||h<1||!prepare(c,w,h))return;
   if(ready){
-   int alpha=Math.round(Math.max(.02f,Math.min(.65f,Veyra.motionBlurStrength))*255f);
+   // Keep enough of the previous frame to create a visible trail instead of a barely-visible ghost.
+   int alpha=Math.round(Math.max(.35f,Math.min(.88f,0.45f+Veyra.motionBlurStrength*0.45f))*255f);
    d.drawTexture(RenderPipelines.GUI_TEXTURED,TEXTURE,0,0,0,0,c.getWindow().getScaledWidth(),c.getWindow().getScaledHeight(),texW,texH,(alpha<<24)|0x00FFFFFF);
    // DrawContext records GUI draw commands; Minecraft flushes them in the normal HUD render pass.
   }
