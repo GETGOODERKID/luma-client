@@ -415,24 +415,19 @@ public final class Luma {
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
         if(c.player==null) return;
         EquipmentSlot[] slots={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
-        int x=d.getScaledWindowWidth()-140, y=d.getScaledWindowHeight()-36;
-        d.fill(x,y,x+132,y+28,0xD91A1424);
-        d.fill(x,y,x+132,y+1,0xFF7651A8);
+        int x=d.getScaledWindowWidth()-104, y=d.getScaledWindowHeight()-34;
         for(int i=0;i<4;i++) {
-            if(i>0) d.fill(x+i*33,y+4,x+i*33+1,y+24,0xFF49345F);
             var stack=c.player.getEquippedStack(slots[i]);
-            if(stack.isEmpty()) { d.drawText(c.textRenderer,"—",x+i*33+12,y+8,0xFF766A84,false); continue; }
-            d.drawItem(stack,x+i*33+1,y+2);
+            if(stack.isEmpty()) continue;
+            int px=x+i*25;
+            d.drawItem(stack,px,y);
             if(stack.isDamageable() && stack.getMaxDamage()>0) {
                 int max=stack.getMaxDamage(), remaining=Math.max(0,max-stack.getDamage());
                 int pct=Math.round(remaining*100f/max);
-                int color=pct>60?0xFF54C78A:pct>30?0xFFFFC857:0xFFFF626D;
-                d.fill(x+i*33+2,y+22,x+i*33+31,y+25,0xFF39313F);
-                int fill=Math.round(29f*remaining/max);
-                if(fill>0) d.fill(x+i*33+2,y+22,x+i*33+2+fill,y+25,color);
+                int color=pct>60?0xFF55D69A:pct>30?0xFFFFC95C:0xFFFF6874;
                 String amount=pct+"%";
-                d.drawText(c.textRenderer,amount,x+i*33+32-c.textRenderer.getWidth(amount),y+7,color,false);
-            } else d.drawText(c.textRenderer,"∞",x+i*33+21,y+7,0xFFB9A7D8,false);
+                d.drawText(c.textRenderer,amount,px+18-c.textRenderer.getWidth(amount),y+13,color,true);
+            }
         }
     }
 
