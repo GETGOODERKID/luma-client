@@ -54,7 +54,7 @@ public final class MotionBlur {
         if (pipeline == null) {
             pipeline = RenderPipeline.builder()
                 .withLocation(Identifier.of("veyra_client", "motion_blur"))
-                .withVertexShader("core/screentriangle")
+                .withVertexShader("core/screenquad")
                 .withFragmentShader(Identifier.of("veyra_client", "post/motion_blur"))
                 .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
                 .withDepthWrite(false)
