@@ -22,6 +22,8 @@ public final class VeyraScreen extends Screen {
     private static final Identifier[] ART=new Identifier[Veyra.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("veyra_client","textures/gui/module_"+i+".png"); }
     private int tab,detail=-1,scroll,maxScroll,drag=-1,page;
+    private boolean scrollbarDragging;
+    private int scrollbarTop,scrollbarHeight,scrollbarGrabOffset;
     private int x,y,w,h,cx,cy,cw,ch;
     private boolean bindKey,bindMenuKey,bindFreeLookKey,searchFocused;
     private String search="";
@@ -84,11 +86,11 @@ public final class VeyraScreen extends Screen {
     private void layout(){
         w=Math.min(510,width-24);h=Math.min(330,height-24);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+124;cy=y+76;cw=w-138;ch=Math.max(1,h-108);
+        cx=x+124;cy=y+66;cw=w-138;ch=Math.max(1,h-98);
     }
-    private int navX(){return x+w-205;}
+    private int navX(){return x+w-181;}
     private int navButtonX(int index){
-        int[] widths={48,62,80};
+        int[] widths={42,56,68};
         int result=navX();
         for(int i=0;i<index;i++)result+=widths[i]+4;
         return result;
@@ -110,36 +112,46 @@ public final class VeyraScreen extends Screen {
         matrices.translate(width/2f,height/2f);matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
-        art(d,LOGO,x+12,y+9,23,23,128,128);
-        text(d,"VEYRA CLIENT",x+42,y+10,TEXT);
+        art(d,LOGO,x+11,y+8,21,21,128,128);
+        text(d,"VEYRA CLIENT",x+37,y+10,TEXT);
         String[] pages={"MODS","SETTINGS","WAYPOINTS"};
-        int[] pageWidths={48,62,80};
+        int[] pageWidths={42,56,68};
         for(int i=0;i<pages.length;i++){
             int a=navButtonX(i),b=y+7;
-            boolean over=mx>=a&&mx<a+pageWidths[i]&&my>=b&&my<b+25;
-            box(d,a,b,a+pageWidths[i],b+25,3,page==i?(over?ACCENT_HOVER:ACCENT):over?OVER:PANEL);
-            center(d,pages[i],a+pageWidths[i]/2,b+9,page==i?WHITE:MUTED);
+            boolean over=mx>=a&&mx<a+pageWidths[i]&&my>=b&&my<b+22;
+            box(d,a,b,a+pageWidths[i],b+22,3,page==i?(over?ACCENT_HOVER:ACCENT):over?OVER:PANEL);
+            center(d,pages[i],a+pageWidths[i]/2,b+7,page==i?WHITE:MUTED);
         }
-        d.fill(x+10,y+38,x+w-10,y+39,LINE);
+        d.fill(x+10,y+34,x+w-10,y+35,LINE);
 if(page==0){
-            box(d,x+10,y+46,x+112,y+h-18,5,BACK);
-            text(d,"CATEGORIES",x+20,y+55,DIM);
-            String[] sideNames={"All Modules","Recently Added","HUD","Server","Mechanics"};
+            box(d,x+10,y+41,x+112,y+h-18,5,BACK);
+            text(d,"CATEGORIES",x+18,y+49,DIM);
+            String[] sideNames={"All","Recent","HUD","Server","Mechanics"};
             for(int i=0;i<TABS.length;i++){
-                int sy=y+76+i*34; boolean over=mx>=x+15&&mx<x+107&&my>=sy&&my<sy+28;
-                box(d,x+15,sy,x+107,sy+28,4,tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:BACK);
-                text(d,sideNames[i],x+23,sy+9,tab==i?WHITE:MUTED);
+                int sy=y+68+i*31; boolean over=mx>=x+15&&mx<x+107&&my>=sy&&my<sy+26;
+                box(d,x+15,sy,x+107,sy+26,4,tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:BACK);
+                text(d,sideNames[i],x+23,sy+8,tab==i?WHITE:MUTED);
             }
-            int searchX=cx+cw-142,searchY=y+46;
-            box(d,searchX,searchY,cx+cw,searchY+23,4,searchFocused?OVER:BACK);
-            text(d,search.isEmpty()?"⌕  Search modules":search,searchX+8,searchY+8,search.isEmpty()?DIM:TEXT);
-            text(d,detail>=0?"MODULE SETTINGS":"MODULES",cx,y+51,TEXT);
+            int searchX=cx+cw-142,searchY=y+40;
+            box(d,searchX,searchY,cx+cw,searchY+22,4,searchFocused?OVER:BACK);
+            text(d,search.isEmpty()?"⌕  Search modules":search,searchX+8,searchY+7,search.isEmpty()?DIM:TEXT);
+            text(d,detail>=0?"MODULE SETTINGS":"MODULES",cx,y+44,TEXT);
             if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
         }else if(page==1) renderSettings(d);
         else renderWaypoints(d);
-        d.fill(x+10,y+h-9,x+w-10,y+h-8,LINE);
-        text(d,bindMenuKey||bindKey||bindFreeLookKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Right Shift · Close",x+12,y+h-19,MUTED);
-        text(d,"ESC",x+w-30,y+h-19,DIM);
+        d.fill(x+10,y+h-30,x+w-10,y+h-29,LINE);
+        if(bindMenuKey||bindKey||bindFreeLookKey){
+            text(d,"Press a key to bind · Esc cancels",x+14,y+h-19,MUTED);
+        }else if(detail>=0){
+            text(d,"‹  Back to modules",x+14,y+h-19,MUTED);
+        }else{
+            int fy=y+h-23;
+            box(d,x+w-142,fy,x+w-83,fy+17,3,CARD);
+            center(d,"RIGHT SHIFT",x+w-112,fy+5,MUTED);
+            text(d,"CLOSE",x+w-78,fy+5,DIM);
+            box(d,x+w-48,fy,x+w-26,fy+17,3,CARD);
+            center(d,"ESC",x+w-37,fy+5,MUTED);
+        }
         matrices.popMatrix();
     }
     private boolean included(int i){
@@ -189,9 +201,13 @@ if(page==0){
         box(d,k,b+2,k+9,b+10,4,shade(MUTED,TEXT,on));
     }
     private void bar(DrawContext d){
-        if(maxScroll<=0)return;
-        int total=ch+maxScroll, bh=Math.max(12,ch*ch/total), by=cy+(ch-bh)*scroll/maxScroll;
-        box(d,cx+cw-2,by,cx+cw,by+bh,1,DIM);
+        if(maxScroll<=0){scrollbarHeight=0;return;}
+        int total=ch+maxScroll;
+        scrollbarHeight=Math.max(18,ch*ch/total);
+        int travel=Math.max(1,ch-scrollbarHeight);
+        scrollbarTop=cy+(int)Math.round((double)travel*scroll/maxScroll);
+        box(d,cx+cw-3,cy,cx+cw,cy+ch,2,0xFF273140);
+        box(d,cx+cw-4,scrollbarTop,cx+cw,scrollbarTop+scrollbarHeight,2,scrollbarDragging?WHITE:DIM);
     }
     private int optionY;
     private void heading(DrawContext d,String s){
@@ -423,8 +439,8 @@ if(page==0){
     @Override public boolean mouseClicked(Click click,boolean doubled){
         double a=click.x(),b=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
-        if(b>=y+7&&b<y+32){
-            int[] widths={48,62,80};
+        if(b>=y+7&&b<y+29){
+            int[] widths={42,56,68};
             for(int i=0;i<widths.length;i++)if(a>=navButtonX(i)&&a<navButtonX(i)+widths[i]){
                 page=i;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;
                 VeyraSounds.click();return true;
@@ -437,6 +453,12 @@ if(page==0){
         if(searchFocused){searchFocused=false;}
         if(detail>=0 && b>=y+h-28 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
+            if(maxScroll>0 && a>=cx+cw-8 && a<=cx+cw+2){
+                scrollbarDragging=true;
+                scrollbarGrabOffset=(int)b>=scrollbarTop && (int)b<scrollbarTop+scrollbarHeight?(int)b-scrollbarTop:scrollbarHeight/2;
+                updateScrollbarDrag(b);
+                return true;
+            }
             for(Slider s:sliders)if(s.has(a,b)){
                 drag=s.id;setSlider(drag,(float)((a-s.x)/s.w));Veyra.save();return true;
             }
@@ -446,11 +468,18 @@ if(page==0){
         return super.mouseClicked(click,doubled);
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
+        if(scrollbarDragging){updateScrollbarDrag(click.y());return true;}
         if(drag>=0){for(Slider s:sliders)if(s.id==drag){setSlider(drag,(float)((click.x()-s.x)/s.w));return true;}}
         return super.mouseDragged(click,dx,dy);
     }
     @Override public boolean mouseReleased(Click click){
+        if(scrollbarDragging){scrollbarDragging=false;return true;}
         if(drag>=0){drag=-1;Veyra.save();return true;}return super.mouseReleased(click);
+    }
+    private void updateScrollbarDrag(double mouseY){
+        int travel=Math.max(1,ch-scrollbarHeight);
+        double ratio=Math.max(0,Math.min(1,(mouseY-cy-scrollbarGrabOffset)/(double)travel));
+        scrollGoal=ratio*maxScroll;
     }
     @Override public boolean mouseScrolled(double a,double b,double horizontal,double vertical){
         if(a>=cx && a<cx+cw && b>=cy && b<cy+ch){
