@@ -81,9 +81,9 @@ public final class VeyraScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(340,width-24);h=Math.min(220,height-24);
+        w=Math.min(510,width-24);h=Math.min(330,height-24);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+12;cy=y+78;cw=w-24;ch=Math.max(1,h-105);
+        cx=x+124;cy=y+76;cw=w-138;ch=Math.max(1,h-108);
     }
     private int navX(){return x+w-205;}
     private int navButtonX(int index){
@@ -121,17 +121,18 @@ public final class VeyraScreen extends Screen {
         }
         d.fill(x+10,y+38,x+w-10,y+39,LINE);
 if(page==0){
-            int navX=cx,navY=y+46,navW=Math.max(34,Math.min(48,(cw-130)/TABS.length));
+            box(d,x+10,y+46,x+112,y+h-18,5,BACK);
+            text(d,"CATEGORIES",x+20,y+55,DIM);
+            String[] sideNames={"All Modules","Recently Added","HUD","Server","Mechanics"};
             for(int i=0;i<TABS.length;i++){
-                int a=navX+i*(navW+4);
-                boolean over=mx>=a&&mx<a+navW&&my>=navY&&my<navY+21;
-                int color=tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:CARD;
-                box(d,a,navY,a+navW,navY+21,3,color);
-                center(d,TABS[i].toUpperCase(java.util.Locale.ROOT),a+navW/2,navY+7,0xFFFFFFFF);
+                int sy=y+76+i*34; boolean over=mx>=x+15&&mx<x+107&&my>=sy&&my<sy+28;
+                box(d,x+15,sy,x+107,sy+28,4,tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:BACK);
+                text(d,sideNames[i],x+23,sy+9,tab==i?WHITE:MUTED);
             }
-            int searchX=cx+cw-110,searchY=navY;
-            box(d,searchX,searchY,cx+cw,searchY+21,3,searchFocused?OVER:BACK);
-            text(d,search.isEmpty()?"⌕  Search mods":search,searchX+7,searchY+7,search.isEmpty()?DIM:TEXT);
+            int searchX=cx+cw-142,searchY=y+46;
+            box(d,searchX,searchY,cx+cw,searchY+23,4,searchFocused?OVER:BACK);
+            text(d,search.isEmpty()?"⌕  Search modules":search,searchX+8,searchY+8,search.isEmpty()?DIM:TEXT);
+            text(d,detail>=0?"MODULE SETTINGS":"MODULES",cx,y+51,TEXT);
             if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
         }else if(page==1) renderSettings(d);
         else renderWaypoints(d);
@@ -155,7 +156,7 @@ if(page==0){
     }
     private boolean visible(int b,int height){return b<cy+ch && b+height>cy;}
     private void renderGrid(DrawContext d,int mx,int my){
-        int cols=2,gap=8,card=(cw-gap)/cols,row=100;
+        int cols=3,gap=7,card=(cw-gap*(cols-1))/cols,row=108;
         int count=0;for(int i=0;i<ART.length;i++)if(included(i))count++;
         maxScroll=Math.max(0,((count+cols-1)/cols)*row-gap-ch);scroll=Math.min(scroll,maxScroll);
         d.enableScissor(cx,cy,cx+cw,cy+ch);
@@ -169,15 +170,15 @@ if(page==0){
             switches[i]=ease(switches[i],Veyra.enabled[i]?1f:0f,1f-(float)Math.exp(-dt*15f));
             box(d,a,b,a+card,b+row-gap,5,shade(LINE,ACCENT_HOVER,hover[i]*0.35f));
             box(d,a+1,b+1,a+card-1,b+row-gap-1,4,shade(CARD,OVER,hover[i]));
-            int aw=30;
-            art(d,ART[i],a+(card-aw)/2,b+4,aw,25,64,56);
-            centerLarge(d,fit(Veyra.NAMES[i],card-12),a+card/2,b+32,TEXT);
-            box(d,a+3,b+49,a+card-3,b+71,3,shade(OVER,ACCENT,hover[i]*0.35f));
-            centerLarge(d,"OPTIONS",a+card/2,b+56,0xFFF4F6FA);
-            box(d,a+3,b+74,a+card-3,b+96,3,shade(OFF,ACCENT,switches[i]));
-            centerLarge(d,Veyra.enabled[i]?"ENABLED":"DISABLED",a+card/2,b+81,0xFFFFFFFF);
-            hits.add(new Hit(a+3,b+74,card-6,22,i));
-            hits.add(new Hit(a+3,b+49,card-6,22,600+i));
+            int aw=34;
+            art(d,ART[i],a+(card-aw)/2,b+5,aw,29,64,56);
+            centerLarge(d,fit(Veyra.NAMES[i],card-12),a+card/2,b+39,TEXT);
+            box(d,a+4,b+57,a+card-4,b+79,3,shade(OVER,ACCENT,hover[i]*0.35f));
+            centerLarge(d,"OPTIONS",a+card/2,b+64,0xFFF4F6FA);
+            box(d,a+4,b+82,a+card-4,b+104,3,shade(OFF,ACCENT,switches[i]));
+            centerLarge(d,Veyra.enabled[i]?"ENABLED":"DISABLED",a+card/2,b+89,0xFFFFFFFF);
+            hits.add(new Hit(a+4,b+82,card-8,22,i));
+            hits.add(new Hit(a+4,b+57,card-8,22,600+i));
         }
         d.disableScissor();bar(d);
     }
@@ -396,11 +397,10 @@ if(page==0){
                 VeyraSounds.click();return true;
             }
         }
-        int navW=Math.max(34,Math.min(48,(cw-130)/TABS.length));
-        if(page==0&&b>=y+46&&b<y+67&&a>=cx&&a<cx+navW*TABS.length+4*(TABS.length-1)){
-            tab=Math.max(0,Math.min(TABS.length-1,(int)((a-cx)/(navW+4))));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;VeyraSounds.click();return true;
+        if(page==0&&a>=x+15&&a<x+107&&b>=y+76&&b<y+76+TABS.length*34){
+            tab=Math.max(0,Math.min(TABS.length-1,(int)((b-(y+76))/34)));detail=-1;scroll=0;scrollPos=scrollGoal=0;searchFocused=false;VeyraSounds.click();return true;
         }
-        if(page==0&&b>=y+46&&b<y+67&&a>=cx+cw-110&&a<=cx+cw){searchFocused=true;return true;}
+        if(page==0&&b>=y+46&&b<y+69&&a>=cx+cw-142&&a<=cx+cw){searchFocused=true;return true;}
         if(searchFocused){searchFocused=false;}
         if(detail>=0 && b>=y+h-28 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
