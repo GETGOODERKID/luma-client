@@ -70,7 +70,7 @@ public final class MotionBlurRenderer {
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer vp = stack.mallocInt(4);
-            GL11.glGetInteger(GL11.GL_VIEWPORT, vp);
+            GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
             int vx=vp.get(0), vy=vp.get(1), vw=vp.get(2), vh=vp.get(3);
             int readFbo=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
             int drawFbo=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
