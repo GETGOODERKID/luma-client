@@ -95,7 +95,7 @@ public final class VeyraScreen extends Screen {
     @Override public void render(DrawContext d,int mx,int my,float delta){
         long now=System.nanoTime();
         dt=Math.min(0.05f,Math.max(0,(now-lastFrame)/1_000_000_000f));lastFrame=now;
-        float speed=Veyra.animation==0?10f:Veyra.animation==1?15f:22f;
+        float speed=Veyra.animation==0?14f:Veyra.animation==1?21f:30f;
         scrollPos+=(scrollGoal-scrollPos)*(1-Math.exp(-dt*speed));scroll=(int)Math.round(scrollPos);
         layout();hits.clear();sliders.clear();
         float open=Math.min(1f,Math.max(0f,(now-opened)/180_000_000f));
@@ -297,6 +297,11 @@ if(page==0){
                 heading(d,"Motion Blur");
                 slider(d,"Blur strength",String.format(java.util.Locale.ROOT,"%.2f",Veyra.motionBlurStrength),Veyra.motionBlurStrength,37);
                 toggleRow(d,"Quality profile","Full-resolution history; off uses half-res",Veyra.motionBlurQuality,39);
+            } else if(detail==11){
+                heading(d,"Ping display");
+                slider(d,"Refresh interval",Veyra.pingUpdateMs+" ms",(Veyra.pingUpdateMs-100)/4900f,40);
+                text(d,"Samples the latest server-reported ping at this interval.",cx+8,optionY+4,MUTED);
+                optionY+=20;
             } else if(detail==6){
                 heading(d,"Crosshair shape");
                 slider(d,"Arm length",""+Veyra.crossSize,(Veyra.crossSize-1)/7f,11);
@@ -312,7 +317,8 @@ if(page==0){
                 optionY+=20;
             } else if(detail==33){
                 heading(d,"Zoom settings");
-                slider(d,"Zoom strength",String.format(java.util.Locale.ROOT,"%.1fx",Veyra.zoomFactor),(Veyra.zoomFactor-2f)/18f,33);
+                slider(d,"Zoom strength",String.format(java.util.Locale.ROOT,"%.1fx",Veyra.zoomFactor),(Veyra.zoomFactor-1.25f)/28.75f,33);
+                slider(d,"Scroll step",String.format(java.util.Locale.ROOT,"%.0f%%",Veyra.zoomScrollStep*100f), (Veyra.zoomScrollStep-0.05f)/0.45f,41);
                 slider(d,"Smooth transition",String.format(java.util.Locale.ROOT,"%.2fs",Veyra.zoomSmooth),Veyra.zoomSmooth,34);
                 toggleRow(d,"Toggle mode","Use a toggle key instead of hold-to-zoom",Veyra.zoomToggleMode,35);
                 choiceRow(d,"Transition curve",new String[]{"Linear","Smooth","Exponential"}[Veyra.zoomEasing],950);
@@ -355,7 +361,9 @@ if(page==0){
             case 12 -> Veyra.crossGap=Math.round(v*6);
             case 13 -> Veyra.crossThickness=1+Math.round(v*3);
             case 37 -> Veyra.motionBlurStrength=0.05f+v*0.8f;
-            case 33 -> Veyra.zoomFactor=2f+v*18f;
+            case 33 -> Veyra.zoomFactor=1.25f+v*28.75f;
+            case 40 -> Veyra.pingUpdateMs=100+Math.round(v*4900);
+            case 41 -> Veyra.zoomScrollStep=0.05f+v*0.45f;
             case 34 -> Veyra.zoomSmooth=v;
             default -> {if(id>=100 && id<100+ART.length)Veyra.moduleScale[id-100]=v;}
         }
