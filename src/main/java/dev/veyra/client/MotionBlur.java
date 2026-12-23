@@ -1,219 +1,223 @@
 package dev.veyra.client;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.resource.RenderTargetDescriptor;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.texture.GlTexture;
 import net.minecraft.client.gui.DrawContext;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
+import net.minecraft.util.Identifier;
+
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
 /**
- * Single-pass camera-vector blur.
+ * Veyra camera-motion blur.
  *
- * Captures the already-rendered world directly into a texture with
- * glCopyTexSubImage2D, then samples along the measured camera movement.
- * It does not allocate or switch to a second framebuffer, which avoids
- * the fragile framebuffer blit path used by the previous implementation.
- * The pass runs before first-person hand and HUD rendering.
+ * The effect uses Minecraft's render-target / command-encoder path. It renders
+ * into a separate GPU target and only copies the completed result back into the
+ * main scene target. It deliberately does not read or write whichever raw OpenGL
+ * framebuffer happens to be bound during world rendering.
  */
 public final class MotionBlur {
-    private static int texture, program, vao, width=-1, height=-1;
-    private static boolean cameraValid, shaderFailed;
+    private static final int UNIFORM_BYTES = 16;
+    private static RenderPipeline pipeline;
+    private static RenderTargetDescriptor targetDescriptor;
+    private static RenderTarget scratchTarget;
+    private static GpuBuffer configBuffer;
+    private static GpuSampler sampler;
+    private static int targetWidth = -1, targetHeight = -1;
+    private static boolean cameraValid, failed;
     private static float previousYaw, previousPitch;
+    private static long previousFrameNanos;
+
     private MotionBlur() {}
 
     private static float wrapDegrees(float value) {
-        value%=360f;
-        if(value>=180f)value-=360f;
-        if(value< -180f)value+=360f;
+        value %= 360.0f;
+        if (value >= 180.0f) value -= 360.0f;
+        if (value < -180.0f) value += 360.0f;
         return value;
     }
 
-    private static int compileShader(int type,String source) {
-        int shader=GL20.glCreateShader(type);
-        GL20.glShaderSource(shader,source);
-        GL20.glCompileShader(shader);
-        if(GL20.glGetShaderi(shader,GL20.GL_COMPILE_STATUS)==0) {
-            String log=GL20.glGetShaderInfoLog(shader);
-            GL20.glDeleteShader(shader);
-            throw new IllegalStateException("Veyra motion blur shader compile failed: "+log);
+    private static RenderPipeline pipeline() {
+        if (pipeline == null) {
+            pipeline = RenderPipeline.builder()
+                .withLocation(Identifier.of("veyra_client", "motion_blur"))
+                .withVertexShader("core/screentriangle")
+                .withFragmentShader(Identifier.of("veyra_client", "post/motion_blur"))
+                .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+                .withDepthWrite(false)
+                .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                .withSampler("DiffuseSampler")
+                .build();
         }
-        return shader;
+        return pipeline;
     }
 
-    private static void createProgram() {
-        if(program!=0 || shaderFailed)return;
-        int vertex=0,fragment=0;
-        try {
-            vertex=compileShader(GL20.GL_VERTEX_SHADER,
-                "#version 150\n"+
-                "out vec2 texCoord;\n"+
-                "void main(){\n"+
-                " vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));\n"+
-                " texCoord=p*0.5;\n"+
-                " gl_Position=vec4(p*2.0-1.0,0.0,1.0);\n"+
-                "}\n");
-            fragment=compileShader(GL20.GL_FRAGMENT_SHADER,
-                "#version 150\n"+
-                "uniform sampler2D uScene;\n"+
-                "uniform vec2 uMotion;\n"+
-                "uniform int uSamples;\n"+
-                "in vec2 texCoord;\n"+
-                "out vec4 fragColor;\n"+
-                "void main(){\n"+
-                " vec4 total=vec4(0.0); float weight=0.0;\n"+
-                " for(int i=0;i<24;i++){\n"+
-                "  if(i>=uSamples) break;\n"+
-                "  float t=(float(i)/float(max(1,uSamples-1)))-0.5;\n"+
-                "  vec2 uv=clamp(texCoord+uMotion*t,vec2(0.001),vec2(0.999));\n"+
-                "  float w=1.0-abs(t)*0.18; total+=texture(uScene,uv)*w; weight+=w;\n"+
-                " }\n"+
-                " fragColor=total/max(weight,0.001);\n"+
-                "}\n");
-            program=GL20.glCreateProgram();
-            GL20.glAttachShader(program,vertex);
-            GL20.glAttachShader(program,fragment);
-            GL20.glLinkProgram(program);
-            if(GL20.glGetProgrami(program,GL20.GL_LINK_STATUS)==0)
-                throw new IllegalStateException("Veyra motion blur shader link failed: "+GL20.glGetProgramInfoLog(program));
-            vao=GL30.glGenVertexArrays();
-        } catch(RuntimeException e) {
-            shaderFailed=true;
-            if(program!=0){GL20.glDeleteProgram(program);program=0;}
-            throw e;
-        } finally {
-            if(vertex!=0)GL20.glDeleteShader(vertex);
-            if(fragment!=0)GL20.glDeleteShader(fragment);
+    private static GpuSampler sampler() {
+        if (sampler == null) {
+            sampler = RenderSystem.getDevice().createSampler(
+                AddressMode.CLAMP_TO_EDGE,
+                AddressMode.CLAMP_TO_EDGE,
+                FilterMode.LINEAR,
+                FilterMode.LINEAR,
+                1,
+                OptionalDouble.empty()
+            );
         }
+        return sampler;
     }
 
-    private static boolean prepare(int w,int h) {
-        if(texture!=0 && w==width && h==height)return true;
-        if(texture!=0){GL11.glDeleteTextures(texture);texture=0;}
-        int oldActive=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        int oldTexture=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        try {
-            texture=GL11.glGenTextures();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MIN_FILTER,GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MAG_FILTER,GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_WRAP_S,0x812F);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_WRAP_T,0x812F);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D,0,GL11.GL_RGBA8,w,h,0,GL11.GL_RGBA,GL11.GL_UNSIGNED_BYTE,(java.nio.ByteBuffer)null);
-            width=w;height=h;
-            return true;
-        } finally {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D,oldTexture);
-            GL13.glActiveTexture(oldActive);
+    private static GpuBuffer configBuffer() {
+        if (configBuffer == null) {
+            configBuffer = RenderSystem.getDevice().createBuffer(
+                () -> "Veyra Motion Blur Config",
+                GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE,
+                UNIFORM_BYTES
+            );
+        }
+        return configBuffer;
+    }
+
+    private static boolean ensureScratchTarget(int width, int height) {
+        if (scratchTarget != null && width == targetWidth && height == targetHeight) return true;
+
+        if (scratchTarget != null && targetDescriptor != null) {
+            targetDescriptor.free(scratchTarget);
+            scratchTarget = null;
+        }
+
+        targetDescriptor = new RenderTargetDescriptor(width, height, false, 0);
+        scratchTarget = targetDescriptor.allocate();
+        targetWidth = width;
+        targetHeight = height;
+        return scratchTarget != null;
+    }
+
+    private static void uploadConfig(float velocityX, float velocityY, float samples, float jitter) {
+        try (var mapped = RenderSystem.getDevice().createCommandEncoder()
+                .mapBuffer(configBuffer(), false, true)) {
+            mapped.data().putFloat(velocityX).putFloat(velocityY).putFloat(samples).putFloat(jitter);
         }
     }
 
-    private static void releaseTexture() {
-        if(texture!=0){GL11.glDeleteTextures(texture);texture=0;}
-        width=height=-1;
-    }
-
-    /** Called after world rendering and before the first-person hand/HUD. */
+    /** Called at the end of world rendering, before the first-person hand and HUD. */
     public static void captureWorld() {
-        MinecraftClient client=MinecraftClient.getInstance();
-        if(!Veyra.enabled[36] || client.player==null) {cameraValid=false;return;}
-        Camera camera=client.gameRenderer.getCamera();
-        if(camera==null || !camera.isReady() || camera.isThirdPerson()) {cameraValid=false;return;}
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!Veyra.enabled[36] || client.player == null || client.world == null) {
+            cameraValid = false;
+            previousFrameNanos = 0L;
+            return;
+        }
 
-        float yaw=camera.getYaw(),pitch=camera.getPitch();
-        if(!cameraValid){previousYaw=yaw;previousPitch=pitch;cameraValid=true;return;}
-        float dyaw=wrapDegrees(yaw-previousYaw),dpitch=pitch-previousPitch;
-        previousYaw=yaw;previousPitch=pitch;
+        Camera camera = client.gameRenderer.getCamera();
+        if (camera == null || !camera.isReady() || camera.isThirdPerson()) {
+            cameraValid = false;
+            previousFrameNanos = 0L;
+            return;
+        }
 
-        // 1.21.11 uses GPU-backed framebuffer attachments. Only run the legacy
-        // OpenGL fullscreen pass when the active target is the actual main scene
-        // target, never an intermediate frame-graph attachment.
-        var mainColor=client.getFramebuffer().getColorAttachment();
-        if(!(mainColor instanceof GlTexture mainGlTexture)){cameraValid=false;return;}
-        int mainColorId=mainGlTexture.getGlId();
-        int w=client.getWindow().getFramebufferWidth(),h=client.getWindow().getFramebufferHeight();
-        if(w<1||h<1)return;
-        if(Math.abs(dyaw)<0.035f && Math.abs(dpitch)<0.035f)return;
+        float yaw = camera.getYaw();
+        float pitch = camera.getPitch();
+        long now = System.nanoTime();
 
-        int oldRead=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int oldDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int oldReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
-        int oldProgram=GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        int oldVao=GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int oldActive=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        var viewport=BufferUtils.createIntBuffer(4);
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
-        boolean blend=GL11.glIsEnabled(GL11.GL_BLEND);
-        boolean depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean scissor=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        if (!cameraValid) {
+            previousYaw = yaw;
+            previousPitch = pitch;
+            previousFrameNanos = now;
+            cameraValid = true;
+            return;
+        }
 
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        int oldTexture=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        float deltaYaw = wrapDegrees(yaw - previousYaw);
+        float deltaPitch = pitch - previousPitch;
+        previousYaw = yaw;
+        previousPitch = pitch;
+
+        float strength = Math.max(0.0f, Math.min(1.0f, Veyra.motionBlurStrength / 0.85f));
+        if (strength <= 0.001f || (Math.abs(deltaYaw) < 0.015f && Math.abs(deltaPitch) < 0.015f)) {
+            previousFrameNanos = now;
+            return;
+        }
+
+        RenderTarget mainTarget = client.getFramebuffer();
+        int width = mainTarget.width;
+        int height = mainTarget.height;
+        if (width < 1 || height < 1 || mainTarget.getColorTexture() == null
+                || mainTarget.getColorTextureView() == null) return;
+
         try {
-            createProgram();
-            if(program==0 || !prepare(w,h))return;
+            RenderSystem.assertOnRenderThread();
+            if (!ensureScratchTarget(width, height)) return;
 
-            double px=-dyaw*w/360.0,py=dpitch*h/180.0;
-            double magnitude=Math.sqrt(px*px+py*py);
-            if(magnitude<0.1)return;
-            float maxPixels=Math.min((float)magnitude*1.35f,h*0.09f)*(Veyra.motionBlurStrength/0.85f);
-            float motionX=(float)(px/magnitude*maxPixels/w);
-            float motionY=(float)(py/magnitude*maxPixels/h);
-
-            // Read from the exact active draw target and its current read-buffer
-            // selection. No temporary framebuffer is created or blitted.
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldDraw);
-            // Read-buffer selection is framebuffer state. Query it only after binding
-            // the source draw target as the read target; GL_DRAW_BUFFER is not a
-            // portable substitute for GL_READ_BUFFER here.
-            int sourceReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
-            if(sourceReadBuffer==GL11.GL_NONE){cameraValid=false;return;}
-            if(oldDraw!=0){
-                int attachedColor=GL30.glGetFramebufferAttachmentParameteri(
-                    GL30.GL_READ_FRAMEBUFFER,GL30.GL_COLOR_ATTACHMENT0,GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
-                if(attachedColor!=mainColorId){cameraValid=false;return;}
+            float frameScale = 1.0f;
+            if (previousFrameNanos != 0L) {
+                float dt = Math.max(0.001f, Math.min(0.1f, (now - previousFrameNanos) / 1_000_000_000.0f));
+                frameScale = (1.0f / 240.0f) / dt;
             }
-            GL11.glReadBuffer(sourceReadBuffer);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
-            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,w,h);
+            previousFrameNanos = now;
 
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldRead);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,oldDraw);
-            GL11.glViewport(0,0,w,h);
-            GL11.glDisable(GL11.GL_BLEND);
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            GL11.glDisable(GL11.GL_CULL_FACE);
-            GL20.glUseProgram(program);
-            GL30.glBindVertexArray(vao);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
-            GL20.glUniform1i(GL20.glGetUniformLocation(program,"uScene"),0);
-            GL20.glUniform2f(GL20.glGetUniformLocation(program,"uMotion"),motionX,motionY);
-            GL20.glUniform1i(GL20.glGetUniformLocation(program,"uSamples"),Veyra.motionBlurQuality?20:10);
-            GL11.glDrawArrays(GL11.GL_TRIANGLES,0,3);
-        } catch(RuntimeException ignored) {
-            // Disable the effect after a graphics failure rather than leaving a
-            // partially modified render state or taking down the whole client.
-            shaderFailed=true;
-            cameraValid=false;
-        } finally {
-            GL20.glUseProgram(oldProgram);
-            GL30.glBindVertexArray(oldVao);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D,oldTexture);
-            GL13.glActiveTexture(oldActive);
-            GL11.glViewport(viewport.get(0),viewport.get(1),viewport.get(2),viewport.get(3));
-            if(blend)GL11.glEnable(GL11.GL_BLEND);else GL11.glDisable(GL11.GL_BLEND);
-            if(depth)GL11.glEnable(GL11.GL_DEPTH_TEST);else GL11.glDisable(GL11.GL_DEPTH_TEST);
-            if(scissor)GL11.glEnable(GL11.GL_SCISSOR_TEST);else GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            if(cull)GL11.glEnable(GL11.GL_CULL_FACE);else GL11.glDisable(GL11.GL_CULL_FACE);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldRead);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,oldDraw);
-            GL11.glReadBuffer(oldReadBuffer);
+            float fov = client.options.getFov().getValue().floatValue();
+            fov = Math.max(1.0f, fov);
+            float aspect = (float) width / (float) height;
+            float horizontalFov = Math.max(1.0f, fov * aspect);
+
+            float velocityX = -(deltaYaw / horizontalFov) * frameScale;
+            float velocityY = (deltaPitch / fov) * frameScale;
+            float maxLength = 0.08f * strength;
+            float magnitude = (float) Math.sqrt(velocityX * velocityX + velocityY * velocityY);
+            if (magnitude > maxLength && magnitude > 0.000001f) {
+                float scale = maxLength / magnitude;
+                velocityX *= scale;
+                velocityY *= scale;
+            }
+
+            float pixelMotion = (float) Math.sqrt(
+                velocityX * velocityX * width * width + velocityY * velocityY * height * height
+            );
+            int samples = Veyra.motionBlurQuality ? 20 : 10;
+            samples = Math.max(4, Math.min(samples, (int) Math.ceil(pixelMotion) + 4));
+            uploadConfig(velocityX, velocityY, samples, 1.0f);
+
+            RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "Veyra/Motion Blur",
+                scratchTarget.getColorTextureView(),
+                OptionalInt.empty()
+            ).close();
+
+            try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "Veyra/Motion Blur",
+                    scratchTarget.getColorTextureView(),
+                    OptionalInt.empty())) {
+                pass.setPipeline(pipeline());
+                pass.bindTexture("DiffuseSampler", mainTarget.getColorTextureView(), sampler());
+                pass.setUniform("MotionBlurConfig", configBuffer());
+                pass.draw(0, 3);
+            }
+
+            var source = scratchTarget.getColorTexture();
+            var destination = mainTarget.getColorTexture();
+            if (source == null || destination == null) return;
+            if (source.getWidth(0) != width || source.getHeight(0) != height
+                    || destination.getWidth(0) != width || destination.getHeight(0) != height) return;
+
+            RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
+                source, destination, 0, 0, 0, 0, 0, width, height
+            );
+        } catch (RuntimeException exception) {
+            failed = true;
+            cameraValid = false;
+            System.err.println("[Veyra] Motion blur disabled after render-pass failure: " + exception);
         }
     }
 
