@@ -1,5 +1,4 @@
 package dev.luma.client;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
@@ -28,13 +27,10 @@ public final class MotionBlur {
         }
         if(!(history.getGlTexture() instanceof GlTexture gl))return;
         if(ready){
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(1f,1f,1f,Math.max(0.02f,Math.min(0.65f,Luma.motionBlurStrength)));
+            context.setShaderColor(1f,1f,1f,Math.max(0.02f,Math.min(0.65f,Luma.motionBlurStrength)));
             context.drawTexture(RenderPipelines.GUI_TEXTURED,TEXTURE,0,0,0,0,
                 client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),fw,fh);
-            RenderSystem.setShaderColor(1f,1f,1f,1f);
-            RenderSystem.disableBlend();
+            context.setShaderColor(1f,1f,1f,1f);
         }
         GL11.glBindTexture(GL11.GL_TEXTURE_2D,gl.getGlId());
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,fw,fh);
