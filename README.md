@@ -67,3 +67,6 @@ The 3D skin preview continues to use the active local player model when a world/
 - Reworked Armor Durability into a small connected four-slot strip in the bottom-right.
 - Moved Keystrokes to the top-left and kept WASD plus Space while removing Shift.
 - Added Light Level and Jump Counter HUD modules.
+
+
+Luma 1.5.0 requires Fabric API and is built for Minecraft 1.21.11 with Java 21 or newer.
