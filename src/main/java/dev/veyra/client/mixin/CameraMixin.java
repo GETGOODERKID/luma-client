@@ -11,18 +11,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = Camera.class, remap = false)
+@Mixin(Camera.class)
 public abstract class CameraMixin {
     @Shadow
-    protected abstract void method_19325(float yaw, float pitch);
+    protected abstract void setRotation(float yaw, float pitch);
 
-    @Inject(method = "method_19321", at = @At("TAIL"), remap = false)
+    @Inject(method = "update", at = @At("TAIL"))
     private void veyra$applyFreeLook(World world, Entity focusedEntity,
                                      boolean thirdPerson, boolean inverseView,
                                      float tickProgress, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (Veyra.freeLookActive && client.player != null && focusedEntity == client.player) {
-            method_19325(Veyra.freeLookYaw, Veyra.freeLookPitch);
+            setRotation(Veyra.freeLookYaw, Veyra.freeLookPitch);
         }
     }
 }
