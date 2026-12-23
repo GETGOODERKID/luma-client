@@ -2,18 +2,20 @@ package dev.veyra.client;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.resource.RenderTargetDescriptor;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.textures.AddressMode;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.textures.AddressMode;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.GpuSampler;
+import net.minecraft.client.gl.SimpleFramebuffer;
+import net.minecraft.client.gl.UniformType;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
 
@@ -23,16 +25,15 @@ import java.util.OptionalInt;
 /**
  * Veyra camera-motion blur.
  *
- * The effect uses Minecraft's render-target / command-encoder path. It renders
- * into a separate GPU target and only copies the completed result back into the
- * main scene target. It deliberately does not read or write whichever raw OpenGL
+ * The effect uses Minecraft 1.21.11's GPU command encoder and render-pass API.
+ * It renders into a separate framebuffer and only copies the completed result
+ * back to the scene target. It never reads or writes whichever raw OpenGL
  * framebuffer happens to be bound during world rendering.
  */
 public final class MotionBlur {
     private static final int UNIFORM_BYTES = 16;
     private static RenderPipeline pipeline;
-    private static RenderTargetDescriptor targetDescriptor;
-    private static RenderTarget scratchTarget;
+    private static SimpleFramebuffer scratchTarget;
     private static GpuBuffer configBuffer;
     private static GpuSampler sampler;
     private static int targetWidth = -1, targetHeight = -1;
@@ -55,10 +56,12 @@ public final class MotionBlur {
                 .withLocation(Identifier.of("veyra_client", "motion_blur"))
                 .withVertexShader("core/screentriangle")
                 .withFragmentShader(Identifier.of("veyra_client", "post/motion_blur"))
-                .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+                .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
                 .withDepthWrite(false)
                 .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                .withColorWrite(true, true)
                 .withSampler("DiffuseSampler")
+                .withUniform("MotionBlurConfig", UniformType.UNIFORM_BUFFER)
                 .build();
         }
         return pipeline;
@@ -92,16 +95,16 @@ public final class MotionBlur {
     private static boolean ensureScratchTarget(int width, int height) {
         if (scratchTarget != null && width == targetWidth && height == targetHeight) return true;
 
-        if (scratchTarget != null && targetDescriptor != null) {
-            targetDescriptor.free(scratchTarget);
+        if (scratchTarget != null) {
+            scratchTarget.delete();
             scratchTarget = null;
         }
 
-        targetDescriptor = new RenderTargetDescriptor(width, height, false, 0);
-        scratchTarget = targetDescriptor.allocate();
+        scratchTarget = new SimpleFramebuffer("Veyra Motion Blur", width, height, false);
         targetWidth = width;
         targetHeight = height;
-        return scratchTarget != null;
+        return scratchTarget.getColorAttachment() != null
+            && scratchTarget.getColorAttachmentView() != null;
     }
 
     private static void uploadConfig(float velocityX, float velocityY, float samples, float jitter) {
@@ -113,6 +116,8 @@ public final class MotionBlur {
 
     /** Called at the end of world rendering, before the first-person hand and HUD. */
     public static void captureWorld() {
+        if (failed) return;
+
         MinecraftClient client = MinecraftClient.getInstance();
         if (!Veyra.enabled[36] || client.player == null || client.world == null) {
             cameraValid = false;
@@ -150,11 +155,11 @@ public final class MotionBlur {
             return;
         }
 
-        RenderTarget mainTarget = client.getFramebuffer();
-        int width = mainTarget.width;
-        int height = mainTarget.height;
-        if (width < 1 || height < 1 || mainTarget.getColorTexture() == null
-                || mainTarget.getColorTextureView() == null) return;
+        Framebuffer mainTarget = client.getFramebuffer();
+        int width = mainTarget.textureWidth;
+        int height = mainTarget.textureHeight;
+        if (width < 1 || height < 1 || mainTarget.getColorAttachment() == null
+                || mainTarget.getColorAttachmentView() == null) return;
 
         try {
             RenderSystem.assertOnRenderThread();
@@ -167,8 +172,7 @@ public final class MotionBlur {
             }
             previousFrameNanos = now;
 
-            float fov = client.options.getFov().getValue().floatValue();
-            fov = Math.max(1.0f, fov);
+            float fov = Math.max(1.0f, client.options.getFov().getValue().floatValue());
             float aspect = (float) width / (float) height;
             float horizontalFov = Math.max(1.0f, fov * aspect);
 
@@ -185,25 +189,23 @@ public final class MotionBlur {
             float pixelMotion = (float) Math.sqrt(
                 velocityX * velocityX * width * width + velocityY * velocityY * height * height
             );
-            int samples = Veyra.motionBlurQuality ? 20 : 10;
-            samples = Math.max(4, Math.min(samples, (int) Math.ceil(pixelMotion) + 4));
-            uploadConfig(velocityX, velocityY, samples, 1.0f);
+            int sampleCount = Veyra.motionBlurQuality ? 20 : 10;
+            sampleCount = Math.max(4, Math.min(sampleCount, (int) Math.ceil(pixelMotion) + 4));
+            uploadConfig(velocityX, velocityY, sampleCount, 1.0f);
 
             try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                     () -> "Veyra/Motion Blur",
-                    scratchTarget.getColorTextureView(),
+                    scratchTarget.getColorAttachmentView(),
                     OptionalInt.empty())) {
                 pass.setPipeline(pipeline());
-                pass.bindTexture("DiffuseSampler", mainTarget.getColorTextureView(), sampler());
+                pass.bindTexture("DiffuseSampler", mainTarget.getColorAttachmentView(), sampler());
                 pass.setUniform("MotionBlurConfig", configBuffer());
                 pass.draw(0, 3);
             }
 
-            var source = scratchTarget.getColorTexture();
-            var destination = mainTarget.getColorTexture();
+            GpuTexture source = scratchTarget.getColorAttachment();
+            GpuTexture destination = mainTarget.getColorAttachment();
             if (source == null || destination == null) return;
-            if (source.getWidth(0) != width || source.getHeight(0) != height
-                    || destination.getWidth(0) != width || destination.getHeight(0) != height) return;
 
             RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
                 source, destination, 0, 0, 0, 0, 0, width, height
