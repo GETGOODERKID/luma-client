@@ -31,8 +31,8 @@ public final class Luma {
     private static final java.util.List<Waypoint> WAYPOINTS=new java.util.ArrayList<>();
     private static boolean waypointsLoaded;
     public static boolean uiSounds = true;
-    private static final long[] leftClicks = new long[64], rightClicks = new long[64];
-    private static int leftClickIndex, rightClickIndex;
+    private static final RollingClickCounter leftClicks = new RollingClickCounter();
+    private static final RollingClickCounter rightClicks = new RollingClickCounter();
     private static int inventoryScanTicks, cachedTotems, cachedPearls, cachedArrows, cachedRockets;
     private static int fpsSampleTicks, fpsSampleIndex;
     public static int jumpCount;
@@ -191,9 +191,42 @@ public final class Luma {
     }
 
     public static void recordMouseClick(int button) {
-        long now=System.currentTimeMillis();
-        if(button==0) leftClicks[leftClickIndex++ % leftClicks.length]=now;
-        else if(button==1) rightClicks[rightClickIndex++ % rightClicks.length]=now;
+        long now=System.nanoTime();
+        if(button==0) leftClicks.record(now);
+        else if(button==1) rightClicks.record(now);
+    }
+
+    /**
+     * A rolling one-second click window. Unlike the old fixed timestamp scan,
+     * this never counts stale clicks and does not silently cap normal CPS at 64.
+     */
+    private static final class RollingClickCounter {
+        private static final long WINDOW_NANOS=1_000_000_000L;
+        private static final int CAPACITY=256;
+        private final long[] timestamps=new long[CAPACITY];
+        private int head,size;
+
+        synchronized void record(long now) {
+            prune(now);
+            if(size==CAPACITY) {
+                head=(head+1)%CAPACITY;
+                size--;
+            }
+            timestamps[(head+size)%CAPACITY]=now;
+            size++;
+        }
+
+        synchronized int cps(long now) {
+            prune(now);
+            return size;
+        }
+
+        private void prune(long now) {
+            while(size>0 && now-timestamps[head]>=WINDOW_NANOS) {
+                head=(head+1)%CAPACITY;
+                size--;
+            }
+        }
     }
     public record Waypoint(String name,String dimension,int x,int y,int z) {}
     public static java.util.List<Waypoint> waypoints(){loadWaypoints();return java.util.List.copyOf(WAYPOINTS);}
@@ -252,12 +285,6 @@ public final class Luma {
         freeLookPitch+=(float)(dy*scale*0.15);
         freeLookPitch=Math.max(-90f,Math.min(90f,freeLookPitch));
     }
-    private static int recentClicks(long[] clicks, long now) {
-        int count = 0;
-        long cutoff = now - 1000L;
-        for (long time : clicks) if (time >= cutoff && time > 0L) count++;
-        return count;
-    }
     public static void hud(DrawContext d) {
         MinecraftClient c = MinecraftClient.getInstance();
         if (c.player == null || c.options.hudHidden) return;
@@ -296,8 +323,8 @@ public final class Luma {
                     yield String.format(java.util.Locale.ROOT, "Session %02d:%02d", seconds/60, seconds%60);
                 }
                 case 15 -> {
-                    long now=System.currentTimeMillis();
-                    yield "CPS  L " + recentClicks(leftClicks,now) + "  R " + recentClicks(rightClicks,now);
+                    long now=System.nanoTime();
+                    yield "CPS  L " + leftClicks.cps(now) + "  R " + rightClicks.cps(now);
                 }
                 case 16 -> {
                     StringBuilder armorLine=new StringBuilder("Armor ");
