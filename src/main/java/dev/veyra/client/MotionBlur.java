@@ -135,7 +135,6 @@ public final class MotionBlur {
         int oldRead=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int oldDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int oldReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
-        int oldDrawBuffer=GL11.glGetInteger(GL11.GL_DRAW_BUFFER);
         int oldProgram=GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int oldVao=GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int oldActive=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -162,7 +161,11 @@ public final class MotionBlur {
             // Read from the exact active draw target and its current read-buffer
             // selection. No temporary framebuffer is created or blitted.
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldDraw);
-            GL11.glReadBuffer(oldDrawBuffer);
+            // Read-buffer selection is framebuffer state. Query it only after binding
+            // the source draw target as the read target; GL_DRAW_BUFFER is not a
+            // portable substitute for GL_READ_BUFFER here.
+            int sourceReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
+            GL11.glReadBuffer(sourceReadBuffer);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
             GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,w,h);
 
@@ -184,6 +187,7 @@ public final class MotionBlur {
             // Disable the effect after a graphics failure rather than leaving a
             // partially modified render state or taking down the whole client.
             shaderFailed=true;
+            cameraValid=false;
         } finally {
             GL20.glUseProgram(oldProgram);
             GL30.glBindVertexArray(oldVao);
