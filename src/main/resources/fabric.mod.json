@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "luma_client",
-  "version": "1.2.0",
+  "version": "1.8.0",
   "name": "Veyra Client",
-  "description": "A lightweight Minecraft client with a Lunar-inspired module overlay.",
+  "description": "A customizable Fabric client with HUD, camera, waypoint and visual features.",
   "environment": "client",
   "mixins": [
     "luma.mixins.json"
@@ -11,7 +11,13 @@
   "depends": {
     "fabricloader": ">=0.18.6",
     "minecraft": "1.21.11",
-    "java": ">=21"
+    "java": ">=21",
+    "fabric-api": "*"
   },
-  "icon": "assets/luma_client/icon.png"
+  "icon": "assets/luma_client/icon.png",
+  "entrypoints": {
+    "client": [
+      "dev.luma.client.LumaClient"
+    ]
+  }
 }

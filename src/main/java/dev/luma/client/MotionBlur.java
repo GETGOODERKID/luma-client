@@ -16,7 +16,7 @@ public final class MotionBlur {
     private MotionBlur(){}
     public static void render(DrawContext context){
         MinecraftClient client=MinecraftClient.getInstance();
-        if(!Luma.enabled[12]||client.player==null||client.options.hudHidden){ready=false;return;}
+        if(!Luma.enabled[36]||client.player==null||client.options.hudHidden){ready=false;return;}
         int fw=client.getWindow().getFramebufferWidth(),fh=client.getWindow().getFramebufferHeight();
         if(fw<1||fh<1)return;
         if(history==null||fw!=width||fh!=height){

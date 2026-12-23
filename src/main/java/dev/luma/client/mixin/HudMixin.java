@@ -16,7 +16,7 @@ public class HudMixin {
     private void luma$hud(DrawContext d, RenderTickCounter t, CallbackInfo ci) { Luma.hud(d); }
     @Inject(method="method_1736",at=@At("HEAD"),cancellable=true,remap=false)
     private void luma$crosshair(DrawContext d, RenderTickCounter t, CallbackInfo ci) {
-        if(Luma.enabled[7] && MinecraftClient.getInstance().options.getPerspective().isFirstPerson()) {
+        if(Luma.enabled[6] && MinecraftClient.getInstance().options.getPerspective().isFirstPerson()) {
             Luma.crosshair(d);
             ci.cancel();
         }

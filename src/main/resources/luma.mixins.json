@@ -6,7 +6,11 @@
   "client": [
     "ClientMixin",
     "MouseMixin",
+    "CameraMixin",
+    "EntityMixin",
+    "GameRendererMixin",
     "HudMixin",
+    "PlayerListHudMixin",
     "LightmapMixin",
     "LightingMixin",
     "WorldLightMixin"
