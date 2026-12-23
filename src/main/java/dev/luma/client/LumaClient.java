@@ -16,7 +16,7 @@ public final class LumaClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen || screen instanceof OptionsScreen) {
                 Screens.getButtons(screen).add(
-                    ButtonWidget.builder(Text.literal("✦"), button ->
+                    ButtonWidget.builder(Text.literal("V"), button ->
                         client.setScreen(new LumaScreen())
                     ).dimensions(scaledWidth - 31, 8, 23, 23).build()
                 );

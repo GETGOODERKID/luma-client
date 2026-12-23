@@ -20,8 +20,7 @@ public final class LumaScreen extends Screen {
         DIM=0xFF9B86B6, WHITE=0xFFD9C4FF, TRACK=0xFF49365E;
     private static final String[] TABS={"All","HUD","Visuals","Player","Activated","Settings"};
     private static final int[] MODULE_COLORS={0xFFFFC857,0xFF66D9EF,0xFF70D6A2,0xFFB49CFF,0xFFFFA6D6,0xFF73B9FF,0xFFE8A0FF,0xFFFF7E79,0xFF7ED6C3,0xFFFFCB77,0xFF8DD6FF,0xFF7DB8FF,0xFFC7A6FF,0xFF45D6E8,0xFFFFA36C,0xFFE69CFF,0xFF72D6A4,0xFF9EC5FF,0xFFFF8F9B,0xFFB7A1FF,0xFFFFD166,0xFF81D8E0,0xFFC6A0FF,0xFF9CE6A4,0xFFFFB48F,0xFF82B9FF,0xFFE8A0C8,0xFFB0D99A,0xFF8EC5D8,0xFFFFA58F,0xFF9DB8FF,0xFF9BE6D4,0xFFFFA6C9};
-    private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
-    private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
+        private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+(i%13)+".png"); }
     private int tab,detail=-1,scroll,maxScroll,drag=-1;
     private int x,y,w,h,cx,cy,cw,ch;
