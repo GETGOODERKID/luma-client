@@ -13,3 +13,8 @@ Fullbright pauses client-world light propagation and uses a white lightmap. Serv
 Use JDK 21 and Gradle 9.9.3, then run gradle build. Install the remapped JAR from build/libs. Mixin selectors use production intermediary names, so test the production JAR in a Fabric instance.
 
 The original UI artwork can be regenerated with Python and Pillow using tools/draw_assets.py.
+
+
+## Veyra Client 1.2.0
+
+The main branch includes a compact Lunar-inspired module overlay, searchable module categories, a rolling CPS counter, and an optional motion-blur module. Build with Java 21 using `gradle build`.
