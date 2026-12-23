@@ -1,8 +1,10 @@
 package dev.veyra.client.mixin;
 
 import dev.veyra.client.Veyra;
-import net.minecraft.client.render.Camera;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
+import net.minecraft.entity.Entity;
+import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +17,7 @@ public abstract class CameraMixin {
     protected abstract void method_19325(float yaw, float pitch);
 
     @Inject(method = "method_19321", at = @At("TAIL"), remap = false)
-    private void veyra$applyFreeLook(Object world, Object focusedEntity,
+    private void veyra$applyFreeLook(World world, Entity focusedEntity,
                                      boolean thirdPerson, boolean inverseView,
                                      float tickProgress, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
