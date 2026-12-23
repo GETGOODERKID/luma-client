@@ -573,7 +573,8 @@ public final class Veyra {
         }
         d.fill(cx-2,cy-2,cx+2,cy+2,0xFF5FA8FF);
         int facingIndex=Math.floorMod(Math.round((180.0f-yaw)/45.0f),8);
-        String facingName={"North","Northeast","East","Southeast","South","Southwest","West","Northwest"}[facingIndex];
+        String[] facingNames={"North","Northeast","East","Southeast","South","Southwest","West","Northwest"};
+        String facingName=facingNames[facingIndex];
         String facing=facingName;
         int labelWidth=c.textRenderer.getWidth(facing);
         d.fill(cx-labelWidth/2-3,cy+30,cx+labelWidth/2+4,cy+43,0xB0202732);
