@@ -431,7 +431,7 @@ if(page==0){
     }
     @Override public boolean mouseScrolled(double a,double b,double horizontal,double vertical){
         if(a>=cx && a<cx+cw && b>=cy && b<cy+ch){
-            scrollGoal=Math.max(0,Math.min(maxScroll,scrollGoal-vertical*38));return true;
+            scrollGoal=Math.max(0,Math.min(maxScroll,scrollGoal-vertical*54));return true;
         }
         return super.mouseScrolled(a,b,horizontal,vertical);
     }
