@@ -68,7 +68,7 @@ public final class MotionBlur {
   if(ready){
    int alpha=Math.round(Math.max(.02f,Math.min(.65f,Veyra.motionBlurStrength))*255f);
    d.drawTexture(RenderPipelines.GUI_TEXTURED,TEXTURE,0,0,0,0,c.getWindow().getScaledWidth(),c.getWindow().getScaledHeight(),texW,texH,(alpha<<24)|0x00FFFFFF);
-   d.draw();
+   // DrawContext records GUI draw commands; Minecraft flushes them in the normal HUD render pass.
   }
   capture(w,h);
  }
