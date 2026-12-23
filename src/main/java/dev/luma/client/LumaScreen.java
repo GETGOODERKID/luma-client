@@ -69,6 +69,20 @@ public final class LumaScreen extends Screen {
     private void art(DrawContext d,Identifier id,int a,int b,int aw,int ah,int tw,int th){
         d.drawTexture(RenderPipelines.GUI_TEXTURED,id,a,b,0f,0f,aw,ah,tw,th,tw,th);
     }
+    private void drawBrandMark(DrawContext d,int a,int b,int size){
+        box(d,a,b,a+size,b+size,7,0xFF222631);
+        int steps=Math.max(7,size/3);
+        for(int i=0;i<steps;i++){
+            float t=i/(float)(steps-1);
+            int left=shade(0xFF43D6D0,0xFF9B83F4,t);
+            int right=shade(0xFF9B83F4,0xFF43D6D0,t);
+            int yy=b+size/6+i*(size*2/3)/steps;
+            int lx=a+size/5+i*(size/2)/steps;
+            int rx=a+size-size/5-3-i*(size/2)/steps;
+            d.fill(lx,yy,lx+Math.max(2,size/8),yy+Math.max(2,size/8),left);
+            d.fill(rx,yy,rx+Math.max(2,size/8),yy+Math.max(2,size/8),right);
+        }
+    }
     private static float ease(float v,float target,float rate){return v+(target-v)*rate;}
     private static int shade(int a,int b,float t){
         int r=(int)(((a>>16)&255)*(1-t)+((b>>16)&255)*t);
@@ -92,7 +106,7 @@ public final class LumaScreen extends Screen {
         box(d,x-1,y-1,x+w+1,y+h+2,8,LINE);
         box(d,x,y,x+w,y+h,8,BACK);
         box(d,x+1,y+1,x+132,y+h-1,7,PANEL);
-        art(d,LOGO,x+15,y+13,30,30,128,128);
+        drawBrandMark(d,x+14,y+12,32);
         text(d,"VEYRA",x+53,y+14,TEXT);
         text(d,"CLIENT",x+53,y+26,DIM);
         text(d,"v1.7",x+15,y+52,DIM);
@@ -167,7 +181,7 @@ public final class LumaScreen extends Screen {
             int accent=MODULE_COLORS[i%MODULE_COLORS.length];
             box(d,a,b,a+card,b+row-5,5,shade(CARD,OVER,hover[i]*0.55f));
             int iconSize=34;
-            box(d,a+9,b+10,a+9+iconSize,b+10+iconSize,5,0xFF20232D);
+            box(d,a+9,b+10,a+9+iconSize,b+10+iconSize,5,shade(0xFF20232D,accent,0.20f));
             art(d,ART[i],a+12,b+13,28,28,64,56);
             text(d,fit(Luma.NAMES[i],card-104),a+52,b+15,TEXT);
             text(d,fit(Luma.DESCRIPTIONS[i],card-112),a+52,b+32,MUTED);
