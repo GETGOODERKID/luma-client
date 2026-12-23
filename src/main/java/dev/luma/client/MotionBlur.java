@@ -27,10 +27,10 @@ public final class MotionBlur {
         }
         if(!(history.getGlTexture() instanceof GlTexture gl))return;
         if(ready){
-            context.setShaderColor(1f,1f,1f,Math.max(0.02f,Math.min(0.65f,Luma.motionBlurStrength)));
+            int alpha=(int)(Math.max(0.02f,Math.min(0.65f,Luma.motionBlurStrength))*255f);
+            int tint=(alpha<<24)|0x00FFFFFF;
             context.drawTexture(RenderPipelines.GUI_TEXTURED,TEXTURE,0,0,0,0,
-                client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),fw,fh);
-            context.setShaderColor(1f,1f,1f,1f);
+                client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),fw,fh,tint);
         }
         GL11.glBindTexture(GL11.GL_TEXTURE_2D,gl.getGlId());
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,fw,fh);
