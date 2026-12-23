@@ -1,4 +1,5 @@
 name: Build Veyra Client
+# CI enabled for the Veyra feature branch
 
 on:
   push:
