@@ -15,9 +15,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** Monochrome, four-column module browser. */
 public final class LumaScreen extends Screen {
-    private static final int BACK=0xFF111111, PANEL=0xFF191919, CARD=0xFF242424,
-        OVER=0xFF303030, LINE=0xFF393939, TEXT=0xFFE7E7E7, MUTED=0xFFA4A4A4,
-        DIM=0xFF777777, WHITE=0xFFD3D3D3, TRACK=0xFF404040;
+    private static final int BACK=0x8C17202A, PANEL=0x501B2632, CARD=0x402B3946,
+        OVER=0x704A5B69, LINE=0x668FA4B5, TEXT=0xFFF1F6FA, MUTED=0xFFC0CCD5,
+        DIM=0xFFA1B2BF, WHITE=0xFFEAF4FA, TRACK=0x66778B99;
     private static final String[] TABS={"All","HUD","Visuals","Player","Activated","Settings"};
     private static final int[] MODULE_COLORS={0xFFFFC857,0xFF66D9EF,0xFF70D6A2,0xFFB49CFF,0xFFFFA6D6,0xFF73B9FF,0xFFE8A0FF,0xFFFF7E79,0xFF7ED6C3,0xFFFFCB77,0xFF8DD6FF,0xFF7DB8FF,0xFFC7A6FF,0xFF45D6E8,0xFFFFA36C,0xFFE69CFF,0xFF72D6A4,0xFF9EC5FF,0xFFFF8F9B,0xFFB7A1FF,0xFFFFD166,0xFF81D8E0,0xFFC6A0FF,0xFF9CE6A4,0xFFFFB48F,0xFF82B9FF,0xFFE8A0C8,0xFFB0D99A,0xFF8EC5D8,0xFFFFA58F,0xFF9DB8FF,0xFF9BE6D4,0xFFFFA6C9};
         private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
@@ -83,6 +83,7 @@ public final class LumaScreen extends Screen {
         }
     }
     private static float ease(float v,float target,float rate){return v+(target-v)*rate;}
+    private static int overGlass(float t){return (int)(0x40+0x30*t)<<24 | 0x344552;}
     private static int shade(int a,int b,float t){
         int r=(int)(((a>>16)&255)*(1-t)+((b>>16)&255)*t);
         int g=(int)(((a>>8)&255)*(1-t)+((b>>8)&255)*t);
@@ -90,9 +91,9 @@ public final class LumaScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(860,width-20);h=Math.min(520,height-20);
+        w=Math.min(720,width-24);h=Math.min(430,height-24);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+142;cy=y+72;cw=Math.max(120,w-154);ch=Math.max(1,h-96);
+        cx=x+120;cy=y+64;cw=Math.max(120,w-132);ch=Math.max(1,h-86);
     }
     @Override public void render(DrawContext d,int mx,int my,float delta){
         long now=System.nanoTime();
@@ -102,24 +103,24 @@ public final class LumaScreen extends Screen {
         scroll=(int)Math.round(scrollPos);
         layout();hits.clear();sliders.clear();
         d.fill(0,0,width,height,0xA0080808);
-        box(d,x-1,y-1,x+w+1,y+h+2,8,LINE);
-        box(d,x,y,x+w,y+h,8,BACK);
-        box(d,x+1,y+1,x+132,y+h-1,7,PANEL);
-        drawBrandMark(d,x+14,y+12,32);
-        text(d,"VEYRA",x+53,y+14,TEXT);
-        text(d,"CLIENT",x+53,y+26,DIM);
-        text(d,"v1.8",x+15,y+52,DIM);
-        d.fill(x+10,y+66,x+122,y+67,LINE);
+        box(d,x-1,y-1,x+w+1,y+h+2,9,LINE);
+        box(d,x,y,x+w,y+h,9,BACK);
+        box(d,x+1,y+1,x+110,y+h-1,8,PANEL);
+        drawBrandMark(d,x+11,y+10,27);
+        text(d,"VEYRA",x+45,y+13,TEXT);
+        text(d,"CLIENT",x+45,y+24,DIM);
+        text(d,"v1.8",x+12,y+43,DIM);
+        d.fill(x+8,y+57,x+102,y+58,LINE);
         for(int i=0;i<TABS.length;i++){
-            int a=x+8,b=y+76+i*31;
-            boolean over=mx>=a && mx<a+116 && my>=b && my<b+26;
+            int a=x+7,b=y+65+i*28;
+            boolean over=mx>=a && mx<a+96 && my>=b && my<b+24;
             if(tab==i) {
-                box(d,a,b,a+116,b+26,5,OVER);
-                d.fill(a,b+5,a+2,b+21,WHITE);
-            } else if(over) box(d,a,b,a+116,b+26,5,CARD);
-            text(d,TABS[i],a+12,b+8,tab==i?TEXT:MUTED);
+                box(d,a,b,a+96,b+24,5,OVER);
+                d.fill(a,b+5,a+2,b+19,WHITE);
+            } else if(over) box(d,a,b,a+96,b+24,5,CARD);
+            text(d,TABS[i],a+10,b+7,tab==i?TEXT:MUTED);
         }
-        d.fill(x+132,y+10,x+133,y+h-10,LINE);
+        d.fill(x+110,y+8,x+111,y+h-8,LINE);
         text(d,detail>=0?Luma.NAMES[detail]:tab==5?"Settings":TABS[tab],cx,y+13,TEXT);
         text(d,"Veyra Client",x+w-94,y+15,DIM);
         drawSearch(d,mx,my);
@@ -137,7 +138,7 @@ public final class LumaScreen extends Screen {
     }
     private void drawSearch(DrawContext d,int mx,int my){
         int sy=y+39;
-        box(d,cx,sy,cx+cw,sy+23,5,searchFocused?0xFF30323B:CARD);
+        box(d,cx,sy,cx+cw,sy+23,5,searchFocused?0x80566A79:0x402B3946);
         d.fill(cx,sy,cx+2,sy+23,searchFocused?0xFF9C8BEA:LINE);
         text(d,"⌕",cx+10,sy+7,DIM);
         String shown=searchQuery.isEmpty()?"Search modules…":searchQuery;
@@ -162,7 +163,7 @@ public final class LumaScreen extends Screen {
     }
     private boolean visible(int b,int height){return b<cy+ch && b+height>cy;}
     private void renderGrid(DrawContext d,int mx,int my){
-        int cols=cw>=430?2:1,gap=8,card=(cw-gap*(cols-1))/cols,row=66;
+        int cols=cw>=390?2:1,gap=7,card=(cw-gap*(cols-1))/cols,row=58;
         int count=0;for(int i=0;i<ART.length;i++)if(included(i))count++;
         maxScroll=Math.max(0,((count+cols-1)/cols)*row-gap-ch);scroll=Math.min(scroll,maxScroll);
         d.enableScissor(cx,cy,cx+cw,cy+ch);
@@ -178,13 +179,13 @@ public final class LumaScreen extends Screen {
             hover[i]=ease(hover[i],over?1:0,rate);
             switches[i]=ease(switches[i],Luma.enabled[i]?1:0,rate);
             int accent=MODULE_COLORS[i%MODULE_COLORS.length];
-            box(d,a,b,a+card,b+row-5,5,shade(CARD,OVER,hover[i]*0.55f));
-            int iconSize=34;
-            box(d,a+9,b+10,a+9+iconSize,b+10+iconSize,5,shade(0xFF20232D,accent,0.20f));
-            art(d,ART[i],a+12,b+13,28,28,64,56);
-            text(d,fit(Luma.NAMES[i],card-104),a+52,b+15,TEXT);
-            text(d,fit(Luma.DESCRIPTIONS[i],card-112),a+52,b+32,MUTED);
-            drawSwitch(d,a+card-34,b+23,switches[i],accent);
+            box(d,a,b,a+card,b+row-5,5,overGlass(hover[i]));
+            int iconSize=28;
+            box(d,a+8,b+9,a+8+iconSize,b+9+iconSize,5,0x403D5361);
+            art(d,ART[i],a+10,b+11,24,24,64,56);
+            text(d,fit(Luma.NAMES[i],card-94),a+43,b+12,TEXT);
+            text(d,fit(Luma.DESCRIPTIONS[i],card-100),a+43,b+27,MUTED);
+            drawSwitch(d,a+card-31,b+20,switches[i],0xFFB7D0DF);
             hits.add(new Hit(a,b,card-44,row-5,600+i));
             hits.add(new Hit(a+card-42,b+10,38,38,i));
         }
@@ -192,7 +193,7 @@ public final class LumaScreen extends Screen {
     }
     private void drawSwitch(DrawContext d,int a,int b,float on){ drawSwitch(d,a,b,on,0xFFB58BEA); }
     private void drawSwitch(DrawContext d,int a,int b,float on,int accent){
-        int off=0xFF59465F;
+        int off=0x665C6D79;
         box(d,a,b,a+23,b+12,6,shade(off,accent,on));
         int k=a+2+Math.round(10*on);
         box(d,k,b+2,k+9,b+10,4,shade(0xFFC0B4C9,0xFFFFFFFF,on));
@@ -208,7 +209,7 @@ public final class LumaScreen extends Screen {
     }
     private void toggleRow(DrawContext d,String title,String desc,boolean value,int id){
         int b=optionY;
-        box(d,cx+3,b,cx+cw-4,b+34,5,CARD);
+        box(d,cx+3,b,cx+cw-4,b+34,5,0x402B3946);
         text(d,fit(title,cw-48),cx+10,b+5,TEXT);
         text(d,fit(desc,cw-50),cx+10,b+18,MUTED);
         drawSwitch(d,cx+cw-32,b+11,value?1:0,detail>=0?MODULE_COLORS[detail%MODULE_COLORS.length]:0xFFB58BEA);
@@ -216,14 +217,14 @@ public final class LumaScreen extends Screen {
     }
     private void choiceRow(DrawContext d,String title,String value,int id){
         int b=optionY;
-        box(d,cx+3,b,cx+cw-4,b+29,5,CARD);
+        box(d,cx+3,b,cx+cw-4,b+29,5,0x402B3946);
         text(d,title,cx+10,b+10,TEXT);
         text(d,value,cx+cw-12-textRenderer.getWidth(value),b+10,MUTED);
         hits.add(new Hit(cx+3,b,cw-7,29,id));optionY+=34;
     }
     private void slider(DrawContext d,String title,String value,float unit,int id){
         int b=optionY, a=cx+12, sw=Math.max(20,cw-24), sy=b+23;
-        box(d,cx+3,b,cx+cw-4,b+35,5,CARD);
+        box(d,cx+3,b,cx+cw-4,b+35,5,0x402B3946);
         text(d,title,a,b+6,TEXT);
         text(d,value,a+sw-textRenderer.getWidth(value),b+6,MUTED);
         box(d,a,sy,a+sw,sy+3,2,TRACK);
