@@ -29,6 +29,7 @@ public final class VeyraScreen extends Screen {
     private final List<Slider> sliders=new ArrayList<>();
     private final float[] hover=new float[ART.length], switches=new float[ART.length];
     private long lastFrame=System.nanoTime();
+    private long detailOpenedAt=System.nanoTime();
     private final long opened=System.nanoTime();
     private float dt;
     private double scrollPos,scrollGoal;
@@ -143,7 +144,7 @@ if(page==0){
     }
     private boolean included(int i){
         String name=Veyra.NAMES[i].toLowerCase(java.util.Locale.ROOT);
-        if(i==13 || i==7 || i==9 || i==10 || i==29 || i==30)return false;
+        if(i==13 || i==7 || i==8 || i==9 || i==10 || i==29 || i==30)return false;
         if(!search.isBlank() && !name.contains(search.toLowerCase(java.util.Locale.ROOT)) && !Veyra.DESCRIPTIONS[i].toLowerCase(java.util.Locale.ROOT).contains(search.toLowerCase(java.util.Locale.ROOT)))return false;
         return switch(tab){
             case 0 -> true;
@@ -275,6 +276,15 @@ if(page==0){
     }
     private void renderOptions(DrawContext d,int mx,int my){
         d.enableScissor(cx,cy,cx+cw,cy+ch);
+        boolean detailTransition=detail>=0;
+        if(detailTransition){
+            float t=Math.min(1f,Math.max(0f,(System.nanoTime()-detailOpenedAt)/260_000_000f));
+            float eased=1f-(float)Math.pow(1f-t,3);
+            var m=d.getMatrices();m.pushMatrix();
+            m.translate((1f-eased)*18f,(1f-eased)*5f);
+            float scale=0.965f+0.035f*eased;
+            m.scale(scale,scale);
+        }
         optionY=cy+3-scroll;
         if(detail>=0){
             choiceRow(d,"‹  Back to modules",Veyra.NAMES[detail],700);
@@ -329,8 +339,7 @@ if(page==0){
                 optionY+=20;
             } else if(detail==35){
                 heading(d,"Saved waypoints");
-                toggleRow(d,"Enabled","Show saved locations in-game",Veyra.enabled[35],805);
-                choiceRow(d,"Add current location","Save waypoint",800);
+                choiceRow(d,"Add current location","Use middle mouse button in-game",800);
                 for(var wp:Veyra.waypoints()){text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+8,optionY+4,TEXT);optionY+=17;}
                 choiceRow(d,"Clear all waypoints","",801);
             } else {
@@ -348,6 +357,7 @@ if(page==0){
             heading(d,"Interface");
             slider(d,"Animation speed",new String[]{"Low","Medium","High"}[Veyra.animation],Veyra.animation/2f,3);
         }
+        if(detailTransition)d.getMatrices().popMatrix();
         d.disableScissor();
         finishOptionsScroll(d);
     }
@@ -370,7 +380,7 @@ if(page==0){
         }
     }
     private void action(int id){
-        if(id>=600 && id<600+ART.length){detail=id-600;scroll=0;scrollPos=scrollGoal=0;VeyraSounds.click();return;}
+        if(id>=600 && id<600+ART.length){detail=id-600;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;VeyraSounds.click();return;}
         if(id>=500 && id<500+ART.length){int i=id-500;Veyra.moduleShadow[i]=!Veyra.moduleShadow[i];}
         else if(id>=400 && id<400+ART.length){int i=id-400;Veyra.moduleAccent[i]=!Veyra.moduleAccent[i];}
         else if(id>=300 && id<300+ART.length){int i=id-300;Veyra.moduleBackground[i]=!Veyra.moduleBackground[i];}
@@ -393,7 +403,7 @@ if(page==0){
             case 35 -> Veyra.zoomToggleMode=!Veyra.zoomToggleMode;
             case 38 -> Veyra.clearWaypoints();
             case 39 -> Veyra.motionBlurQuality=!Veyra.motionBlurQuality;
-            case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
+            case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
             default -> {if(id>=0 && id<ART.length){Veyra.enabled[id]=!Veyra.enabled[id];if(Veyra.enabled[id])VeyraSounds.enable();else VeyraSounds.disable();}else VeyraSounds.click();}
         }
@@ -473,7 +483,7 @@ if(page==0){
             net.minecraft.client.MinecraftClient.getInstance().setScreen(null);
             return true;
         }
-        if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE && detail>=0){detail=-1;scroll=0;scrollPos=scrollGoal=0;VeyraSounds.click();return true;}
+        if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE && detail>=0){detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;VeyraSounds.click();return true;}
         if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE){VeyraSounds.close();return super.keyPressed(key);}
         return super.keyPressed(key);
     }
