@@ -7,7 +7,6 @@ import net.minecraft.registry.Registry;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 
 public final class LumaSounds {
@@ -28,9 +27,11 @@ public final class LumaSounds {
     private static void play(SoundEvent event,float volume,float pitch){
         if(event!=null&&Luma.uiSounds){
             MinecraftClient client=MinecraftClient.getInstance();
-            Vec3d pos=client.player==null?Vec3d.ZERO:client.player.getPos();
+            double x=client.player==null?0:client.player.getX();
+            double y=client.player==null?0:client.player.getY();
+            double z=client.player==null?0:client.player.getZ();
             client.getSoundManager().play(new PositionedSoundInstance(
-                    event,SoundCategory.MASTER,volume,pitch,Random.create(),pos.x,pos.y,pos.z));
+                    event,SoundCategory.MASTER,volume,pitch,Random.create(),x,y,z));
         }
     }
 }
