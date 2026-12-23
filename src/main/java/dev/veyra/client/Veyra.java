@@ -282,9 +282,16 @@ public final class Veyra {
         freeLookWasActive=freeLookActive;
         if(VeyraKeys.zoomToggle!=null && VeyraKeys.zoomToggle.wasPressed()){zoomToggleMode=!zoomToggleMode;zoomActive=!zoomActive;}
         if(!zoomToggleMode) zoomActive=VeyraKeys.zoom!=null && VeyraKeys.zoom.isPressed();
+    }
+    private static long lastZoomFrameNanos;
+    public static void updateZoomFrame() {
+        long now=System.nanoTime();
+        float dt=lastZoomFrameNanos==0?0.016f:Math.min(0.05f,(now-lastZoomFrameNanos)/1_000_000_000f);
+        lastZoomFrameNanos=now;
         float target=zoomActive?1f:0f;
-        float rate=zoomSmooth<=0?1f:Math.min(1f,0.05f/zoomSmooth);
-        zoomAmount+=(target-zoomAmount)*rate;
+        float blend=zoomSmooth<=0.001f?1f:1f-(float)Math.exp(-dt/zoomSmooth);
+        zoomAmount+=(target-zoomAmount)*blend;
+        if(Math.abs(target-zoomAmount)<0.0005f) zoomAmount=target;
     }
     public static void applyFreeLookDelta(net.minecraft.entity.Entity entity,double dx,double dy){
         MinecraftClient c=MinecraftClient.getInstance();
