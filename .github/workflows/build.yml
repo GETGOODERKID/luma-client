@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/veyra-1.9-audio-motionblur
     tags:
       - "v*"
   pull_request:
