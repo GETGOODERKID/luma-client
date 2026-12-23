@@ -91,9 +91,10 @@ public final class LumaScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(720,width-24);h=Math.min(430,height-24);
+        w=Math.max(1,Math.min(Math.min(1480,Math.round(width*0.78)),width-32));
+        h=Math.max(1,Math.min(Math.min(680,Math.round(height*0.62)),height-32));
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+120;cy=y+64;cw=Math.max(120,w-132);ch=Math.max(1,h-86);
+        cx=x+200;cy=y+64;cw=Math.max(120,w-212);ch=Math.max(1,h-86);
     }
     @Override public void render(DrawContext d,int mx,int my,float delta){
         long now=System.nanoTime();
@@ -105,22 +106,22 @@ public final class LumaScreen extends Screen {
         d.fill(0,0,width,height,0xA0080808);
         box(d,x-1,y-1,x+w+1,y+h+2,9,LINE);
         box(d,x,y,x+w,y+h,9,BACK);
-        box(d,x+1,y+1,x+110,y+h-1,8,PANEL);
+        box(d,x+1,y+1,x+190,y+h-1,8,PANEL);
         drawBrandMark(d,x+11,y+10,27);
         text(d,"VEYRA",x+45,y+13,TEXT);
         text(d,"CLIENT",x+45,y+24,DIM);
         text(d,"v1.8",x+12,y+43,DIM);
         d.fill(x+8,y+57,x+102,y+58,LINE);
         for(int i=0;i<TABS.length;i++){
-            int a=x+7,b=y+65+i*28;
-            boolean over=mx>=a && mx<a+96 && my>=b && my<b+24;
+            int a=x+12,b=y+65+i*28;
+            boolean over=mx>=a && mx<a+160 && my>=b && my<b+24;
             if(tab==i) {
-                box(d,a,b,a+96,b+24,5,OVER);
+                box(d,a,b,a+160,b+24,5,OVER);
                 d.fill(a,b+5,a+2,b+19,WHITE);
-            } else if(over) box(d,a,b,a+96,b+24,5,CARD);
+            } else if(over) box(d,a,b,a+160,b+24,5,CARD);
             text(d,TABS[i],a+10,b+7,tab==i?TEXT:MUTED);
         }
-        d.fill(x+110,y+8,x+111,y+h-8,LINE);
+        d.fill(x+190,y+8,x+191,y+h-8,LINE);
         text(d,detail>=0?Luma.NAMES[detail]:tab==5?"Settings":TABS[tab],cx,y+13,TEXT);
         text(d,"Veyra Client",x+w-94,y+15,DIM);
         drawSearch(d,mx,my);
@@ -163,7 +164,7 @@ public final class LumaScreen extends Screen {
     }
     private boolean visible(int b,int height){return b<cy+ch && b+height>cy;}
     private void renderGrid(DrawContext d,int mx,int my){
-        int cols=cw>=390?2:1,gap=7,card=(cw-gap*(cols-1))/cols,row=58;
+        int cols=cw>=760?3:cw>=390?2:1,gap=9,card=(cw-gap*(cols-1))/cols,row=58;
         int count=0;for(int i=0;i<ART.length;i++)if(included(i))count++;
         maxScroll=Math.max(0,((count+cols-1)/cols)*row-gap-ch);scroll=Math.min(scroll,maxScroll);
         d.enableScissor(cx,cy,cx+cw,cy+ch);
@@ -412,7 +413,7 @@ public final class LumaScreen extends Screen {
             return true;
         }
         searchFocused=false;
-        if(a>=x+8 && a<x+124 && b>=y+76 && b<y+76+TABS.length*31){
+        if(a>=x+12 && a<x+184 && b>=y+76 && b<y+76+TABS.length*31){
             tab=Math.min(TABS.length-1,(int)((b-y-76)/31));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindingFreelook=false;pageStarted=System.nanoTime();playClickSound(1.04f);return true;
         }
         if(detail>=0 && b>=y+h-21 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
