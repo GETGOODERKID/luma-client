@@ -143,7 +143,7 @@ if(page==0){
     }
     private boolean included(int i){
         String name=Veyra.NAMES[i].toLowerCase(java.util.Locale.ROOT);
-        if(i==13)return false;
+        if(i==13 || i==7 || i==9 || i==10 || i==29 || i==30)return false;
         if(!search.isBlank() && !name.contains(search.toLowerCase(java.util.Locale.ROOT)) && !Veyra.DESCRIPTIONS[i].toLowerCase(java.util.Locale.ROOT).contains(search.toLowerCase(java.util.Locale.ROOT)))return false;
         return switch(tab){
             case 0 -> true;
@@ -263,6 +263,7 @@ if(page==0){
             text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+10,optionY+10,TEXT);
             optionY+=35;
         }
+        toggleRow(d,"Waypoint HUD","Show saved locations in-game",Veyra.enabled[35],805);
         choiceRow(d,"Add current location","Save waypoint",800);
         choiceRow(d,"Clear all waypoints","",801);
         d.disableScissor();
@@ -299,9 +300,8 @@ if(page==0){
                 toggleRow(d,"Quality profile","Full-resolution history; off uses half-res",Veyra.motionBlurQuality,39);
             } else if(detail==11){
                 heading(d,"Ping display");
-                slider(d,"Refresh interval",Veyra.pingUpdateMs+" ms",(Veyra.pingUpdateMs-100)/4900f,40);
-                text(d,"Samples the latest server-reported ping at this interval.",cx+8,optionY+4,MUTED);
-                optionY+=20;
+                text(d,"Shows the latest latency reported by the server. The server controls when this value refreshes.",cx+8,optionY+4,MUTED);
+                optionY+=34;
             } else if(detail==6){
                 heading(d,"Crosshair shape");
                 slider(d,"Arm length",""+Veyra.crossSize,(Veyra.crossSize-1)/7f,11);
@@ -329,8 +329,10 @@ if(page==0){
                 optionY+=20;
             } else if(detail==35){
                 heading(d,"Saved waypoints");
+                toggleRow(d,"Enabled","Show saved locations in-game",Veyra.enabled[35],805);
+                choiceRow(d,"Add current location","Save waypoint",800);
                 for(var wp:Veyra.waypoints()){text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+8,optionY+4,TEXT);optionY+=17;}
-                choiceRow(d,"Clear all waypoints","",38);
+                choiceRow(d,"Clear all waypoints","",801);
             } else {
                 heading(d,"HUD appearance");
                 slider(d,"Module scale",String.format(java.util.Locale.ROOT,"%.2fx",0.75f+Veyra.moduleScale[detail]*1.25f),Veyra.moduleScale[detail],100+detail);
@@ -362,7 +364,6 @@ if(page==0){
             case 13 -> Veyra.crossThickness=1+Math.round(v*3);
             case 37 -> Veyra.motionBlurStrength=0.05f+v*0.8f;
             case 33 -> Veyra.zoomFactor=1.25f+v*28.75f;
-            case 40 -> Veyra.pingUpdateMs=100+Math.round(v*4900);
             case 41 -> Veyra.zoomScrollStep=0.05f+v*0.45f;
             case 34 -> Veyra.zoomSmooth=v;
             default -> {if(id>=100 && id<100+ART.length)Veyra.moduleScale[id-100]=v;}
@@ -385,6 +386,7 @@ if(page==0){
             case 950 -> Veyra.zoomEasing=(Veyra.zoomEasing+1)%3;
             case 800 -> Veyra.addWaypoint(net.minecraft.client.MinecraftClient.getInstance());
             case 801 -> Veyra.clearWaypoints();
+            case 805 -> {Veyra.enabled[35]=!Veyra.enabled[35];if(Veyra.enabled[35])VeyraSounds.enable();else VeyraSounds.disable();}
             case 802 -> Veyra.uiSounds=!Veyra.uiSounds;
             case 803 -> {bindMenuKey=true;return;}
             case 804 -> {bindFreeLookKey=true;return;}
