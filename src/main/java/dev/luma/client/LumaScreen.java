@@ -16,13 +16,14 @@ public final class LumaScreen extends Screen {
     private static final int BACK=0xFF111111, PANEL=0xFF191919, CARD=0xFF242424,
         OVER=0xFF303030, LINE=0xFF393939, TEXT=0xFFE7E7E7, MUTED=0xFFA4A4A4,
         DIM=0xFF777777, WHITE=0xFFD3D3D3, TRACK=0xFF404040;
-    private static final String[] TABS={"All","HUD","Visuals","Player","Settings"};
+    private static final String[] TABS={"All","New","HUD","Server","Mechanic"};
     private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
     private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+i+".png"); }
     private int tab,detail=-1,scroll,maxScroll,drag=-1;
     private int x,y,w,h,cx,cy,cw,ch;
-    private boolean bindKey;
+    private boolean bindKey,searchFocused;
+    private String search="";
     private final List<Hit> hits=new ArrayList<>();
     private final List<Slider> sliders=new ArrayList<>();
     private final float[] hover=new float[ART.length], switches=new float[ART.length];
@@ -70,77 +71,90 @@ public final class LumaScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(820,width-12);h=Math.min(470,height-12);
+        w=Math.min(760,width-24);h=Math.min(430,height-24);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+10;cy=y+69;cw=w-20;ch=Math.max(1,h-91);
+        cx=x+154;cy=y+105;cw=w-166;ch=Math.max(1,h-132);
     }
     @Override public void render(DrawContext d,int mx,int my,float delta){
         long now=System.nanoTime();
         dt=Math.min(0.05f,Math.max(0,(now-lastFrame)/1_000_000_000f));lastFrame=now;
         float speed=Luma.animation==0?10f:Luma.animation==1?15f:22f;
-        scrollPos+=(scrollGoal-scrollPos)*(1-Math.exp(-dt*speed));
-        scroll=(int)Math.round(scrollPos);
+        scrollPos+=(scrollGoal-scrollPos)*(1-Math.exp(-dt*speed));scroll=(int)Math.round(scrollPos);
         layout();hits.clear();sliders.clear();
-        d.fill(0,0,width,height,0xA0080808);
-        box(d,x-1,y-1,x+w+1,y+h+2,8,LINE);
-        box(d,x,y,x+w,y+h,8,PANEL);
-        art(d,LOGO,x+10,y+8,26,26,128,128);
-        text(d,"Luma Client",x+43,y+10,TEXT);
-        text(d,"Module browser",x+43,y+22,DIM);
-        text(d,"v1.2",x+w-34,y+15,DIM);
-        d.fill(x+10,y+39,x+w-10,y+40,LINE);
-        int navX=x+10, navY=y+44, navW=(w-20)/TABS.length;
+        d.fill(0,0,width,height,0x78000000);
+        box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
+        box(d,x,y,x+w,y+h,6,0xFF17191E);
+        art(d,LOGO,x+12,y+9,23,23,128,128);
+        text(d,"VEYRA CLIENT",x+42,y+10,TEXT);
+        text(d,"MODS",x+w-206,y+15,WHITE);
+        text(d,"SETTINGS",x+w-146,y+15,MUTED);
+        text(d,"WAYPOINTS",x+w-73,y+15,MUTED);
+        d.fill(x+10,y+38,x+w-10,y+39,LINE);
+        // Lunar-style profile rail.
+        box(d,x+9,y+47,x+143,y+h-10,4,0xFF111318);
+        text(d,"PROFILES",x+18,y+57,DIM);
+        String[] profiles={"Default","UHC","Hypixel Skyblock","Arena PvP"};
+        for(int i=0;i<profiles.length;i++){
+            int py=y+76+i*27;
+            box(d,x+15,py,x+137,py+22,3,i==0?0xFF30343C:0xFF191C22);
+            text(d,profiles[i],x+22,py+7,i==0?TEXT:MUTED);
+        }
+        box(d,x+15,y+h-68,x+137,y+h-43,3,0xFF20242B);
+        center(d,"SAVE PROFILE",x+76,y+h-59,DIM);
+        box(d,x+15,y+h-37,x+137,y+h-15,3,0xFF477DBD);
+        center(d,"EDIT HUD LAYOUT",x+76,y+h-30,0xFFFFFFFF);
+        int navX=cx,navY=y+46,navW=Math.min(68,(cw-200)/TABS.length);
         for(int i=0;i<TABS.length;i++){
-            int a=navX+i*navW;
-            boolean over=mx>=a && mx<a+navW-3 && my>=navY && my<navY+20;
-            box(d,a,navY,a+navW-3,navY+20,4,tab==i?OVER:over?CARD:PANEL);
-            center(d,fit(TABS[i],navW-6),a+(navW-3)/2,navY+6,tab==i?TEXT:MUTED);
-            if(tab==i) d.fill(a+5,navY+19,a+navW-8,navY+20,WHITE);
+            int a=navX+i*(navW+4);
+            boolean over=mx>=a&&mx<a+navW&&my>=navY&&my<navY+21;
+            int color=tab==i?0xFF477DBD:over?0xFF30343C:0xFF22262D;
+            box(d,a,navY,a+navW,navY+21,3,color);
+            center(d,TABS[i].toUpperCase(java.util.Locale.ROOT),a+navW/2,navY+7,0xFFFFFFFF);
         }
-        if(detail<0 && tab!=4) renderGrid(d,mx,my);
-        else renderOptions(d,mx,my);
-        d.fill(x+10,y+h-21,x+w-10,y+h-20,LINE);
-        text(d,bindKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Right Shift opens Luma",x+12,y+h-15,MUTED);
-        text(d,"ESC",x+w-30,y+h-15,DIM);
-        float open=Math.min(1f,(now-opened)/1_000_000_000f*speed);
-        if(open<1f) {
-            float eased=open*open*(3-2*open);
-            d.fill(0,0,width,height,((int)(90*(1-eased)))<<24);
-        }
+        int searchX=cx+cw-155,searchY=navY;
+        box(d,searchX,searchY, cx+cw,searchY+21,3,searchFocused?0xFF303945:0xFF101318);
+        text(d,search.isEmpty()?"⌕  Search mods":search,searchX+7,searchY+7,search.isEmpty()?DIM:TEXT);
+        if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
+        d.fill(x+10,y+h-9,x+w-10,y+h-8,LINE);
+        text(d,bindKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Right Shift opens Veyra",x+12,y+h-19,MUTED);
+        text(d,"ESC",x+w-30,y+h-19,DIM);
     }
     private boolean included(int i){
+        String name=Luma.NAMES[i].toLowerCase(java.util.Locale.ROOT);
+        if(!search.isBlank()&&!name.contains(search.toLowerCase(java.util.Locale.ROOT)))return false;
         return switch(tab){
             case 0 -> true;
-            case 1 -> i!=0 && i!=6;
-            case 2 -> i==0 || i==6;
-            case 3 -> i==5 || i==7 || i==8 || i==9;
-            default -> false;
+            case 1 -> i==2 || i==12;
+            case 2 -> i==0 || i==1 || i==2 || i==7 || i==8 || i==9;
+            case 3 -> i==10;
+            case 4 -> i==3 || i==4 || i==5 || i==6;
+            default -> true;
         };
     }
     private boolean visible(int b,int height){return b<cy+ch && b+height>cy;}
     private void renderGrid(DrawContext d,int mx,int my){
-        int cols=cw>=260?4:2,gap=6,card=(cw-gap*(cols-1))/cols, row=86;
+        int cols=3,gap=7,card=(cw-gap*(cols-1))/cols,row=119;
         int count=0;for(int i=0;i<ART.length;i++)if(included(i))count++;
         maxScroll=Math.max(0,((count+cols-1)/cols)*row-gap-ch);scroll=Math.min(scroll,maxScroll);
         d.enableScissor(cx,cy,cx+cw,cy+ch);
         int n=0;
-        float rate=1f-(float)Math.exp(-dt/(Luma.animation==0?0.065:Luma.animation==1?0.12:0.20));
         for(int i=0;i<ART.length;i++)if(included(i)){
-            int a=cx+(n%cols)*(card+gap), b=cy+(n/cols)*row-scroll;n++;
+            int a=cx+(n%cols)*(card+gap),b=cy+(n/cols)*row-scroll;n++;
             if(!visible(b,row-gap))continue;
-            boolean over=mx>=a && mx<a+card && my>=Math.max(cy,b) && my<Math.min(cy+ch,b+row-gap);
-            hover[i]=ease(hover[i],over?1:0,rate);
-            switches[i]=ease(switches[i],Luma.enabled[i]?1:0,rate);
-            box(d,a,b,a+card,b+row-gap,6,LINE);
-            box(d,a+1,b+1,a+card-1,b+row-gap-1,5,shade(CARD,OVER,hover[i]));
-            int aw=Math.min(42,card-12),ah=Math.round(aw*56/64f);
-            float rise=hover[i]*(Luma.animation+1);
-            art(d,ART[i],a+(card-aw)/2,b+5-(int)rise,aw,ah,64,56);
-            center(d,fit(Luma.NAMES[i],card-8),a+card/2,b+45,TEXT);
-            text(d,"Options",a+7,b+63,MUTED);
-            drawSwitch(d,a+card-29,b+60,switches[i]);
-            hits.add(new Hit(a,b,card,row-gap,i));
-            hits.add(new Hit(a+4,b+57,Math.min(49,card-36),20,600+i));
+            boolean over=mx>=a&&mx<a+card&&my>=Math.max(cy,b)&&my<Math.min(cy+ch,b+row-gap);
+            box(d,a,b,a+card,b+row-gap,4,0xFF41454D);
+            box(d,a+1,b+1,a+card-1,b+row-gap-1,3,over?0xFF282D35:0xFF202329);
+            int aw=34;
+            art(d,ART[i],a+(card-aw)/2,b+7,aw,30,64,56);
+            center(d,fit(Luma.NAMES[i],card-10),a+card/2,b+43,TEXT);
+            // Options strip and gear, like Lunar's individual module tiles.
+            box(d,a+2,b+62,a+card-2,b+86,2,0xFF3B3F46);
+            center(d,"OPTIONS",a+card/2-9,b+71,0xFFE0E2E5);
+            text(d,"⚙",a+card-17,b+70,WHITE);
+            box(d,a+2,b+88,a+card-2,b+row-gap-2,2,Luma.enabled[i]?0xFF178A54:0xFF9D2444);
+            center(d,Luma.enabled[i]?"ENABLED":"DISABLED",a+card/2,b+98,0xFFFFFFFF);
+            hits.add(new Hit(a+2,b+88,card-4,row-gap-90,i));
+            hits.add(new Hit(a+2,b+62,card-4,24,600+i));
         }
         d.disableScissor();bar(d);
     }
@@ -210,7 +224,10 @@ public final class LumaScreen extends Screen {
                 toggleRow(d,"Suppress darkness","Ignore lightmap darkness effect",Luma.hideDarkness,203);
                 toggleRow(d,"Status indicator","Show Fullbright on HUD",Luma.brightStatus,204);
                 choiceRow(d,"Toggle key",bindKey?"Press a key…":keyName(),206);
-            } else if(detail==6){
+            } else if(detail==12){
+                heading(d,"Motion Blur");
+                slider(d,"Blur strength",String.format(java.util.Locale.ROOT,"%.2f",Luma.motionBlurStrength),Luma.motionBlurStrength,14);
+            } else if(detail==7){
                 heading(d,"Crosshair shape");
                 slider(d,"Arm length",""+Luma.crossSize,(Luma.crossSize-1)/7f,11);
                 slider(d,"Center gap",""+Luma.crossGap,Luma.crossGap/6f,12);
@@ -245,6 +262,7 @@ public final class LumaScreen extends Screen {
             case 11 -> Luma.crossSize=1+Math.round(v*7);
             case 12 -> Luma.crossGap=Math.round(v*6);
             case 13 -> Luma.crossThickness=1+Math.round(v*3);
+            case 14 -> Luma.motionBlurStrength=v;
             default -> {if(id>=100 && id<100+ART.length)Luma.moduleScale[id-100]=v;}
         }
     }
@@ -271,10 +289,12 @@ public final class LumaScreen extends Screen {
         double a=click.x(),b=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
         int navW=(w-20)/TABS.length;
-        if(b>=y+44 && b<y+64 && a>=x+10 && a<x+w-10){
-            tab=Math.min(TABS.length-1,(int)((a-x-10)/navW));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;
+        if(b>=y+46 && b<y+67 && a>=cx && a<cx+Math.min(68,(cw-200)/TABS.length)*TABS.length+(TABS.length-1)*4){
+            int nw=Math.min(68,(cw-200)/TABS.length);tab=Math.max(0,Math.min(TABS.length-1,(int)((a-cx)/(nw+4))));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;searchFocused=false;return true;
         }
-        if(detail>=0 && b>=y+h-21 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
+        if(b>=y+46&&b<y+67&&a>=cx+cw-155&&a<=cx+cw){searchFocused=true;return true;}
+        if(searchFocused){searchFocused=false;}
+        if(detail>=0 && b>=y+h-28 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
             for(Slider s:sliders)if(s.has(a,b)){
                 drag=s.id;setSlider(drag,(float)((a-s.x)/s.w));Luma.save();return true;
@@ -297,7 +317,13 @@ public final class LumaScreen extends Screen {
         }
         return super.mouseScrolled(a,b,horizontal,vertical);
     }
+    @Override public boolean charTyped(net.minecraft.client.input.CharInput input){
+        if(searchFocused){if(input.codepoint()==8){if(!search.isEmpty())search=search.substring(0,search.length()-1);}else if(!Character.isISOControl(input.codepoint()))search+=new String(Character.toChars(input.codepoint()));scroll=0;scrollPos=scrollGoal=0;return true;}
+        return super.charTyped(input);
+    }
     @Override public boolean keyPressed(KeyInput key){
+        if(searchFocused && key.getKeycode()==GLFW.GLFW_KEY_BACKSPACE){if(!search.isEmpty())search=search.substring(0,search.length()-1);return true;}
+        if(searchFocused && key.getKeycode()==GLFW.GLFW_KEY_ESCAPE){searchFocused=false;return true;}
         if(bindKey){
             bindKey=false;
             if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE)return true;

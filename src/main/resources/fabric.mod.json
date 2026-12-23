@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "luma_client",
-  "version": "1.1.0",
-  "name": "Luma Client",
-  "description": "Lightweight client-side HUD and rendering utilities.",
+  "version": "1.2.0",
+  "name": "Veyra Client",
+  "description": "A lightweight Minecraft client with a Lunar-inspired module overlay.",
   "environment": "client",
   "mixins": [
     "luma.mixins.json"
