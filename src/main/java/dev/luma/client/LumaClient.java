@@ -13,6 +13,7 @@ public final class LumaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         VeyraKeys.register();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(MotionBlurRenderer::close);
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen || screen instanceof OptionsScreen) {
                 Screens.getButtons(screen).add(

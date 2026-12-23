@@ -306,9 +306,11 @@ public final class LumaScreen extends Screen {
                 for(var wp:Luma.waypoints()){text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+8,optionY+4,TEXT);optionY+=17;}
                 choiceRow(d,"Clear all waypoints","",38);
             } else if(detail==36){
-                heading(d,"Motion blur");
-                text(d,"Temporal frame blending is still being built.",cx+8,optionY+5,MUTED);optionY+=18;
-                text(d,"This release will not expose a fake blur toggle.",cx+8,optionY+5,MUTED);optionY+=20;
+                heading(d,"Trail controls");
+                slider(d,"Trail strength",Math.round(Luma.motionBlurStrength*100)+"%",(Luma.motionBlurStrength-0.05f)/0.8f,37);
+                toggleRow(d,"Quality profile","Full-resolution history; off uses half-res",Luma.motionBlurQuality,39);
+                text(d,"Applies to the 3D world only; HUD stays sharp.",cx+8,optionY+5,MUTED);optionY+=20;
+                text(d,"Performance mode uses a smaller history texture.",cx+8,optionY+5,MUTED);optionY+=20;
             } else if(detail==30){
                 heading(d,"FPS history");
                 text(d,"A small graph updates every half second.",cx+8,optionY+5,MUTED);
@@ -343,6 +345,7 @@ public final class LumaScreen extends Screen {
             case 10 -> Luma.lightLevel=Math.round(v*15);
             case 33 -> Luma.zoomFactor=2f+v*18f;
             case 34 -> Luma.zoomSmooth=v;
+            case 37 -> Luma.motionBlurStrength=0.05f+v*0.8f;
             case 11 -> Luma.crossSize=1+Math.round(v*7);
             case 12 -> Luma.crossGap=Math.round(v*6);
             case 13 -> Luma.crossThickness=1+Math.round(v*3);
@@ -377,6 +380,7 @@ public final class LumaScreen extends Screen {
             case 800 -> {bindingModule=detail;return;}
             case 35 -> {Luma.zoomToggleMode=!Luma.zoomToggleMode;}
             case 38 -> {Luma.clearWaypoints();}
+            case 39 -> {Luma.motionBlurQuality=!Luma.motionBlurQuality;}
             case 4 -> Luma.uiSounds=!Luma.uiSounds;
             case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {if(detail!=13)Luma.enabled[detail]=!Luma.enabled[detail];}

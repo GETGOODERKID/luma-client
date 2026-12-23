@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
 
 public final class Luma {
     public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Effects", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter", "Zoom", "Freelook", "Waypoints", "Motion Blur"};
-    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Temporal motion blur with quality and performance profiles"};
+    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Temporal frame-history motion blur with adjustable trail strength and quality profile"};
     public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
@@ -25,6 +25,8 @@ public final class Luma {
     private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
     public static boolean zoomActive, freeLookActive, zoomToggleMode;
     public static float zoomFactor=4.0f, zoomSmooth=0.35f, zoomAmount, freeLookYaw, freeLookPitch;
+    public static float motionBlurStrength=0.28f;
+    public static boolean motionBlurQuality=false;
     private static boolean freeLookWasActive;
     private static final java.util.List<Waypoint> WAYPOINTS=new java.util.ArrayList<>();
     private static boolean waypointsLoaded;
@@ -81,6 +83,8 @@ public final class Luma {
             zoomFactor=Math.max(2f,Math.min(20f,Float.parseFloat(p.getProperty("zoom.factor","4.0"))));
             zoomSmooth=Math.max(0f,Math.min(1f,Float.parseFloat(p.getProperty("zoom.smooth","0.35"))));
             zoomToggleMode=Boolean.parseBoolean(p.getProperty("zoom.toggle","false"));
+            motionBlurStrength=Math.max(0.05f,Math.min(0.85f,Float.parseFloat(p.getProperty("motionblur.strength","0.28"))));
+            motionBlurQuality=Boolean.parseBoolean(p.getProperty("motionblur.quality","false"));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
             skyLight=Boolean.parseBoolean(p.getProperty("bright.sky","true"));
@@ -115,6 +119,8 @@ public final class Luma {
         p.setProperty("zoom.factor",Float.toString(zoomFactor));
         p.setProperty("zoom.smooth",Float.toString(zoomSmooth));
         p.setProperty("zoom.toggle",Boolean.toString(zoomToggleMode));
+        p.setProperty("motionblur.strength",Float.toString(motionBlurStrength));
+        p.setProperty("motionblur.quality",Boolean.toString(motionBlurQuality));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));

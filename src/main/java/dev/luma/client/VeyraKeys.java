@@ -6,7 +6,7 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 public final class VeyraKeys {
  private VeyraKeys(){}
- private static final KeyBinding.Category CATEGORY=KeyBinding.Category.register(Identifier.of("luma_client","veyra"));
+ private static final KeyBinding.Category CATEGORY=KeyBinding.Category.create(Identifier.of("luma_client","veyra"));
  public static KeyBinding zoom,zoomToggle,freeLook,addWaypoint;
  private static boolean registered;
  public static void register(){

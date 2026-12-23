@@ -81,6 +81,7 @@ Luma 1.5.0 requires Fabric API and is built for Minecraft 1.21.11 with Java 21 o
 - Added hold-to-look Freelook that keeps player rotation separate from camera rotation.
 - Added saved waypoints with a keybind to save the current location and an in-game distance list.
 - Changed CPS counting to use actual mouse-button press events rather than polling once per game tick.
-- Motion blur is not falsely advertised as active; a proper temporal frame-history renderer remains required.
+- Added temporal frame-history motion blur with adjustable trail strength and full-resolution quality / half-resolution performance profiles. The effect is limited to the 3D world so HUD text remains sharp.
+- Fixed Controls category registration for the Minecraft 1.21.11 keybinding API.
 
 Requires Minecraft 1.21.11, Java 21+, Fabric Loader 0.18.6+, and Fabric API.
