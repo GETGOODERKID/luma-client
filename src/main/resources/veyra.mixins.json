@@ -15,7 +15,8 @@
     "PlayerListHudMixin",
     "LightmapMixin",
     "LightingMixin",
-    "WorldLightMixin"
+    "WorldLightMixin",
+    "WorldRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
