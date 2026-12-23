@@ -2,6 +2,7 @@ package dev.veyra.client;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.texture.GlTexture;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -128,6 +129,12 @@ public final class MotionBlur {
         float dyaw=wrapDegrees(yaw-previousYaw),dpitch=pitch-previousPitch;
         previousYaw=yaw;previousPitch=pitch;
 
+        // 1.21.11 uses GPU-backed framebuffer attachments. Only run the legacy
+        // OpenGL fullscreen pass when the active target is the actual main scene
+        // target, never an intermediate frame-graph attachment.
+        var mainColor=client.getFramebuffer().getColorAttachment();
+        if(!(mainColor instanceof GlTexture mainGlTexture)){cameraValid=false;return;}
+        int mainColorId=mainGlTexture.getGlId();
         int w=client.getWindow().getFramebufferWidth(),h=client.getWindow().getFramebufferHeight();
         if(w<1||h<1)return;
         if(Math.abs(dyaw)<0.035f && Math.abs(dpitch)<0.035f)return;
@@ -165,6 +172,12 @@ public final class MotionBlur {
             // the source draw target as the read target; GL_DRAW_BUFFER is not a
             // portable substitute for GL_READ_BUFFER here.
             int sourceReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
+            if(sourceReadBuffer==GL11.GL_NONE){cameraValid=false;return;}
+            if(oldDraw!=0){
+                int attachedColor=GL30.glGetFramebufferAttachmentParameteri(
+                    GL30.GL_READ_FRAMEBUFFER,GL30.GL_COLOR_ATTACHMENT0,GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+                if(attachedColor!=mainColorId){cameraValid=false;return;}
+            }
             GL11.glReadBuffer(sourceReadBuffer);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
             GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,w,h);
