@@ -15,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
 public final class Luma {
     public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Effects", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter"};
     public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session"};
-    public static final boolean[] enabled = {u, false, false};
+    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
@@ -96,6 +96,7 @@ public final class Luma {
                 moduleAccent[i]=Boolean.parseBoolean(p.getProperty("module."+i+".accent","true"));
                 moduleShadow[i]=Boolean.parseBoolean(p.getProperty("module."+i+".shadow","false"));
             }
+            moduleKeys[13]=GLFW.GLFW_KEY_UNKNOWN;
         } catch (Exception ignored) {}
     }
     public static void save() {
@@ -138,6 +139,7 @@ public final class Luma {
         }
         brightHeld=brightDown;
         for(int i=0;i<moduleKeys.length;i++) {
+            if(i==13) { moduleKeyHeld[i]=false; continue; }
             int key=moduleKeys[i];
             boolean keyDown=key!=GLFW.GLFW_KEY_UNKNOWN && c.player!=null && c.currentScreen==null && GLFW.glfwGetKey(c.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
             if(keyDown && !moduleKeyHeld[i]) { enabled[i]=!enabled[i]; save(); }
