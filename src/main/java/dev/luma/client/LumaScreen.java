@@ -332,7 +332,7 @@ public final class LumaScreen extends Screen {
     }
     private void playToggleSound(boolean enabled,int module){
         if(!Luma.uiSounds || client==null) return;
-        var sound=enabled?SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP:SoundEvents.BLOCK_NOTE_BLOCK_PLING;
+        var sound=enabled?SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP:SoundEvents.BLOCK_NOTE_BLOCK_PLING.value();
         float pitch=enabled?0.92f+(module%7)*0.035f:0.78f+(module%5)*0.04f;
         client.getSoundManager().play(PositionedSoundInstance.ui(sound,pitch,0.36f));
     }
