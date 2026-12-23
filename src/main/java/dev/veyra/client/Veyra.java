@@ -564,7 +564,7 @@ public final class Veyra {
         }
         String[] dirs={"N","E","S","W"};
         for(int i=0;i<4;i++){
-            double a=Math.toRadians(i*90.0-yaw);
+            double a=Math.toRadians(new double[]{180.0,270.0,0.0,90.0}[i]-yaw);
             int px=cx+(int)Math.round(Math.sin(a)*(radius+12));
             int py=cy-(int)Math.round(Math.cos(a)*(radius+12));
             String label=dirs[i];
