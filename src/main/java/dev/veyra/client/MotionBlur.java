@@ -19,7 +19,7 @@ public final class MotionBlur {
     private static final Identifier B_ID=Identifier.of("veyra_client","motion_history_b");
     private static NativeImageBackedTexture a,b;
     private static int fbo,sourceW=-1,sourceH=-1,texW=-1,texH=-1;
-    private static boolean readA=true,historyValid,drawPrevious;
+    private static boolean readA=true,historyValid,drawPrevious,frameCaptured;
     private MotionBlur(){}
 
     private static int textureId(NativeImageBackedTexture texture){
@@ -30,7 +30,7 @@ public final class MotionBlur {
         if(a!=null){c.getTextureManager().destroyTexture(A_ID);a=null;}
         if(b!=null){c.getTextureManager().destroyTexture(B_ID);b=null;}
         sourceW=sourceH=texW=texH=-1;
-        historyValid=false;drawPrevious=false;readA=true;
+        historyValid=false;drawPrevious=false;frameCaptured=false;readA=true;
     }
     private static boolean prepare(MinecraftClient c,int w,int h){
         int scale=Veyra.motionBlurQuality?1:2;
@@ -99,19 +99,23 @@ public final class MotionBlur {
         GL11.glDrawBuffer(oldDrawBuffer);
         if(scissor)GL11.glEnable(GL11.GL_SCISSOR_TEST);
         historyValid=true;
+        frameCaptured=true;
     }
 
     /** Draw the previous world frame over the current world; HUD stays crisp. */
     public static void render(DrawContext d){
         MinecraftClient c=MinecraftClient.getInstance();
-        if(!Veyra.enabled[36]||c.player==null||c.options.hudHidden||!drawPrevious)return;
-        Identifier previous=readA?A_ID:B_ID;
-        int alpha=Math.round(Math.max(0.05f,Math.min(0.85f,Veyra.motionBlurStrength))*190f);
-        d.drawTexture(RenderPipelines.GUI_TEXTURED,previous,0,0,0,0,
-            c.getWindow().getScaledWidth(),c.getWindow().getScaledHeight(),texW,texH,
-            (alpha<<24)|0x00FFFFFF);
+        if(!Veyra.enabled[36]||c.player==null||c.options.hudHidden||!frameCaptured)return;
+        if(drawPrevious){
+            Identifier previous=readA?A_ID:B_ID;
+            int alpha=Math.round(Math.max(0.05f,Math.min(0.85f,Veyra.motionBlurStrength))*190f);
+            d.drawTexture(RenderPipelines.GUI_TEXTURED,previous,0,0,0,0,
+                c.getWindow().getScaledWidth(),c.getWindow().getScaledHeight(),texW,texH,
+                (alpha<<24)|0x00FFFFFF);
+        }
         // The just-captured write texture becomes the read texture next frame.
         readA=!readA;
         drawPrevious=false;
+        frameCaptured=false;
     }
 }
