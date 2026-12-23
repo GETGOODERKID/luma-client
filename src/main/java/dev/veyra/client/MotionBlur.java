@@ -1,6 +1,5 @@
 package dev.veyra.client;
 
-import java.nio.IntBuffer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.gui.DrawContext;
@@ -11,12 +10,16 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /**
- * Camera-direction blur. Unlike frame-history overlays, this samples the
- * current world image along the camera's measured screen-space movement.
- * It runs at the end of world rendering, before the hand and HUD are drawn.
+ * Single-pass camera-vector blur.
+ *
+ * Captures the already-rendered world directly into a texture with
+ * glCopyTexSubImage2D, then samples along the measured camera movement.
+ * It does not allocate or switch to a second framebuffer, which avoids
+ * the fragile framebuffer blit path used by the previous implementation.
+ * The pass runs before first-person hand and HUD rendering.
  */
 public final class MotionBlur {
-    private static int texture, framebuffer, program, vao, width=-1, height=-1;
+    private static int texture, program, vao, width=-1, height=-1;
     private static boolean cameraValid, shaderFailed;
     private static float previousYaw, previousPitch;
     private MotionBlur() {}
@@ -87,54 +90,68 @@ public final class MotionBlur {
     }
 
     private static boolean prepare(int w,int h) {
-        if(texture!=0 && framebuffer!=0 && w==width && h==height)return true;
-        releaseBuffers();
+        if(texture!=0 && w==width && h==height)return true;
+        if(texture!=0){GL11.glDeleteTextures(texture);texture=0;}
+        int oldActive=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
         int oldTexture=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int oldRead=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int oldDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        texture=GL11.glGenTextures();
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MIN_FILTER,GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MAG_FILTER,GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_WRAP_S,GL12_CLAMP_TO_EDGE);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_WRAP_T,GL12_CLAMP_TO_EDGE);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D,0,GL11.GL_RGBA8,w,h,0,GL11.GL_RGBA,GL11.GL_UNSIGNED_BYTE,(java.nio.ByteBuffer)null);
-        framebuffer=GL30.glGenFramebuffers();
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,framebuffer);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER,GL30.GL_COLOR_ATTACHMENT0,GL11.GL_TEXTURE_2D,texture,0);
-        boolean complete=GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER)==GL30.GL_FRAMEBUFFER_COMPLETE;
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldRead);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,oldDraw);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D,oldTexture);
-        if(!complete){releaseBuffers();return false;}
-        width=w;height=h;
-        return true;
+        try {
+            texture=GL11.glGenTextures();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MIN_FILTER,GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_MAG_FILTER,GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_WRAP_S,0x812F);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D,GL11.GL_TEXTURE_WRAP_T,0x812F);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D,0,GL11.GL_RGBA8,w,h,0,GL11.GL_RGBA,GL11.GL_UNSIGNED_BYTE,(java.nio.ByteBuffer)null);
+            width=w;height=h;
+            return true;
+        } finally {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D,oldTexture);
+            GL13.glActiveTexture(oldActive);
+        }
     }
 
-    // GL12 is not imported to keep all texture setup in one place.
-    private static final int GL12_CLAMP_TO_EDGE=0x812F;
-
-    private static void releaseBuffers() {
-        if(framebuffer!=0){GL30.glDeleteFramebuffers(framebuffer);framebuffer=0;}
+    private static void releaseTexture() {
         if(texture!=0){GL11.glDeleteTextures(texture);texture=0;}
         width=height=-1;
     }
 
-    /** Called at the end of world rendering, before the hand and HUD. */
+    /** Called after world rendering and before the first-person hand/HUD. */
     public static void captureWorld() {
         MinecraftClient client=MinecraftClient.getInstance();
         if(!Veyra.enabled[36] || client.player==null) {cameraValid=false;return;}
         Camera camera=client.gameRenderer.getCamera();
         if(camera==null || !camera.isReady() || camera.isThirdPerson()) {cameraValid=false;return;}
+
         float yaw=camera.getYaw(),pitch=camera.getPitch();
         if(!cameraValid){previousYaw=yaw;previousPitch=pitch;cameraValid=true;return;}
         float dyaw=wrapDegrees(yaw-previousYaw),dpitch=pitch-previousPitch;
         previousYaw=yaw;previousPitch=pitch;
+
         int w=client.getWindow().getFramebufferWidth(),h=client.getWindow().getFramebufferHeight();
-        if(w<1||h<1 || (Math.abs(dyaw)<0.035f && Math.abs(dpitch)<0.035f))return;
+        if(w<1||h<1)return;
+        if(Math.abs(dyaw)<0.035f && Math.abs(dpitch)<0.035f)return;
+
+        int oldRead=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int oldDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int oldReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
+        int oldProgram=GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int oldVao=GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int oldActive=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int oldViewportX=GL11.glGetInteger(GL11.GL_VIEWPORT);
+        var viewport=BufferUtils.createIntBuffer(4);
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
+        boolean blend=GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean scissor=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        int oldTexture=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
             createProgram();
             if(program==0 || !prepare(w,h))return;
+
             double px=-dyaw*w/360.0,py=dpitch*h/180.0;
             double magnitude=Math.sqrt(px*px+py*py);
             if(magnitude<0.1)return;
@@ -142,28 +159,14 @@ public final class MotionBlur {
             float motionX=(float)(px/magnitude*maxPixels/w);
             float motionY=(float)(py/magnitude*maxPixels/h);
 
-            int oldRead=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-            int oldDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            int oldReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
-            int oldDrawBuffer=GL11.glGetInteger(GL11.GL_DRAW_BUFFER);
-            int oldProgram=GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-            int oldVao=GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-            int oldActive=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
-            int oldTexture=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-            IntBuffer viewport=BufferUtils.createIntBuffer(4);
-            GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
-            boolean blend=GL11.glIsEnabled(GL11.GL_BLEND);
-            boolean depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-            boolean scissor=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-            boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
-
+            // Read from the exact active draw target and its current read-buffer
+            // selection. No temporary framebuffer is created or blitted.
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldDraw);
-            GL11.glReadBuffer(oldDraw==0?GL11.GL_BACK:GL30.GL_COLOR_ATTACHMENT0);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,framebuffer);
-            GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
-            GL30.glBlitFramebuffer(0,0,w,h,0,0,w,h,GL11.GL_COLOR_BUFFER_BIT,GL11.GL_LINEAR);
+            GL11.glReadBuffer(oldDraw==0?oldReadBuffer:GL11.glGetInteger(GL11.GL_DRAW_BUFFER));
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
+            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,w,h);
 
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldRead);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,oldDraw);
             GL11.glViewport(0,0,w,h);
             GL11.glDisable(GL11.GL_BLEND);
@@ -177,7 +180,11 @@ public final class MotionBlur {
             GL20.glUniform2f(GL20.glGetUniformLocation(program,"uMotion"),motionX,motionY);
             GL20.glUniform1i(GL20.glGetUniformLocation(program,"uSamples"),Veyra.motionBlurQuality?20:10);
             GL11.glDrawArrays(GL11.GL_TRIANGLES,0,3);
-
+        } catch(RuntimeException ignored) {
+            // Disable the effect after a graphics failure rather than leaving a
+            // partially modified render state or taking down the whole client.
+            shaderFailed=true;
+        } finally {
             GL20.glUseProgram(oldProgram);
             GL30.glBindVertexArray(oldVao);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D,oldTexture);
@@ -190,13 +197,9 @@ public final class MotionBlur {
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldRead);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,oldDraw);
             GL11.glReadBuffer(oldReadBuffer);
-            GL11.glDrawBuffer(oldDrawBuffer);
-        } catch(RuntimeException ignored) {
-            // Fail closed: never let a shader/context issue crash the client.
-            shaderFailed=true;
         }
     }
 
-    /** Kept for the HUD mixin; blur is now applied before the hand/HUD render. */
+    /** The world pass handles blur; this hook intentionally does nothing. */
     public static void render(DrawContext context) {}
 }
