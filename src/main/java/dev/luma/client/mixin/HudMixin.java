@@ -10,15 +10,12 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value=InGameHud.class,remap=false)
 public class HudMixin {
-    @Inject(method="method_1753",at=@At("HEAD"),remap=false)
-    private void veyra$motionBlur(DrawContext d, RenderTickCounter t, CallbackInfo ci) { MotionBlur.render(d); }
-    @Inject(method="method_1753",at=@At("TAIL"),remap=false)
-    private void luma$hud(DrawContext d, RenderTickCounter t, CallbackInfo ci) { Luma.hud(d); }
-    @Inject(method="method_1736",at=@At("HEAD"),cancellable=true,remap=false)
-    private void luma$crosshair(DrawContext d, RenderTickCounter t, CallbackInfo ci) {
-        if(Luma.enabled[6] && MinecraftClient.getInstance().options.getPerspective().isFirstPerson()) {
-            Luma.crosshair(d);
-            ci.cancel();
-        }
-    }
+ @Inject(method="method_1753",at=@At("HEAD"),remap=false)
+ private void veyra$motionBlur(DrawContext d,RenderTickCounter t,CallbackInfo ci){MotionBlur.render(d);}
+ @Inject(method="method_1753",at=@At("TAIL"),remap=false)
+ private void veyra$hud(DrawContext d,RenderTickCounter t,CallbackInfo ci){Luma.hud(d);}
+ @Inject(method="method_1736",at=@At("HEAD"),cancellable=true,remap=false)
+ private void veyra$crosshair(DrawContext d,RenderTickCounter t,CallbackInfo ci){
+  if(Luma.enabled[6]&&MinecraftClient.getInstance().options.getPerspective().isFirstPerson()){Luma.crosshair(d);ci.cancel();}
+ }
 }
