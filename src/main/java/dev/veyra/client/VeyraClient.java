@@ -23,8 +23,5 @@ public final class VeyraClient implements ClientModInitializer {
                 );
             }
         });
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if(VeyraKeys.addWaypoint!=null && VeyraKeys.addWaypoint.wasPressed()) Veyra.addWaypoint(client);
-        });
     }
 }
