@@ -13,7 +13,11 @@ public final class VeyraSounds {
 
     public static void register() {}
 
-    public static void open() { play(SoundEvents.UI_TOAST_IN, 0.72f, 1.0f); }
+    public static void open() {
+        // A two-layer crystalline chime gives Veyra its own opening identity.
+        play(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME.value(), 0.48f, 1.28f);
+        play(SoundEvents.UI_TOAST_IN, 0.22f, 1.42f);
+    }
     public static void close() { play(SoundEvents.UI_TOAST_OUT, 0.62f, 1.0f); }
     public static void click() { play(SoundEvents.UI_BUTTON_CLICK.value(), 0.42f, 1.0f); }
     public static void enable() { play(SoundEvents.UI_BUTTON_CLICK.value(), 0.48f, 1.18f); }
