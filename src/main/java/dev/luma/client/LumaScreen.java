@@ -140,7 +140,7 @@ public final class LumaScreen extends Screen {
             case 4 -> Luma.enabled[i] && i!=13;
             default -> false;
         };
-        if(i==13) return false;
+        if(i==13 || i==36) return false;
         if(!searchQuery.isBlank() && tab!=4) category=true;
         if(!category) return false;
         if(searchQuery.isBlank()) return true;
