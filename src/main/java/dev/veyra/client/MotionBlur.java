@@ -50,7 +50,7 @@ public final class MotionBlur {
                 "void main(){\n"+
                 " vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));\n"+
                 " texCoord=p*0.5;\n"+
-                " gl_Position=vec4(p-1.0,0.0,1.0);\n"+
+                " gl_Position=vec4(p*2.0-1.0,0.0,1.0);\n"+
                 "}\n");
             fragment=compileShader(GL20.GL_FRAGMENT_SHADER,
                 "#version 150\n"+
