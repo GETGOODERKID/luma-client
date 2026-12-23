@@ -1,14 +1,26 @@
 {
   "ui.menu_open": {
-    "sounds": [{"name": "luma_client:veyra/menu_open", "volume": 0.9}]
+    "sounds": [
+      {"name": "minecraft:block.amethyst_block.chime", "volume": 0.55, "pitch": 0.82},
+      {"name": "minecraft:block.note_block.chime", "volume": 0.28, "pitch": 1.28}
+    ]
   },
   "ui.menu_click": {
-    "sounds": [{"name": "luma_client:veyra/menu_click", "volume": 0.85}]
+    "sounds": [
+      {"name": "minecraft:ui.button.click", "volume": 0.45, "pitch": 1.12},
+      {"name": "minecraft:block.note_block.hat", "volume": 0.18, "pitch": 1.45}
+    ]
   },
   "ui.module_enable": {
-    "sounds": [{"name": "luma_client:veyra/menu_click", "volume": 0.8, "pitch": 1.16}]
+    "sounds": [
+      {"name": "minecraft:entity.experience_orb.pickup", "volume": 0.5, "pitch": 1.28},
+      {"name": "minecraft:block.amethyst_block.chime", "volume": 0.2, "pitch": 1.5}
+    ]
   },
   "ui.module_disable": {
-    "sounds": [{"name": "luma_client:veyra/menu_click", "volume": 0.8, "pitch": 0.82}]
+    "sounds": [
+      {"name": "minecraft:block.note_block.bass", "volume": 0.28, "pitch": 1.35},
+      {"name": "minecraft:block.amethyst_block.chime", "volume": 0.18, "pitch": 0.68}
+    ]
   }
 }
