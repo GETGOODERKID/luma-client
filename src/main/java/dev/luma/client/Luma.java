@@ -21,6 +21,7 @@ public final class Luma {
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
     public static int lightLevel=15, tint=0, brightKey=GLFW.GLFW_KEY_G;
     public static int menuKey=GLFW.GLFW_KEY_RIGHT_SHIFT;
+    public static int freeLookKey=GLFW.GLFW_KEY_LEFT_ALT;
     public static int crossSize=5, crossGap=2, crossThickness=1;
     public static final boolean[] moduleBackground=new boolean[NAMES.length], moduleAccent=new boolean[NAMES.length], moduleShadow=new boolean[NAMES.length];
     private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
@@ -88,6 +89,7 @@ public final class Luma {
             zoomFactor=Math.max(2f,Math.min(20f,Float.parseFloat(p.getProperty("zoom.factor","4.0"))));
             zoomSmooth=Math.max(0f,Math.min(1f,Float.parseFloat(p.getProperty("zoom.smooth","0.35"))));
             zoomToggleMode=Boolean.parseBoolean(p.getProperty("zoom.toggle","false"));
+            try { int k=Integer.parseInt(p.getProperty("freelook.key.code",""+GLFW.GLFW_KEY_LEFT_ALT)); freeLookKey=(k==-1 || (k>=32 && k<=348))?k:GLFW.GLFW_KEY_LEFT_ALT; } catch(NumberFormatException ignored) { freeLookKey=GLFW.GLFW_KEY_LEFT_ALT; }
             motionBlurStrength=Math.max(0.05f,Math.min(0.85f,Float.parseFloat(p.getProperty("motionblur.strength","0.28"))));
             motionBlurQuality=Boolean.parseBoolean(p.getProperty("motionblur.quality","false"));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
@@ -125,6 +127,7 @@ public final class Luma {
         p.setProperty("zoom.factor",Float.toString(zoomFactor));
         p.setProperty("zoom.smooth",Float.toString(zoomSmooth));
         p.setProperty("zoom.toggle",Boolean.toString(zoomToggleMode));
+        p.setProperty("freelook.key.code",Integer.toString(freeLookKey));
         p.setProperty("motionblur.strength",Float.toString(motionBlurStrength));
         p.setProperty("motionblur.quality",Boolean.toString(motionBlurQuality));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
@@ -273,7 +276,8 @@ public final class Luma {
         }catch(Exception ignored){}
     }
     public static void updateFreeLook(MinecraftClient c){
-        freeLookActive=VeyraKeys.freeLook!=null && VeyraKeys.freeLook.isPressed() && c.player!=null && c.currentScreen==null;
+        boolean freeLookDown=freeLookKey>=32 && GLFW.glfwGetKey(c.getWindow().getHandle(),freeLookKey)==GLFW.GLFW_PRESS;
+        freeLookActive=enabled[34] && freeLookDown && c.player!=null && c.currentScreen==null;
         if(freeLookActive && !freeLookWasActive){freeLookYaw=c.player.getYaw();freeLookPitch=c.player.getPitch();}
         freeLookWasActive=freeLookActive;
         if(VeyraKeys.zoomToggle!=null && VeyraKeys.zoomToggle.wasPressed()){zoomToggleMode=!zoomToggleMode;zoomActive=!zoomActive;}
@@ -285,10 +289,8 @@ public final class Luma {
     public static void applyFreeLookDelta(net.minecraft.entity.Entity entity,double dx,double dy){
         MinecraftClient c=MinecraftClient.getInstance();
         if(!freeLookActive || c.player!=entity)return;
-        double sensitivity=c.options.getMouseSensitivity().getValue()*0.6+0.2;
-        double scale=sensitivity*sensitivity*sensitivity*8.0;
-        freeLookYaw+=(float)(dx*scale*0.15);
-        freeLookPitch+=(float)(dy*scale*0.15);
+        freeLookYaw+=(float)(dx*0.15);
+        freeLookPitch+=(float)(dy*0.15);
         freeLookPitch=Math.max(-90f,Math.min(90f,freeLookPitch));
     }
     public static void hud(DrawContext d) {
