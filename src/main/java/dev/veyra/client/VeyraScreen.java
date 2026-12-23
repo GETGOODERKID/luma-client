@@ -307,7 +307,14 @@ if(page==0){
             } else if(detail==36){
                 heading(d,"Motion Blur");
                 slider(d,"Blur strength",String.format(java.util.Locale.ROOT,"%.2f",Veyra.motionBlurStrength),(Veyra.motionBlurStrength-0.05f)/0.8f,37);
-                toggleRow(d,"High quality","Use 24 blur samples instead of 12",Veyra.motionBlurQuality,39);
+                String blurPreset = Veyra.motionBlurPerformance <= 20 ? "Performance"
+                    : Veyra.motionBlurPerformance <= 55 ? "Balanced"
+                    : Veyra.motionBlurPerformance <= 80 ? "Quality"
+                    : Veyra.motionBlurPerformance >= 100 ? "Maximum" : "Custom";
+                choiceRow(d,"Performance preset",blurPreset,951);
+                slider(d,"Performance / quality",Veyra.motionBlurPerformance+"%",Veyra.motionBlurPerformance/100f,42);
+                text(d,"Higher values use more samples for smoother blur, at a higher GPU cost.",cx+8,optionY+3,MUTED);
+                optionY+=22;
             } else if(detail==11){
                 heading(d,"Ping display");
                 text(d,"Shows the latest latency reported by the server. The server controls when this value refreshes.",cx+8,optionY+4,MUTED);
@@ -373,6 +380,7 @@ if(page==0){
             case 12 -> Veyra.crossGap=Math.round(v*6);
             case 13 -> Veyra.crossThickness=1+Math.round(v*3);
             case 37 -> Veyra.motionBlurStrength=0.05f+v*0.8f;
+            case 42 -> Veyra.motionBlurPerformance=Math.round(v*100f);
             case 33 -> Veyra.zoomFactor=1.25f+v*28.75f;
             case 41 -> Veyra.zoomScrollStep=0.05f+v*0.45f;
             case 34 -> Veyra.zoomSmooth=v;
@@ -403,6 +411,9 @@ if(page==0){
             case 35 -> Veyra.zoomToggleMode=!Veyra.zoomToggleMode;
             case 38 -> Veyra.clearWaypoints();
             case 39 -> Veyra.motionBlurQuality=!Veyra.motionBlurQuality;
+            case 951 -> Veyra.motionBlurPerformance = Veyra.motionBlurPerformance <= 20 ? 55
+                : Veyra.motionBlurPerformance <= 55 ? 80
+                : Veyra.motionBlurPerformance <= 80 ? 100 : 20;
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
             default -> {if(id>=0 && id<ART.length){Veyra.enabled[id]=!Veyra.enabled[id];if(Veyra.enabled[id])VeyraSounds.enable();else VeyraSounds.disable();}else VeyraSounds.click();}
