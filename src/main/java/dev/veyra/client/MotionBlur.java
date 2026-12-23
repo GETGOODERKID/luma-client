@@ -189,12 +189,6 @@ public final class MotionBlur {
             samples = Math.max(4, Math.min(samples, (int) Math.ceil(pixelMotion) + 4));
             uploadConfig(velocityX, velocityY, samples, 1.0f);
 
-            RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "Veyra/Motion Blur",
-                scratchTarget.getColorTextureView(),
-                OptionalInt.empty()
-            ).close();
-
             try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                     () -> "Veyra/Motion Blur",
                     scratchTarget.getColorTextureView(),
