@@ -13,9 +13,9 @@ import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Luma {
-    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Effects", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph"};
-    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph"};
-    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
+    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Effects", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter"};
+    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Show the Luma badge beside your own name in the player list", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "List active potion effects and timers", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session"};
+    public static final boolean[] enabled = {u, false, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
@@ -28,6 +28,8 @@ public final class Luma {
     private static int leftClickIndex, rightClickIndex;
     private static int inventoryScanTicks, cachedTotems, cachedPearls, cachedArrows, cachedRockets;
     private static int fpsSampleTicks, fpsSampleIndex;
+    public static int jumpCount;
+    private static boolean wasGrounded;
     private static final int[] fpsSamples = new int[30];
     public static boolean pauseLighting() { return enabled[0] && pauseLight && blockLight && skyLight; }
     public static int lightCoordinates(int packed) {
@@ -68,6 +70,7 @@ public final class Luma {
         try (var in = Files.newInputStream(FILE)) {
             p.load(in);
             for (int i = 0; i < enabled.length; i++) enabled[i] = Boolean.parseBoolean(p.getProperty(NAMES[i], "" + enabled[i]));
+            enabled[13] = true; // Permanent identity marker, not a toggleable module.
             animation = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("animation", "0"))));
             uiSounds = Boolean.parseBoolean(p.getProperty("ui.sounds", "true"));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
@@ -124,6 +127,11 @@ public final class Luma {
         boolean down = GLFW.glfwGetKey(c.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
         if (down && !held && c.currentScreen == null) c.setScreen(new LumaScreen());
         held = down;
+        if (c.player != null) {
+            boolean grounded = c.player.isOnGround();
+            if (wasGrounded && !grounded && c.player.getVelocity().y > 0.0) jumpCount++;
+            wasGrounded = grounded;
+        } else wasGrounded = false;
         boolean brightDown=brightKey>=32 && GLFW.glfwGetKey(c.getWindow().getHandle(),brightKey)==GLFW.GLFW_PRESS;
         if(brightDown && !brightHeld && c.currentScreen==null && c.world!=null) {
             enabled[0]=!enabled[0]; save();
@@ -288,6 +296,8 @@ public final class Luma {
                 case 27 -> String.format(java.util.Locale.ROOT,"Saturation %.1f",c.player.getHungerManager().getSaturationLevel());
                 case 28 -> "Players "+(c.world==null?0:Math.max(0,c.world.getPlayers().size()-1));
                 case 29 -> c.world==null?"Weather —":c.world.isThundering()?"Thunder":c.world.isRaining()?"Rain":"Clear";
+                case 31 -> "Light " + (c.world==null ? "—" : c.world.getLightLevel(c.player.getBlockPos()) + "/15");
+                case 32 -> "Jumps " + jumpCount;
                 default -> "";
             };
             int w = f.getWidth(value) + 13;
@@ -309,30 +319,24 @@ public final class Luma {
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
         if(c.player==null) return;
         EquipmentSlot[] slots={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
-        int x=d.getScaledWindowWidth()-142, y=72, shown=0;
-        for(EquipmentSlot slot:slots) {
-            var stack=c.player.getEquippedStack(slot);
-            if(stack.isEmpty()) continue;
-            int rowY=y+shown*27;
-            d.fill(x,rowY,x+132,rowY+24,0xD51A1422);
-            d.fill(x,rowY,x+2,rowY+24,0xFF7651A8);
-            d.drawItem(stack,x+5,rowY+4);
-            String name=stack.getName().getString();
-            if(name.length()>12) name=name.substring(0,11)+"…";
-            d.drawText(c.textRenderer,name,x+27,rowY+3,0xFFEDE7F7,false);
+        int x=d.getScaledWindowWidth()-140, y=d.getScaledWindowHeight()-36;
+        d.fill(x,y,x+132,y+28,0xD91A1424);
+        d.fill(x,y,x+132,y+1,0xFF7651A8);
+        for(int i=0;i<4;i++) {
+            if(i>0) d.fill(x+i*33,y+4,x+i*33+1,y+24,0xFF49345F);
+            var stack=c.player.getEquippedStack(slots[i]);
+            if(stack.isEmpty()) { d.drawText(c.textRenderer,"—",x+i*33+12,y+8,0xFF766A84,false); continue; }
+            d.drawItem(stack,x+i*33+1,y+2);
             if(stack.isDamageable() && stack.getMaxDamage()>0) {
                 int max=stack.getMaxDamage(), remaining=Math.max(0,max-stack.getDamage());
                 int pct=Math.round(remaining*100f/max);
                 int color=pct>60?0xFF54C78A:pct>30?0xFFFFC857:0xFFFF626D;
-                String amount=remaining+" / "+max+"  ("+pct+"%)";
-                d.drawText(c.textRenderer,amount,x+27,rowY+13,color,false);
-                d.fill(x+27,rowY+21,x+126,rowY+23,0xFF39313F);
-                int fill=Math.round(99f*remaining/max);
-                if(fill>0) d.fill(x+27,rowY+21,x+27+fill,rowY+23,color);
-            } else {
-                d.drawText(c.textRenderer,"Unbreakable",x+27,rowY+13,0xFFB9A7D8,false);
-            }
-            shown++;
+                d.fill(x+i*33+2,y+22,x+i*33+31,y+25,0xFF39313F);
+                int fill=Math.round(29f*remaining/max);
+                if(fill>0) d.fill(x+i*33+2,y+22,x+i*33+2+fill,y+25,color);
+                String amount=pct+"%";
+                d.drawText(c.textRenderer,amount,x+i*33+32-c.textRenderer.getWidth(amount),y+7,color,false);
+            } else d.drawText(c.textRenderer,"∞",x+i*33+21,y+7,0xFFB9A7D8,false);
         }
     }
 
@@ -347,12 +351,11 @@ public final class Luma {
 
     private static void drawKeystrokes(DrawContext d,MinecraftClient c) {
         long window=c.getWindow().getHandle();
-        int x=10,y=d.getScaledWindowHeight()-66;
+        int x=10,y=10;
         drawKey(d,x+22,y,20,"W",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_W)==GLFW.GLFW_PRESS);
         drawKey(d,x,y+20,20,"A",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_A)==GLFW.GLFW_PRESS);
         drawKey(d,x+22,y+20,20,"S",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_S)==GLFW.GLFW_PRESS);
         drawKey(d,x+44,y+20,20,"D",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_D)==GLFW.GLFW_PRESS);
-        drawKey(d,x+66,y+20,34,"SHFT",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_LEFT_SHIFT)==GLFW.GLFW_PRESS);
         drawKey(d,x,y+40,64,"SPACE",GLFW.glfwGetKey(window,GLFW.GLFW_KEY_SPACE)==GLFW.GLFW_PRESS);
     }
 

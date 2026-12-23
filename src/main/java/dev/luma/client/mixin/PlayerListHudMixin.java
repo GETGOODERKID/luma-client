@@ -25,7 +25,7 @@ public abstract class PlayerListHudMixin {
     private void luma$appendClientBadge(PlayerListEntry entry,
                                         CallbackInfoReturnable<Text> cir) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (!Luma.enabled[13] || client.player == null || entry == null) {
+        if (client.player == null || entry == null) {
             return;
         }
 

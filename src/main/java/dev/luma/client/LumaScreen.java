@@ -18,7 +18,8 @@ public final class LumaScreen extends Screen {
     private static final int BACK=0xFF100B18, PANEL=0xFF191126, CARD=0xFF241936,
         OVER=0xFF35234D, LINE=0xFF49345F, TEXT=0xFFF0E8FA, MUTED=0xFFC0B0D4,
         DIM=0xFF9B86B6, WHITE=0xFFD9C4FF, TRACK=0xFF49365E;
-    private static final String[] TABS={"All","HUD","Visuals","Player","Settings"};
+    private static final String[] TABS={"All","HUD","Visuals","Player","Activated","Settings"};
+    private static final int[] MODULE_COLORS={0xFFFFC857,0xFF66D9EF,0xFF70D6A2,0xFFB49CFF,0xFFFFA6D6,0xFF73B9FF,0xFFE8A0FF,0xFFFF7E79,0xFF7ED6C3,0xFFFFCB77,0xFF8DD6FF,0xFF7DB8FF,0xFFC7A6FF,0xFF45D6E8,0xFFFFA36C,0xFFE69CFF,0xFF72D6A4,0xFF9EC5FF,0xFFFF8F9B,0xFFB7A1FF,0xFFFFD166,0xFF81D8E0,0xFFC6A0FF,0xFF9CE6A4,0xFFFFB48F,0xFF82B9FF,0xFFE8A0C8,0xFFB0D99A,0xFF8EC5D8,0xFFFFA58F,0xFF9DB8FF,0xFF9BE6D4,0xFFFFA6C9};
     private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
     private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+(i%13)+".png"); }
@@ -93,7 +94,7 @@ public final class LumaScreen extends Screen {
         art(d,LOGO,x+10,y+8,26,26,128,128);
         text(d,"Luma Client",x+43,y+10,TEXT);
         text(d,"Module browser",x+43,y+22,DIM);
-        text(d,"v1.3.0",x+w-86,y+15,DIM);
+        text(d,"v1.5.0",x+w-86,y+15,DIM);
         if(client!=null && client.player!=null) Luma.drawSkin(d,client,x+w-48,y+2,x+w-12,y+39,23,mx,my);
         d.fill(x+10,y+39,x+w-10,y+40,LINE);
         int navX=x+10, navY=y+44, navW=(w-20)/TABS.length;
@@ -108,7 +109,8 @@ public final class LumaScreen extends Screen {
         tabUnderlineX+=(underlineTarget-tabUnderlineX)*(1-Math.exp(-dt*18));
         d.fill(Math.round(tabUnderlineX),navY+19,Math.round(tabUnderlineX)+Math.max(8,navW-13),navY+20,WHITE);
         drawSearch(d,mx,my);
-        if(detail<0 && tab!=4) renderGrid(d,mx,my);
+        if(detail<0 && tab==5) renderOptions(d,mx,my);
+        else if(detail<0 && tab!=5) renderGrid(d,mx,my);
         else renderOptions(d,mx,my);
         d.fill(x+10,y+h-21,x+w-10,y+h-20,LINE);
         text(d,bindingModule>=0?"Press a key for "+Luma.NAMES[bindingModule]+" · Esc cancels":bindKey?"Press a key to bind · Esc cancels":searchFocused?"Type to filter modules · Esc clears search":detail>=0?"Back to modules":"Search modules · Right Shift opens Luma",x+12,y+h-15,MUTED);
@@ -133,9 +135,11 @@ public final class LumaScreen extends Screen {
             case 1 -> i!=0 && i!=6 && i!=13 && i!=14 && i!=22;
             case 2 -> i==0 || i==6 || i==22;
             case 3 -> i==5 || i==7 || i==8 || i==9 || i==13 || i==14 || i==22 || i==24 || i==28;
+            case 4 -> Luma.enabled[i] && i!=13;
             default -> false;
         };
-        if(!searchQuery.isBlank()) category=true;
+        if(i==13) return false;
+        if(!searchQuery.isBlank() && tab!=4) category=true;
         if(!category) return false;
         if(searchQuery.isBlank()) return true;
         String q=searchQuery.toLowerCase(java.util.Locale.ROOT);
@@ -158,23 +162,27 @@ public final class LumaScreen extends Screen {
             boolean over=mx>=a && mx<a+card && my>=Math.max(cy,b) && my<Math.min(cy+ch,b+row-gap);
             hover[i]=ease(hover[i],over?1:0,rate);
             switches[i]=ease(switches[i],Luma.enabled[i]?1:0,rate);
-            box(d,a,b,a+card,b+row-gap,6,LINE);
-            box(d,a+1,b+1,a+card-1,b+row-gap-1,5,shade(CARD,OVER,hover[i]));
+            int accent=MODULE_COLORS[i%MODULE_COLORS.length];
+            box(d,a,b,a+card,b+row-gap,6,shade(LINE,accent,0.42f));
+            box(d,a+1,b+1,a+card-1,b+row-gap-1,5,shade(shade(CARD,accent,0.12f),shade(OVER,accent,0.25f),hover[i]));
+            box(d,a+6,b+row-gap-3,a+card-6,b+row-gap-2,1,shade(CARD,accent,0.65f));
             int aw=Math.min(42,card-12),ah=Math.round(aw*56/64f);
             float rise=hover[i]*(Luma.animation+1);
             art(d,ART[i],a+(card-aw)/2,b+5-(int)rise,aw,ah,64,56);
             center(d,fit(Luma.NAMES[i],card-8),a+card/2,b+45,TEXT);
             text(d,"Options",a+7,b+63,MUTED);
-            drawSwitch(d,a+card-29,b+60,switches[i]);
+            drawSwitch(d,a+card-29,b+60,switches[i],accent);
             hits.add(new Hit(a,b,card,row-gap,i));
             hits.add(new Hit(a+4,b+57,Math.min(49,card-36),20,600+i));
         }
         d.disableScissor();bar(d);
     }
-    private void drawSwitch(DrawContext d,int a,int b,float on){
-        box(d,a,b,a+23,b+12,6,shade(TRACK,0xFF777777,on));
+    private void drawSwitch(DrawContext d,int a,int b,float on){ drawSwitch(d,a,b,on,0xFFB58BEA); }
+    private void drawSwitch(DrawContext d,int a,int b,float on,int accent){
+        int off=0xFF59465F;
+        box(d,a,b,a+23,b+12,6,shade(off,accent,on));
         int k=a+2+Math.round(10*on);
-        box(d,k,b+2,k+9,b+10,4,shade(MUTED,TEXT,on));
+        box(d,k,b+2,k+9,b+10,4,shade(0xFFC0B4C9,0xFFFFFFFF,on));
     }
     private void bar(DrawContext d){
         if(maxScroll<=0)return;
@@ -190,7 +198,7 @@ public final class LumaScreen extends Screen {
         box(d,cx+3,b,cx+cw-4,b+34,5,CARD);
         text(d,fit(title,cw-48),cx+10,b+5,TEXT);
         text(d,fit(desc,cw-50),cx+10,b+18,MUTED);
-        drawSwitch(d,cx+cw-32,b+11,value?1:0);
+        drawSwitch(d,cx+cw-32,b+11,value?1:0,detail>=0?MODULE_COLORS[detail%MODULE_COLORS.length]:0xFFB58BEA);
         hits.add(new Hit(cx+3,b,cw-7,34,id));optionY+=39;
     }
     private void choiceRow(DrawContext d,String title,String value,int id){
@@ -322,8 +330,16 @@ public final class LumaScreen extends Screen {
     private void playClickSound(float pitch){
         if(Luma.uiSounds && client!=null) client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK.value(),pitch,0.45f));
     }
+    private void playToggleSound(boolean enabled,int module){
+        if(!Luma.uiSounds || client==null) return;
+        var sound=enabled?SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP.value():SoundEvents.BLOCK_NOTE_BLOCK_PLING.value();
+        float pitch=enabled?0.92f+(module%7)*0.035f:0.78f+(module%5)*0.04f;
+        client.getSoundManager().play(PositionedSoundInstance.ui(sound,pitch,0.36f));
+    }
     private void action(int id){
-        playClickSound(0.96f + (id%5)*0.035f);
+        if(id>=0 && id<Luma.NAMES.length && id!=13) playToggleSound(!Luma.enabled[id],id);
+        else if(id==710 && detail>=0) playToggleSound(!Luma.enabled[detail],detail);
+        else playClickSound(0.96f + (id%5)*0.035f);
         if(id>=600 && id<600+ART.length){detail=id-600;scroll=0;scrollPos=scrollGoal=0;return;}
         if(id>=500 && id<500+ART.length){int i=id-500;Luma.moduleShadow[i]=!Luma.moduleShadow[i];}
         else if(id>=400 && id<400+ART.length){int i=id-400;Luma.moduleAccent[i]=!Luma.moduleAccent[i];}
@@ -339,7 +355,7 @@ public final class LumaScreen extends Screen {
             case 800 -> {bindingModule=detail;return;}
             case 4 -> Luma.uiSounds=!Luma.uiSounds;
             case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
-            case 710 -> Luma.enabled[detail]=!Luma.enabled[detail];
+            case 710 -> {if(detail!=13)Luma.enabled[detail]=!Luma.enabled[detail];}
             default -> {if(id>=0 && id<ART.length)Luma.enabled[id]=!Luma.enabled[id];}
         }
         Luma.save();
