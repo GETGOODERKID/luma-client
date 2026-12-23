@@ -315,6 +315,7 @@ if(page==0){
                 slider(d,"Zoom strength",String.format(java.util.Locale.ROOT,"%.1fx",Veyra.zoomFactor),(Veyra.zoomFactor-2f)/18f,33);
                 slider(d,"Smooth transition",String.format(java.util.Locale.ROOT,"%.2fs",Veyra.zoomSmooth),Veyra.zoomSmooth,34);
                 toggleRow(d,"Toggle mode","Use a toggle key instead of hold-to-zoom",Veyra.zoomToggleMode,35);
+                choiceRow(d,"Transition curve",new String[]{"Linear","Smooth","Exponential"}[Veyra.zoomEasing],36);
             } else if(detail==34){
                 heading(d,"Freelook controls");
                 choiceRow(d,"Freelook bind",bindFreeLookKey?"Press a key…":keyName(Veyra.freeLookKey),804);
@@ -372,7 +373,8 @@ if(page==0){
             case 204 -> Veyra.brightStatus=!Veyra.brightStatus;
             case 205 -> Veyra.tint=(Veyra.tint+1)%3;
             case 206 -> {bindKey=true;return;}
-            case 3 -> Veyra.animation=(Veyra.animation+1)%3;
+            case 900 -> Veyra.animation=(Veyra.animation+1)%3;
+            case 36 -> Veyra.zoomEasing=(Veyra.zoomEasing+1)%3;
             case 800 -> Veyra.addWaypoint(net.minecraft.client.MinecraftClient.getInstance());
             case 801 -> Veyra.clearWaypoints();
             case 802 -> Veyra.uiSounds=!Veyra.uiSounds;
