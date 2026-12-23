@@ -81,11 +81,11 @@ public final class VeyraScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(380,width-24);h=Math.min(250,height-24);
+        w=Math.min(340,width-24);h=Math.min(220,height-24);
         x=(width-w)/2;y=(height-h)/2;
         cx=x+12;cy=y+78;cw=w-24;ch=Math.max(1,h-105);
     }
-    private int navX(){return x+w-213;}
+    private int navX(){return x+w-205;}
     private int navButtonX(int index){
         int[] widths={48,62,80};
         int result=navX();
