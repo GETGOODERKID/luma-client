@@ -16,6 +16,12 @@ public class MouseMixin {
     private void veyra$countClicks(long window, MouseInput input, int action, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (action == GLFW.GLFW_PRESS
+                && input.button() == GLFW.GLFW_MOUSE_BUTTON_MIDDLE
+                && client.player != null && client.world != null
+                && client.currentScreen == null) {
+            Veyra.addWaypoint(client);
+        }
+        if (action == GLFW.GLFW_PRESS
                 && input.button() >= 0
                 && input.button() <= 1
                 && client.player != null
