@@ -31,6 +31,10 @@ public final class MotionBlur {
             int tint=(alpha<<24)|0x00FFFFFF;
             context.drawTexture(RenderPipelines.GUI_TEXTURED,TEXTURE,0,0,0,0,
                 client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight(),fw,fh,tint);
+            // Flush the queued GUI draw before overwriting its source texture below.
+            // Without this, the queued draw can sample the just-copied current frame,
+            // making the blur invisible.
+            context.draw();
         }
         GL11.glBindTexture(GL11.GL_TEXTURE_2D,gl.getGlId());
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,fw,fh);
