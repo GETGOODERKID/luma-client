@@ -118,7 +118,7 @@ public final class VeyraScreen extends Screen {
             center(d,pages[i],a+pageWidths[i]/2,b+9,page==i?WHITE:MUTED);
         }
         d.fill(x+10,y+38,x+w-10,y+39,LINE);
-remove oversized profile rail        if(page==0){
+if(page==0){
             int navX=cx,navY=y+46,navW=Math.max(34,Math.min(48,(cw-130)/TABS.length));
             for(int i=0;i<TABS.length;i++){
                 int a=navX+i*(navW+4);
