@@ -25,7 +25,7 @@ public final class LumaScreen extends Screen {
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+(i%13)+".png"); }
     private int tab,detail=-1,scroll,maxScroll,drag=-1;
     private int x,y,w,h,cx,cy,cw,ch;
-    private boolean bindKey,searchFocused;
+    private boolean bindKey,searchFocused,bindingFreelook;
     private int bindingModule=-1;
     private String searchQuery="";
     private final List<Hit> hits=new ArrayList<>();
@@ -77,9 +77,9 @@ public final class LumaScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(820,width-12);h=Math.min(470,height-12);
+        w=Math.min(860,width-20);h=Math.min(520,height-20);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+10;cy=y+91;cw=w-20;ch=Math.max(1,h-113);
+        cx=x+142;cy=y+72;cw=Math.max(120,w-154);ch=Math.max(1,h-96);
     }
     @Override public void render(DrawContext d,int mx,int my,float delta){
         long now=System.nanoTime();
@@ -90,30 +90,31 @@ public final class LumaScreen extends Screen {
         layout();hits.clear();sliders.clear();
         d.fill(0,0,width,height,0xA0080808);
         box(d,x-1,y-1,x+w+1,y+h+2,8,LINE);
-        box(d,x,y,x+w,y+h,8,PANEL);
-        art(d,LOGO,x+10,y+8,26,26,128,128);
-        text(d,"Veyra Client",x+43,y+10,TEXT);
-        text(d,"Module browser",x+43,y+22,DIM);
-        text(d,"v1.6.0",x+w-86,y+15,DIM);
-        if(client!=null && client.player!=null) Luma.drawSkin(d,client,x+w-48,y+2,x+w-12,y+39,23,mx,my);
-        d.fill(x+10,y+39,x+w-10,y+40,LINE);
-        int navX=x+10, navY=y+44, navW=(w-20)/TABS.length;
+        box(d,x,y,x+w,y+h,8,BACK);
+        box(d,x+1,y+1,x+132,y+h-1,7,PANEL);
+        art(d,LOGO,x+15,y+13,30,30,128,128);
+        text(d,"VEYRA",x+53,y+14,TEXT);
+        text(d,"CLIENT",x+53,y+26,DIM);
+        text(d,"v1.7",x+15,y+52,DIM);
+        d.fill(x+10,y+66,x+122,y+67,LINE);
         for(int i=0;i<TABS.length;i++){
-            int a=navX+i*navW;
-            boolean over=mx>=a && mx<a+navW-3 && my>=navY && my<navY+20;
-            box(d,a,navY,a+navW-3,navY+20,4,tab==i?OVER:over?CARD:PANEL);
-            center(d,fit(TABS[i],navW-6),a+(navW-3)/2,navY+6,tab==i?TEXT:MUTED);
+            int a=x+8,b=y+76+i*31;
+            boolean over=mx>=a && mx<a+116 && my>=b && my<b+26;
+            if(tab==i) {
+                box(d,a,b,a+116,b+26,5,OVER);
+                d.fill(a,b+5,a+2,b+21,WHITE);
+            } else if(over) box(d,a,b,a+116,b+26,5,CARD);
+            text(d,TABS[i],a+12,b+8,tab==i?TEXT:MUTED);
         }
-        float underlineTarget=navX+tab*navW+5;
-        if(tabUnderlineX<0) tabUnderlineX=underlineTarget;
-        tabUnderlineX+=(underlineTarget-tabUnderlineX)*(1-Math.exp(-dt*18));
-        d.fill(Math.round(tabUnderlineX),navY+19,Math.round(tabUnderlineX)+Math.max(8,navW-13),navY+20,WHITE);
+        d.fill(x+132,y+10,x+133,y+h-10,LINE);
+        text(d,detail>=0?Luma.NAMES[detail]:tab==5?"Settings":TABS[tab],cx,y+13,TEXT);
+        text(d,"Veyra Client",x+w-94,y+15,DIM);
         drawSearch(d,mx,my);
         if(detail<0 && tab==5) renderOptions(d,mx,my);
         else if(detail<0 && tab!=5) renderGrid(d,mx,my);
         else renderOptions(d,mx,my);
-        d.fill(x+10,y+h-21,x+w-10,y+h-20,LINE);
-        text(d,bindingModule>=0?"Press a key for "+Luma.NAMES[bindingModule]+" · Esc cancels":bindKey?"Press a key to bind · Esc cancels":searchFocused?"Type to filter modules · Esc clears search":detail>=0?"Back to modules":"Search modules · Right Shift opens Luma",x+12,y+h-15,MUTED);
+        d.fill(x+142,y+h-22,x+w-10,y+h-21,LINE);
+        text(d,bindingFreelook?"Press a key for Freelook · Esc cancels":bindingModule>=0?"Press a key for "+Luma.NAMES[bindingModule]+" · Esc cancels":bindKey?"Press a key to bind · Esc cancels":searchFocused?"Type to filter modules · Esc clears search":"Right Shift opens Veyra",x+146,y+h-15,MUTED);
         text(d,"ESC",x+w-30,y+h-15,DIM);
         float open=Math.min(1f,(now-opened)/1_000_000_000f*speed);
         if(open<1f) {
@@ -122,12 +123,13 @@ public final class LumaScreen extends Screen {
         }
     }
     private void drawSearch(DrawContext d,int mx,int my){
-        int sy=y+68;
-        box(d,x+10,sy,x+w-10,sy+18,5,searchFocused?0xFF38264F:CARD);
-        d.fill(x+10,sy,x+11,sy+18,searchFocused?0xFFB88AEF:LINE);
+        int sy=y+39;
+        box(d,cx,sy,cx+cw,sy+23,5,searchFocused?0xFF30323B:CARD);
+        d.fill(cx,sy,cx+2,sy+23,searchFocused?0xFF9C8BEA:LINE);
+        text(d,"⌕",cx+10,sy+7,DIM);
         String shown=searchQuery.isEmpty()?"Search modules…":searchQuery;
-        text(d,fit(shown,w-58),x+18,sy+5,searchQuery.isEmpty()?DIM:TEXT);
-        if(!searchQuery.isEmpty()) text(d,"×",x+w-25,sy+4,MUTED);
+        text(d,fit(shown,cw-48),cx+26,sy+7,searchQuery.isEmpty()?DIM:TEXT);
+        if(!searchQuery.isEmpty()) text(d,"×",cx+cw-17,sy+6,MUTED);
     }
     private boolean included(int i){
         boolean category=switch(tab){
@@ -147,7 +149,7 @@ public final class LumaScreen extends Screen {
     }
     private boolean visible(int b,int height){return b<cy+ch && b+height>cy;}
     private void renderGrid(DrawContext d,int mx,int my){
-        int cols=cw>=260?4:2,gap=6,card=(cw-gap*(cols-1))/cols, row=86;
+        int cols=cw>=430?2:1,gap=8,card=(cw-gap*(cols-1))/cols,row=66;
         int count=0;for(int i=0;i<ART.length;i++)if(included(i))count++;
         maxScroll=Math.max(0,((count+cols-1)/cols)*row-gap-ch);scroll=Math.min(scroll,maxScroll);
         d.enableScissor(cx,cy,cx+cw,cy+ch);
@@ -156,24 +158,22 @@ public final class LumaScreen extends Screen {
         for(int i=0;i<ART.length;i++)if(included(i)){
             int a=cx+(n%cols)*(card+gap), b=cy+(n/cols)*row-scroll;
             int order=n++;
-            float reveal=Math.max(0f,Math.min(1f,(System.nanoTime()-pageStarted-order*8_000_000L)/180_000_000f));
-            b+=Math.round((1f-reveal)*4f);
-            if(!visible(b,row-gap))continue;
-            boolean over=mx>=a && mx<a+card && my>=Math.max(cy,b) && my<Math.min(cy+ch,b+row-gap);
+            float reveal=Math.max(0f,Math.min(1f,(System.nanoTime()-pageStarted-order*5_000_000L)/150_000_000f));
+            b+=Math.round((1f-reveal)*3f);
+            if(!visible(b,row-5))continue;
+            boolean over=mx>=a && mx<a+card && my>=Math.max(cy,b) && my<Math.min(cy+ch,b+row-5);
             hover[i]=ease(hover[i],over?1:0,rate);
             switches[i]=ease(switches[i],Luma.enabled[i]?1:0,rate);
             int accent=MODULE_COLORS[i%MODULE_COLORS.length];
-            box(d,a,b,a+card,b+row-gap,6,shade(LINE,accent,0.42f));
-            box(d,a+1,b+1,a+card-1,b+row-gap-1,5,shade(shade(CARD,accent,0.12f),shade(OVER,accent,0.25f),hover[i]));
-            box(d,a+6,b+row-gap-3,a+card-6,b+row-gap-2,1,shade(CARD,accent,0.65f));
-            int aw=Math.min(42,card-12),ah=Math.round(aw*56/64f);
-            float rise=hover[i]*(Luma.animation+1);
-            art(d,ART[i],a+(card-aw)/2,b+5-(int)rise,aw,ah,64,56);
-            center(d,fit(Luma.NAMES[i],card-8),a+card/2,b+45,TEXT);
-            text(d,"Options",a+7,b+63,MUTED);
-            drawSwitch(d,a+card-29,b+60,switches[i],accent);
-            hits.add(new Hit(a,b,card,row-gap,i));
-            hits.add(new Hit(a+4,b+57,Math.min(49,card-36),20,600+i));
+            box(d,a,b,a+card,b+row-5,5,shade(CARD,OVER,hover[i]*0.55f));
+            int iconSize=34;
+            box(d,a+9,b+10,a+9+iconSize,b+10+iconSize,5,0xFF20232D);
+            art(d,ART[i],a+12,b+13,28,28,64,56);
+            text(d,fit(Luma.NAMES[i],card-104),a+52,b+15,TEXT);
+            text(d,fit(Luma.DESCRIPTIONS[i],card-112),a+52,b+32,MUTED);
+            drawSwitch(d,a+card-34,b+23,switches[i],accent);
+            hits.add(new Hit(a,b,card-44,row-5,600+i));
+            hits.add(new Hit(a+card-42,b+10,38,38,i));
         }
         d.disableScissor();bar(d);
     }
@@ -297,9 +297,9 @@ public final class LumaScreen extends Screen {
                 text(d,"Zoom keys are also available in Controls.",cx+8,optionY+5,MUTED);optionY+=20;
             } else if(detail==34){
                 heading(d,"Freelook controls");
-                text(d,"Hold the Veyra Freelook key to look around.",cx+8,optionY+5,MUTED);optionY+=18;
-                text(d,"Your player rotation stays unchanged until release.",cx+8,optionY+5,MUTED);optionY+=20;
-                text(d,"Change its key under Controls → Veyra Client.",cx+8,optionY+5,MUTED);optionY+=20;
+                choiceRow(d,"Hold key",bindingFreelook?"Press a key…":VeyraKeys.freeLook.getBoundKeyLocalizedText().getString(),801);
+                text(d,"Hold the key to look around without changing",cx+8,optionY+5,MUTED);optionY+=17;
+                text(d,"your player rotation. The key also appears in Controls.",cx+8,optionY+5,MUTED);optionY+=20;
             } else if(detail==35){
                 heading(d,"Saved waypoints");
                 text(d,"Use Add Waypoint in Controls to save this spot.",cx+8,optionY+5,MUTED);optionY+=18;
@@ -378,6 +378,7 @@ public final class LumaScreen extends Screen {
             case 205 -> Luma.tint=(Luma.tint+1)%3;
             case 206 -> {bindKey=true;return;}
             case 800 -> {bindingModule=detail;return;}
+            case 801 -> {bindingFreelook=true;return;}
             case 35 -> {Luma.zoomToggleMode=!Luma.zoomToggleMode;}
             case 38 -> {Luma.clearWaypoints();}
             case 39 -> {Luma.motionBlurQuality=!Luma.motionBlurQuality;}
@@ -391,15 +392,14 @@ public final class LumaScreen extends Screen {
     @Override public boolean mouseClicked(Click click,boolean doubled){
         double a=click.x(),b=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
-        if(b>=y+68 && b<y+86 && a>=x+10 && a<x+w-10){
+        if(b>=y+39 && b<y+62 && a>=cx && a<cx+cw){
             searchFocused=true;
-            if(a>=x+w-34 && !searchQuery.isEmpty()) searchQuery="";
+            if(a>=cx+cw-24 && !searchQuery.isEmpty()) searchQuery="";
             return true;
         }
         searchFocused=false;
-        int navW=(w-20)/TABS.length;
-        if(b>=y+44 && b<y+64 && a>=x+10 && a<x+w-10){
-            tab=Math.min(TABS.length-1,(int)((a-x-10)/navW));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;pageStarted=System.nanoTime();playClickSound(1.04f);return true;
+        if(a>=x+8 && a<x+124 && b>=y+76 && b<y+76+TABS.length*31){
+            tab=Math.min(TABS.length-1,(int)((b-y-76)/31));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindingFreelook=false;pageStarted=System.nanoTime();playClickSound(1.04f);return true;
         }
         if(detail>=0 && b>=y+h-21 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
@@ -429,6 +429,15 @@ public final class LumaScreen extends Screen {
         return super.charTyped(input);
     }
     @Override public boolean keyPressed(KeyInput key){
+        if(bindingFreelook){
+            bindingFreelook=false;
+            int code=key.getKeycode();
+            if(code==GLFW.GLFW_KEY_ESCAPE)return true;
+            if(code==GLFW.GLFW_KEY_BACKSPACE) VeyraKeys.freeLook.setBoundKey(net.minecraft.client.util.InputUtil.UNKNOWN_KEY);
+            else if(code>=32 && code<=348) VeyraKeys.freeLook.setBoundKey(net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(code));
+            if(client!=null) client.options.write();
+            return true;
+        }
         if(bindingModule>=0){
             int index=bindingModule; bindingModule=-1;
             int code=key.getKeycode();
