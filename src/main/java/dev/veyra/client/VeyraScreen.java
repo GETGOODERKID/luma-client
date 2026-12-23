@@ -100,8 +100,10 @@ public final class VeyraScreen extends Screen {
         layout();hits.clear();sliders.clear();
         float open=Math.min(1f,Math.max(0f,(now-opened)/180_000_000f));
         float eased=1f-(1f-open)*(1f-open);
-        renderBackground(d,mx,my,delta);
-        d.fill(0,0,width,height,(Math.round(72*open)<<24));
+        // Do not call renderBackground(): Minecraft 1.21.11 may already have
+        // applied the frame's single blur pass before this screen is rendered.
+        // A translucent overlay keeps the world subdued without requesting blur again.
+        d.fill(0,0,width,height,0x99060A10);
         var matrices=d.getMatrices();matrices.pushMatrix();
         float uiScale=0.94f+0.06f*eased;
         matrices.translate(width/2f,height/2f);matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
