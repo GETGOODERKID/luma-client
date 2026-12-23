@@ -28,7 +28,7 @@ public final class LumaSounds {
 
     public static void open(){play(openEvent,0.68f,1.0f);}
     public static void click(){play(clickEvent,0.42f,1.0f);}
-    public static void toggle(boolean enabled){play(enabled?enableEvent:disableEvent,0.48f,1.0f);}
+    public static void toggle(boolean enabled){play(enabled?enableEvent:disableEvent,0.48f,enabled?1.16f:0.82f);}
 
     private static void play(SoundEvent event,float volume,float pitch){
         if(event!=null&&Luma.uiSounds){
