@@ -32,6 +32,8 @@ public final class Veyra {
     public static int zoomEasing=2;
     public static float motionBlurStrength=0.28f;
     public static boolean motionBlurQuality=false;
+    // 0 = lowest GPU cost, 100 = maximum blur sampling quality.
+    public static int motionBlurPerformance=55;
     private static boolean freeLookWasActive;
     private static final java.util.List<Waypoint> WAYPOINTS=new java.util.ArrayList<>();
     private static boolean waypointsLoaded;
@@ -98,6 +100,7 @@ public final class Veyra {
             try { int k=Integer.parseInt(p.getProperty("freelook.key.code",""+GLFW.GLFW_KEY_LEFT_ALT)); freeLookKey=(k==-1 || (k>=32 && k<=348))?k:GLFW.GLFW_KEY_LEFT_ALT; } catch(NumberFormatException ignored) { freeLookKey=GLFW.GLFW_KEY_LEFT_ALT; }
             motionBlurStrength=Math.max(0.05f,Math.min(0.85f,Float.parseFloat(p.getProperty("motionblur.strength","0.28"))));
             motionBlurQuality=Boolean.parseBoolean(p.getProperty("motionblur.quality","false"));
+            motionBlurPerformance=Math.max(0,Math.min(100,Integer.parseInt(p.getProperty("motionblur.performance","55"))));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
             skyLight=Boolean.parseBoolean(p.getProperty("bright.sky","true"));
@@ -138,6 +141,7 @@ public final class Veyra {
         p.setProperty("freelook.key.code",Integer.toString(freeLookKey));
         p.setProperty("motionblur.strength",Float.toString(motionBlurStrength));
         p.setProperty("motionblur.quality",Boolean.toString(motionBlurQuality));
+        p.setProperty("motionblur.performance",Integer.toString(motionBlurPerformance));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));
