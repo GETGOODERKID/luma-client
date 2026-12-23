@@ -143,7 +143,7 @@ if(page==0){
     }
     private boolean included(int i){
         String name=Veyra.NAMES[i].toLowerCase(java.util.Locale.ROOT);
-        if(i==7 || i==8 || i==13)return false;
+        if(i==13)return false;
         if(!search.isBlank() && !name.contains(search.toLowerCase(java.util.Locale.ROOT)) && !Veyra.DESCRIPTIONS[i].toLowerCase(java.util.Locale.ROOT).contains(search.toLowerCase(java.util.Locale.ROOT)))return false;
         return switch(tab){
             case 0 -> true;
