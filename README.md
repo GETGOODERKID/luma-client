@@ -60,6 +60,8 @@ The 3D skin preview continues to use the active local player model when a world/
 
 ## Luma 1.5.0 — visual and usability update
 
+Build validation includes the remapped Fabric JAR; runtime testing is still required.
+
 - Added a compact icon-only shortcut in the top-right of the title screen and root Options screen; it does not appear in Video Settings or other submenus.
 - Added an Activated tab that filters the browser to enabled modules.
 - Added individual module accent colors, separate OFF/ON switch colors, animated state transitions, and distinct enable/disable sounds.
