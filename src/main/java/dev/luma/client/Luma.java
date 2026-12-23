@@ -188,7 +188,7 @@ public final class Luma {
         var matrices=d.getMatrices();
         matrices.pushMatrix();
         matrices.translate(8 + hudX * Math.max(0,d.getScaledWindowWidth()-180),
-                           9 + hudY * Math.max(0,d.getScaledWindowHeight()-220));
+                           9 + (enabled[14] ? 65 : 0) + hudY * Math.max(0,d.getScaledWindowHeight()-220));
         float scale=0.75f+hudScale;
         matrices.scale(scale,scale);
         int y = 0;
@@ -370,7 +370,7 @@ public final class Luma {
     }
 
     private static void drawFpsGraph(DrawContext d,MinecraftClient c) {
-        int x=d.getScaledWindowWidth()-91, y=d.getScaledWindowHeight()-42;
+        int x=(d.getScaledWindowWidth()-91)/2, y=d.getScaledWindowHeight()-42;
         d.fill(x,y,x+83,y+36,0xC0181818);
         d.fill(x,y,x+83,y+1,0xFF858585);
         d.drawText(c.textRenderer,"FPS",x+4,y+3,0xFFE8E8E8,false);
