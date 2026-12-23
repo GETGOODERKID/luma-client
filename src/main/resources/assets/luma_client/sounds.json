@@ -1,0 +1,17 @@
+{
+  "ui.menu_open": {
+    "sounds": [
+      {
+        "name": "minecraft:block/note_block/pling",
+        "volume": 0.8
+      }
+    ]
+  },
+  "ui.menu_click": {
+    "sounds": [
+      {
+        "name": "minecraft:ui/button/click"
+      }
+    ]
+  }
+}

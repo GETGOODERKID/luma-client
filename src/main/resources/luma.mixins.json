@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ClientMixin",
+    "EntityRendererMixin",
     "MouseMixin",
     "CameraMixin",
     "EntityMixin",

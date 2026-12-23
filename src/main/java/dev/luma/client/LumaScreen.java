@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-/** Monochrome, four-column module browser. */
+/** Compact, three-column module browser. */
 public final class LumaScreen extends Screen {
     private static final int BACK=0xFF0B0F14, PANEL=0xFF151A23, CARD=0xFF1E2632,
         OVER=0xFF2A3545, LINE=0xFF354153, TEXT=0xFFF2F5FA, MUTED=0xFFB4BECC,
@@ -21,9 +21,9 @@ public final class LumaScreen extends Screen {
     private static final Identifier LOGO=Identifier.of("luma_client","icon.png");
     private static final Identifier[] ART=new Identifier[Luma.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("luma_client","textures/gui/module_"+i+".png"); }
-    private int tab,detail=-1,scroll,maxScroll,drag=-1;
+    private int tab,detail=-1,scroll,maxScroll,drag=-1,page;
     private int x,y,w,h,cx,cy,cw,ch;
-    private boolean bindKey,searchFocused;
+    private boolean bindKey,bindMenuKey,searchFocused;
     private String search="";
     private final List<Hit> hits=new ArrayList<>();
     private final List<Slider> sliders=new ArrayList<>();
@@ -41,6 +41,7 @@ public final class LumaScreen extends Screen {
     public LumaScreen(){
         super(Text.literal("Luma Client"));
         for(int i=0;i<switches.length;i++) switches[i]=Luma.enabled[i]?1:0;
+        LumaSounds.open();
     }
     private void box(DrawContext d,int a,int b,int r,int bot,int radius,int color){
         if(r<=a || bot<=b)return;
@@ -72,9 +73,16 @@ public final class LumaScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(760,width-24);h=Math.min(430,height-24);
+        w=Math.min(660,width-24);h=Math.min(390,height-24);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+154;cy=y+105;cw=w-166;ch=Math.max(1,h-132);
+        cx=x+142;cy=y+105;cw=w-154;ch=Math.max(1,h-132);
+    }
+    private int navX(){return x+w-213;}
+    private int navButtonX(int index){
+        int[] widths={48,62,80};
+        int result=navX();
+        for(int i=0;i<index;i++)result+=widths[i]+4;
+        return result;
     }
     @Override public void render(DrawContext d,int mx,int my,float delta){
         long now=System.nanoTime();
@@ -87,37 +95,38 @@ public final class LumaScreen extends Screen {
         box(d,x,y,x+w,y+h,6,PANEL);
         art(d,LOGO,x+12,y+9,23,23,128,128);
         text(d,"VEYRA CLIENT",x+42,y+10,TEXT);
-        text(d,"MODS",x+w-206,y+15,WHITE);
-        text(d,"SETTINGS",x+w-146,y+15,MUTED);
-        text(d,"WAYPOINTS",x+w-73,y+15,MUTED);
+        String[] pages={"MODS","SETTINGS","WAYPOINTS"};
+        int[] pageWidths={48,62,80};
+        for(int i=0;i<pages.length;i++){
+            int a=navButtonX(i),b=y+7;
+            boolean over=mx>=a&&mx<a+pageWidths[i]&&my>=b&&my<b+25;
+            box(d,a,b,a+pageWidths[i],b+25,3,page==i?(over?ACCENT_HOVER:ACCENT):over?OVER:PANEL);
+            center(d,pages[i],a+pageWidths[i]/2,b+9,page==i?WHITE:MUTED);
+        }
         d.fill(x+10,y+38,x+w-10,y+39,LINE);
         // Lunar-style profile rail.
         box(d,x+9,y+47,x+143,y+h-10,4,BACK);
-        text(d,"PROFILES",x+18,y+57,DIM);
-        String[] profiles={"Default","UHC","Hypixel Skyblock","Arena PvP"};
-        for(int i=0;i<profiles.length;i++){
-            int py=y+76+i*27;
-            box(d,x+15,py,x+137,py+22,3,i==0?OVER:PANEL);
-            text(d,profiles[i],x+22,py+7,i==0?TEXT:MUTED);
-        }
-        box(d,x+15,y+h-68,x+137,y+h-43,3,CARD);
-        center(d,"SAVE PROFILE",x+76,y+h-59,DIM);
-        box(d,x+15,y+h-37,x+137,y+h-15,3,ACCENT);
-        center(d,"EDIT HUD LAYOUT",x+76,y+h-30,0xFFFFFFFF);
-        int navX=cx,navY=y+46,navW=Math.min(68,(cw-200)/TABS.length);
-        for(int i=0;i<TABS.length;i++){
-            int a=navX+i*(navW+4);
-            boolean over=mx>=a&&mx<a+navW&&my>=navY&&my<navY+21;
-            int color=tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:CARD;
-            box(d,a,navY,a+navW,navY+21,3,color);
-            center(d,TABS[i].toUpperCase(java.util.Locale.ROOT),a+navW/2,navY+7,0xFFFFFFFF);
-        }
-        int searchX=cx+cw-155,searchY=navY;
-        box(d,searchX,searchY, cx+cw,searchY+21,3,searchFocused?OVER:BACK);
-        text(d,search.isEmpty()?"⌕  Search mods":search,searchX+7,searchY+7,search.isEmpty()?DIM:TEXT);
-        if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
+        text(d,"PROFILE",x+18,y+57,DIM);
+        box(d,x+15,y+76,x+137,y+100,3,OVER);
+        text(d,"Default",x+22,y+84,TEXT);
+        text(d,"LOCAL CONFIG",x+18,y+h-27,DIM);
+        if(page==0){
+            int navX=cx,navY=y+46,navW=Math.max(1,Math.min(68,(cw-200)/TABS.length));
+            for(int i=0;i<TABS.length;i++){
+                int a=navX+i*(navW+4);
+                boolean over=mx>=a&&mx<a+navW&&my>=navY&&my<navY+21;
+                int color=tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:CARD;
+                box(d,a,navY,a+navW,navY+21,3,color);
+                center(d,TABS[i].toUpperCase(java.util.Locale.ROOT),a+navW/2,navY+7,0xFFFFFFFF);
+            }
+            int searchX=cx+cw-155,searchY=navY;
+            box(d,searchX,searchY,cx+cw,searchY+21,3,searchFocused?OVER:BACK);
+            text(d,search.isEmpty()?"⌕  Search mods":search,searchX+7,searchY+7,search.isEmpty()?DIM:TEXT);
+            if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
+        }else if(page==1) renderSettings(d);
+        else renderWaypoints(d);
         d.fill(x+10,y+h-9,x+w-10,y+h-8,LINE);
-        text(d,bindKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Right Shift opens Veyra",x+12,y+h-19,MUTED);
+        text(d,bindMenuKey||bindKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Click a tab to navigate",x+12,y+h-19,MUTED);
         text(d,"ESC",x+w-30,y+h-19,DIM);
     }
     private boolean included(int i){
@@ -201,9 +210,54 @@ public final class LumaScreen extends Screen {
         sliders.add(new Slider(a,sy+1,sw,id));optionY+=40;
     }
     private String keyName(){
-        if(Luma.brightKey<0)return "Unbound";
-        String name=GLFW.glfwGetKeyName(Luma.brightKey,0);
-        return name==null?"Key "+Luma.brightKey:name.toUpperCase(java.util.Locale.ROOT);
+        return keyName(Luma.brightKey);
+    }
+    private String keyName(int key){
+        if(key<0)return "Unbound";
+        if(key==GLFW.GLFW_KEY_RIGHT_SHIFT)return "Right Shift";
+        if(key==GLFW.GLFW_KEY_LEFT_SHIFT)return "Left Shift";
+        if(key==GLFW.GLFW_KEY_RIGHT_CONTROL)return "Right Ctrl";
+        if(key==GLFW.GLFW_KEY_LEFT_CONTROL)return "Left Ctrl";
+        if(key==GLFW.GLFW_KEY_RIGHT_ALT)return "Right Alt";
+        if(key==GLFW.GLFW_KEY_LEFT_ALT)return "Left Alt";
+        String name=GLFW.glfwGetKeyName(key,0);
+        return name==null?"Key "+key:name.toUpperCase(java.util.Locale.ROOT);
+    }
+    private void renderSettings(DrawContext d){
+        d.enableScissor(cx,cy,cx+cw,cy+ch);
+        optionY=cy+3-scroll;
+        heading(d,"Interface");
+        choiceRow(d,"Open menu key",bindMenuKey?"Press a key…":keyName(Luma.menuKey),803);
+        toggleRow(d,"UI sounds","Play menu and module feedback sounds",Luma.uiSounds,802);
+        choiceRow(d,"Animation speed",new String[]{"Low","Medium","High"}[Luma.animation],3);
+        heading(d,"HUD");
+        slider(d,"HUD scale",String.format(java.util.Locale.ROOT,"%.2fx",0.75f+Luma.hudScale),Luma.hudScale,0);
+        slider(d,"Horizontal position",Math.round(Luma.hudX*100)+"%",Luma.hudX,1);
+        slider(d,"Vertical position",Math.round(Luma.hudY*100)+"%",Luma.hudY,2);
+        d.disableScissor();
+        finishOptionsScroll(d);
+    }
+    private void renderWaypoints(DrawContext d){
+        d.enableScissor(cx,cy,cx+cw,cy+ch);
+        optionY=cy+6-scroll;
+        heading(d,"Saved waypoints");
+        List<Luma.Waypoint> points=Luma.waypoints();
+        if(points.isEmpty()){
+            text(d,"No saved waypoints yet.",cx+8,optionY+5,MUTED);
+            optionY+=24;
+        }else for(Luma.Waypoint wp:points){
+            box(d,cx+3,optionY,cx+cw-4,optionY+30,5,CARD);
+            text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+10,optionY+10,TEXT);
+            optionY+=35;
+        }
+        choiceRow(d,"Add current location","Save waypoint",800);
+        choiceRow(d,"Clear all waypoints","",801);
+        d.disableScissor();
+        finishOptionsScroll(d);
+    }
+    private void finishOptionsScroll(DrawContext d){
+        maxScroll=Math.max(0,optionY+scroll-cy-ch+5);scroll=Math.min(scroll,maxScroll);
+        bar(d);
     }
     private void renderOptions(DrawContext d,int mx,int my){
         d.enableScissor(cx,cy,cx+cw,cy+ch);
@@ -272,8 +326,7 @@ public final class LumaScreen extends Screen {
             slider(d,"Animation speed",new String[]{"Low","Medium","High"}[Luma.animation],Luma.animation/2f,3);
         }
         d.disableScissor();
-        maxScroll=Math.max(0,optionY+scroll-cy-ch+5);scroll=Math.min(scroll,maxScroll);
-        bar(d);
+        finishOptionsScroll(d);
     }
     private void setSlider(int id,float v){
         v=Math.max(0,Math.min(1,v));
@@ -293,7 +346,8 @@ public final class LumaScreen extends Screen {
         }
     }
     private void action(int id){
-        if(id>=600 && id<600+ART.length){detail=id-600;scroll=0;scrollPos=scrollGoal=0;return;}
+        if(id>=600 && id<600+ART.length){detail=id-600;scroll=0;scrollPos=scrollGoal=0;LumaSounds.click();return;}
+        LumaSounds.click();
         if(id>=500 && id<500+ART.length){int i=id-500;Luma.moduleShadow[i]=!Luma.moduleShadow[i];}
         else if(id>=400 && id<400+ART.length){int i=id-400;Luma.moduleAccent[i]=!Luma.moduleAccent[i];}
         else if(id>=300 && id<300+ART.length){int i=id-300;Luma.moduleBackground[i]=!Luma.moduleBackground[i];}
@@ -305,6 +359,11 @@ public final class LumaScreen extends Screen {
             case 204 -> Luma.brightStatus=!Luma.brightStatus;
             case 205 -> Luma.tint=(Luma.tint+1)%3;
             case 206 -> {bindKey=true;return;}
+            case 3 -> Luma.animation=(Luma.animation+1)%3;
+            case 800 -> Luma.addWaypoint(net.minecraft.client.MinecraftClient.getInstance());
+            case 801 -> Luma.clearWaypoints();
+            case 802 -> Luma.uiSounds=!Luma.uiSounds;
+            case 803 -> {bindMenuKey=true;return;}
             case 35 -> Luma.zoomToggleMode=!Luma.zoomToggleMode;
             case 38 -> Luma.clearWaypoints();
             case 39 -> Luma.motionBlurQuality=!Luma.motionBlurQuality;
@@ -317,11 +376,18 @@ public final class LumaScreen extends Screen {
     @Override public boolean mouseClicked(Click click,boolean doubled){
         double a=click.x(),b=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
-        int navW=(w-20)/TABS.length;
-        if(b>=y+46 && b<y+67 && a>=cx && a<cx+Math.min(68,(cw-200)/TABS.length)*TABS.length+(TABS.length-1)*4){
-            int nw=Math.min(68,(cw-200)/TABS.length);tab=Math.max(0,Math.min(TABS.length-1,(int)((a-cx)/(nw+4))));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;searchFocused=false;return true;
+        if(b>=y+7&&b<y+32){
+            int[] widths={48,62,80};
+            for(int i=0;i<widths.length;i++)if(a>=navButtonX(i)&&a<navButtonX(i)+widths[i]){
+                page=i;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;searchFocused=false;
+                LumaSounds.click();return true;
+            }
         }
-        if(b>=y+46&&b<y+67&&a>=cx+cw-155&&a<=cx+cw){searchFocused=true;return true;}
+        int navW=Math.max(1,Math.min(68,(cw-200)/TABS.length));
+        if(page==0&&b>=y+46&&b<y+67&&a>=cx&&a<cx+navW*TABS.length+4*(TABS.length-1)){
+            tab=Math.max(0,Math.min(TABS.length-1,(int)((a-cx)/(navW+4))));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;searchFocused=false;LumaSounds.click();return true;
+        }
+        if(page==0&&b>=y+46&&b<y+67&&a>=cx+cw-155&&a<=cx+cw){searchFocused=true;return true;}
         if(searchFocused){searchFocused=false;}
         if(detail>=0 && b>=y+h-28 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
@@ -360,6 +426,18 @@ public final class LumaScreen extends Screen {
             if(code!=GLFW.GLFW_KEY_BACKSPACE && (code<32 || code>348))return true;
             Luma.brightKey=code==GLFW.GLFW_KEY_BACKSPACE?-1:code;
             Luma.save();return true;
+        }
+        if(bindMenuKey){
+            bindMenuKey=false;
+            if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE)return true;
+            int code=key.getKeycode();
+            if(code!=GLFW.GLFW_KEY_BACKSPACE&&(code<32||code>348))return true;
+            Luma.menuKey=code==GLFW.GLFW_KEY_BACKSPACE?-1:code;
+            Luma.save();return true;
+        }
+        if(key.getKeycode()==Luma.menuKey){
+            net.minecraft.client.MinecraftClient.getInstance().setScreen(null);
+            return true;
         }
         if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE && detail>=0){detail=-1;scroll=0;scrollPos=scrollGoal=0;return true;}
         return super.keyPressed(key);

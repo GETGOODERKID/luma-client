@@ -3,7 +3,7 @@
 Fabric client mod for Minecraft Java 1.21.11, Java 21, Fabric Loader 0.18.6 or newer.
 
 ## Install
-Remove earlier Luma JARs from the instance's mods folder, then add the new JAR. Press Right Shift in game to open the module browser. Select a category in the sidebar, click a card to toggle it, and use Options for individual settings. Scroll the module list as needed. The Settings tab controls HUD scale, position and UI animation. Settings are saved to config/luma-client.properties.
+Remove earlier Luma JARs from the instance's mods folder, then add the new JAR. Press Right Shift in game to open or close the compact module browser; change that key in Settings. Select a category, click a card to toggle it, and use Options for individual settings. Settings also control UI sounds, HUD scale and animation, and are saved to config/luma-client.properties.
 
 The custom logo is included in the Fabric mod metadata for compatible mod menus. Illustrated module cards are bundled locally.
 

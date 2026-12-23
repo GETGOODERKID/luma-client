@@ -12,6 +12,7 @@ import net.minecraft.text.Text;
 public final class LumaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        LumaSounds.register();
         VeyraKeys.register();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen || screen instanceof OptionsScreen) {
