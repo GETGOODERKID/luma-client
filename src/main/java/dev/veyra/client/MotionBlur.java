@@ -135,10 +135,10 @@ public final class MotionBlur {
         int oldRead=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int oldDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int oldReadBuffer=GL11.glGetInteger(GL11.GL_READ_BUFFER);
+        int oldDrawBuffer=GL11.glGetInteger(GL11.GL_DRAW_BUFFER);
         int oldProgram=GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int oldVao=GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int oldActive=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        int oldViewportX=GL11.glGetInteger(GL11.GL_VIEWPORT);
         var viewport=BufferUtils.createIntBuffer(4);
         GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
         boolean blend=GL11.glIsEnabled(GL11.GL_BLEND);
@@ -162,7 +162,7 @@ public final class MotionBlur {
             // Read from the exact active draw target and its current read-buffer
             // selection. No temporary framebuffer is created or blitted.
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,oldDraw);
-            GL11.glReadBuffer(oldDraw==0?oldReadBuffer:GL11.glGetInteger(GL11.GL_DRAW_BUFFER));
+            GL11.glReadBuffer(oldDrawBuffer);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D,texture);
             GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,w,h);
 
