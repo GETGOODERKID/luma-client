@@ -81,7 +81,17 @@ Luma 1.5.0 requires Fabric API and is built for Minecraft 1.21.11 with Java 21 o
 - Added hold-to-look Freelook that keeps player rotation separate from camera rotation.
 - Added saved waypoints with a keybind to save the current location and an in-game distance list.
 - Changed CPS counting to use actual mouse-button press events rather than polling once per game tick.
-- Added temporal frame-history motion blur with adjustable trail strength and full-resolution quality / half-resolution performance profiles. The effect is limited to the 3D world so HUD text remains sharp.
+- Added temporal frame-history motion blur with adjustable trail strength. The quality profile was reworked in 1.9.0 to control actual capture resolution.
 - Fixed Controls category registration for the Minecraft 1.21.11 keybinding API.
 
 Requires Minecraft 1.21.11, Java 21+, Fabric Loader 0.18.6+, and Fabric API.
+
+
+## Veyra Client 1.9.0
+
+- Reworked motion blur to capture the rendered world at the world-to-HUD boundary using alternating frame-history textures. The HUD is drawn after the trail and is not part of the captured history.
+- The Motion Blur Quality Profile now changes the actual history-buffer resolution: full framebuffer resolution when enabled, half resolution with linear filtering when disabled. Buffers are recreated when the window size or quality setting changes.
+- Replaced missing sound-file references with layered Veyra menu-open, menu-click, module-enable, and module-disable sound cues. Module state changes use distinct tones.
+- Bumped the mod and Gradle version to 1.9.0.
+
+The 1.9.0 build still requires in-game validation on Minecraft 1.21.11; a successful Gradle build alone does not prove visual or audio behavior.
