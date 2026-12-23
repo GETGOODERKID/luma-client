@@ -32,6 +32,8 @@ public final class VeyraScreen extends Screen {
     private final float[] hover=new float[ART.length], switches=new float[ART.length];
     private long lastFrame=System.nanoTime();
     private long detailOpenedAt=System.nanoTime();
+    private long categoryChangedAt=System.nanoTime();
+    private long pageChangedAt=System.nanoTime();
     private final long opened=System.nanoTime();
     private float dt;
     private double scrollPos,scrollGoal;
@@ -101,19 +103,24 @@ public final class VeyraScreen extends Screen {
         float speed=Veyra.animation==0?14f:Veyra.animation==1?21f:30f;
         scrollPos+=(scrollGoal-scrollPos)*(1-Math.exp(-dt*speed));scroll=(int)Math.round(scrollPos);
         layout();hits.clear();sliders.clear();
-        float open=Math.min(1f,Math.max(0f,(now-opened)/180_000_000f));
-        float eased=1f-(1f-open)*(1f-open);
+        float open=Math.min(1f,Math.max(0f,(now-opened)/340_000_000f));
+        // Slight overshoot gives the panel a deliberate, weighty arrival.
+        float eased=open<0.82f ? 1f-(float)Math.pow(1f-open/0.82f,3f)
+            : 1f+0.035f*(float)Math.sin((open-0.82f)/0.18f*Math.PI)*(1f-open);
         // Do not call renderBackground(): Minecraft 1.21.11 may already have
         // applied the frame's single blur pass before this screen is rendered.
         // A translucent overlay keeps the world subdued without requesting blur again.
         d.fill(0,0,width,height,0x99060A10);
         var matrices=d.getMatrices();matrices.pushMatrix();
-        float uiScale=0.94f+0.06f*eased;
-        matrices.translate(width/2f,height/2f);matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
+        float uiScale=0.88f+0.12f*eased;
+        matrices.translate(width/2f,height/2f+12f*(1f-eased));matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
+        d.fill(x+8,y+2,x+w-8,y+3,ACCENT);
+        d.fill(x+10,y+34,x+w-10,y+35,shade(ACCENT,LINE,0.55f));
         art(d,LOGO,x+11,y+8,21,21,128,128);
-        text(d,"VEYRA CLIENT",x+37,y+10,TEXT);
+        textLarge(d,"VEYRA CLIENT",x+37,y+8,TEXT);
+        text(d,"CLIENT MENU",x+38,y+21,DIM);
         String[] pages={"MODS","SETTINGS","WAYPOINTS"};
         int[] pageWidths={42,56,68};
         for(int i=0;i<pages.length;i++){
@@ -121,6 +128,7 @@ public final class VeyraScreen extends Screen {
             boolean over=mx>=a&&mx<a+pageWidths[i]&&my>=b&&my<b+22;
             box(d,a,b,a+pageWidths[i],b+22,3,page==i?(over?ACCENT_HOVER:ACCENT):over?OVER:PANEL);
             center(d,pages[i],a+pageWidths[i]/2,b+7,page==i?WHITE:MUTED);
+            if(page==i){float pulse=0.65f+0.35f*(float)Math.sin(now/260_000_000.0);d.fill(a+7,b+20,a+pageWidths[i]-7,b+21,shade(ACCENT,WHITE,pulse*0.25f));}
         }
         d.fill(x+10,y+34,x+w-10,y+35,LINE);
 if(page==0){
@@ -175,12 +183,19 @@ if(page==0){
         d.enableScissor(cx,cy,cx+cw,cy+ch);
         int n=0;
         for(int i=0;i<ART.length;i++)if(included(i)){
-            int a=cx+(n%cols)*(card+gap),b=cy+(n/cols)*row-scroll;n++;
+            int a=cx+(n%cols)*(card+gap),baseY=cy+(n/cols)*row-scroll;
+            int order=n++;
+            float enter=Math.max(0f,Math.min(1f,((System.nanoTime()-categoryChangedAt)/1_000_000f-order*24f)/230f));
+            float entrance=1f-(float)Math.pow(1f-enter,3f);
+            int b=baseY+Math.round((1f-entrance)*13f);
             if(!visible(b,row-gap))continue;
             boolean over=mx>=a&&mx<a+card&&my>=Math.max(cy,b)&&my<Math.min(cy+ch,b+row-gap);
             float rate=1f-(float)Math.exp(-dt*18f);
             hover[i]=ease(hover[i],over?1f:0f,rate);
             switches[i]=ease(switches[i],Veyra.enabled[i]?1f:0f,1f-(float)Math.exp(-dt*15f));
+            var cardMatrices=d.getMatrices();cardMatrices.pushMatrix();
+            float pop=1f+hover[i]*0.018f;
+            cardMatrices.translate(a+card/2f,b+(row-gap)/2f);cardMatrices.scale(pop,pop);cardMatrices.translate(-(a+card/2f),-(b+(row-gap)/2f));
             box(d,a,b,a+card,b+row-gap,5,shade(LINE,ACCENT_HOVER,hover[i]*0.35f));
             box(d,a+1,b+1,a+card-1,b+row-gap-1,4,shade(CARD,OVER,hover[i]));
             int aw=34;
@@ -192,6 +207,7 @@ if(page==0){
             centerLarge(d,Veyra.enabled[i]?"ENABLED":"DISABLED",a+card/2,b+89,0xFFFFFFFF);
             hits.add(new Hit(a+4,b+82,card-8,22,i));
             hits.add(new Hit(a+4,b+57,card-8,22,600+i));
+            cardMatrices.popMatrix();
         }
         d.disableScissor();bar(d);
     }
@@ -442,12 +458,12 @@ if(page==0){
         if(b>=y+7&&b<y+29){
             int[] widths={42,56,68};
             for(int i=0;i<widths.length;i++)if(a>=navButtonX(i)&&a<navButtonX(i)+widths[i]){
-                page=i;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;
+                page=i;pageChangedAt=System.nanoTime();categoryChangedAt=pageChangedAt;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;
                 VeyraSounds.click();return true;
             }
         }
         if(page==0&&a>=x+15&&a<x+107&&b>=y+76&&b<y+76+TABS.length*34){
-            tab=Math.max(0,Math.min(TABS.length-1,(int)((b-(y+76))/34)));detail=-1;scroll=0;scrollPos=scrollGoal=0;searchFocused=false;VeyraSounds.click();return true;
+            tab=Math.max(0,Math.min(TABS.length-1,(int)((b-(y+68))/31)));categoryChangedAt=System.nanoTime();detail=-1;scroll=0;scrollPos=scrollGoal=0;searchFocused=false;VeyraSounds.click();return true;
         }
         if(page==0&&b>=y+46&&b<y+69&&a>=cx+cw-142&&a<=cx+cw){searchFocused=true;return true;}
         if(searchFocused){searchFocused=false;}
