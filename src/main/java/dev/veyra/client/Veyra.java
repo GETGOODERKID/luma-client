@@ -27,6 +27,7 @@ public final class Veyra {
     private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
     public static boolean zoomActive, freeLookActive, zoomToggleMode;
     public static float zoomFactor=4.0f, zoomSmooth=0.35f, zoomAmount, freeLookYaw, freeLookPitch;
+    public static int zoomEasing=2;
     public static float motionBlurStrength=0.28f;
     public static boolean motionBlurQuality=false;
     private static boolean freeLookWasActive;
@@ -89,6 +90,7 @@ public final class Veyra {
             zoomFactor=Math.max(2f,Math.min(20f,Float.parseFloat(p.getProperty("zoom.factor","4.0"))));
             zoomSmooth=Math.max(0f,Math.min(1f,Float.parseFloat(p.getProperty("zoom.smooth","0.35"))));
             zoomToggleMode=Boolean.parseBoolean(p.getProperty("zoom.toggle","false"));
+            zoomEasing=Math.max(0,Math.min(2,Integer.parseInt(p.getProperty("zoom.easing","2"))));
             try { int k=Integer.parseInt(p.getProperty("freelook.key.code",""+GLFW.GLFW_KEY_LEFT_ALT)); freeLookKey=(k==-1 || (k>=32 && k<=348))?k:GLFW.GLFW_KEY_LEFT_ALT; } catch(NumberFormatException ignored) { freeLookKey=GLFW.GLFW_KEY_LEFT_ALT; }
             motionBlurStrength=Math.max(0.05f,Math.min(0.85f,Float.parseFloat(p.getProperty("motionblur.strength","0.28"))));
             motionBlurQuality=Boolean.parseBoolean(p.getProperty("motionblur.quality","false"));
@@ -127,6 +129,7 @@ public final class Veyra {
         p.setProperty("zoom.factor",Float.toString(zoomFactor));
         p.setProperty("zoom.smooth",Float.toString(zoomSmooth));
         p.setProperty("zoom.toggle",Boolean.toString(zoomToggleMode));
+        p.setProperty("zoom.easing",Integer.toString(zoomEasing));
         p.setProperty("freelook.key.code",Integer.toString(freeLookKey));
         p.setProperty("motionblur.strength",Float.toString(motionBlurStrength));
         p.setProperty("motionblur.quality",Boolean.toString(motionBlurQuality));
@@ -186,9 +189,11 @@ public final class Veyra {
             }
             cachedTotems=totems; cachedPearls=pearls; cachedArrows=arrows; cachedRockets=rockets;
         }
-        if (++fpsSampleTicks >= 10) {
+        if (++fpsSampleTicks >= 5) {
             fpsSampleTicks=0;
-            fpsSamples[fpsSampleIndex++ % fpsSamples.length]=c.getCurrentFps();
+            int sample=c.getCurrentFps();
+            if(fpsSampleIndex==0) java.util.Arrays.fill(fpsSamples,sample);
+            fpsSamples[fpsSampleIndex++ % fpsSamples.length]=sample;
         }
 
         // Passive click sampling for the CPS HUD. No synthetic input is generated.
@@ -289,7 +294,8 @@ public final class Veyra {
         float dt=lastZoomFrameNanos==0?0.016f:Math.min(0.05f,(now-lastZoomFrameNanos)/1_000_000_000f);
         lastZoomFrameNanos=now;
         float target=zoomActive?1f:0f;
-        float blend=zoomSmooth<=0.001f?1f:1f-(float)Math.exp(-dt/zoomSmooth);
+        float raw=zoomSmooth<=0.001f?1f:1f-(float)Math.exp(-dt/zoomSmooth);
+        float blend=switch(zoomEasing){case 0 -> Math.min(1f,dt/Math.max(0.001f,zoomSmooth));case 1 -> raw*raw*(3f-2f*raw);default -> raw;};
         zoomAmount+=(target-zoomAmount)*blend;
         if(Math.abs(target-zoomAmount)<0.0005f) zoomAmount=target;
     }
@@ -529,16 +535,20 @@ public final class Veyra {
     }
 
     private static void drawFpsGraph(DrawContext d,MinecraftClient c) {
-        int x=(d.getScaledWindowWidth()-91)/2, y=d.getScaledWindowHeight()-42;
-        d.fill(x,y,x+83,y+36,0xC0181818);
-        d.fill(x,y,x+83,y+1,0xFF858585);
-        d.drawText(c.textRenderer,"FPS",x+4,y+3,0xFFE8E8E8,false);
-        d.drawText(c.textRenderer,Integer.toString(c.getCurrentFps()),x+58,y+3,0xFFE8E8E8,false);
-        for(int i=0;i<24;i++) {
-            int index=Math.floorMod(fpsSampleIndex-24+i,fpsSamples.length);
+        int x=d.getScaledWindowWidth()-132, y=8, w=124, h=48;
+        d.fill(x,y,x+w,y+h,0xD9181D25);
+        d.fill(x,y,x+w,y+1,0xFF5688C9);
+        d.drawText(c.textRenderer,"FPS",x+6,y+5,0xFFE8EDF5,false);
+        d.drawText(c.textRenderer,Integer.toString(c.getCurrentFps()),x+w-30,y+5,0xFFFFFFFF,false);
+        int max=60;
+        for(int value:fpsSamples)max=Math.max(max,value);
+        int base=y+h-6, graphH=27, bars=30, barW=3, gap=1;
+        for(int i=0;i<bars;i++) {
+            int index=Math.floorMod(fpsSampleIndex-bars+i,fpsSamples.length);
             int value=fpsSamples[index];
-            int barHeight=value<=0?1:Math.max(1,Math.min(17,value/12));
-            d.fill(x+4+i*3,y+31-barHeight,x+6+i*3,y+31,0xFFBFC4CA);
+            int barHeight=value<=0?1:Math.max(1,Math.min(graphH,Math.round(value*(float)graphH/max)));
+            int bx=x+6+i*(barW+gap);
+            d.fill(bx,base-barHeight,bx+barW,base,0xFF80B8F2);
         }
     }
 
