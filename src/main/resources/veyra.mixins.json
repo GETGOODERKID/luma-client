@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "refmap": "veyra.refmap.json",
+  "minVersion": "0.8",
+  "package": "dev.veyra.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientMixin",
+    "EntityRendererMixin",
+    "MouseMixin",
+    "CameraMixin",
+    "EntityMixin",
+    "GameRendererMixin",
+    "HudMixin",
+    "PlayerListHudMixin",
+    "LightmapMixin",
+    "LightingMixin",
+    "WorldLightMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
