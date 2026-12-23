@@ -572,7 +572,7 @@ public final class Veyra {
             d.drawText(c.textRenderer,label,px-c.textRenderer.getWidth(label)/2,py-4,col,true);
         }
         d.fill(cx-2,cy-2,cx+3,cy+3,0xFF5FA8FF);
-        String facing=c.player.getHorizontalFacing().getName().toUpperCase(java.util.Locale.ROOT);
+        String facing=c.player.getHorizontalFacing().asString().toUpperCase(java.util.Locale.ROOT);
         d.drawText(c.textRenderer,facing,cx-c.textRenderer.getWidth(facing)/2,cy+40,0xFFEAF0F8,false);
     }
 
