@@ -201,8 +201,9 @@ public final class MotionBlur {
             float pixelMotion = (float) Math.sqrt(
                 velocityX * velocityX * width * width + velocityY * velocityY * height * height
             );
-            int sampleCount = Veyra.motionBlurQuality ? 24 : 12;
-            sampleCount = Math.max(6, Math.min(sampleCount, (int) Math.ceil(pixelMotion) + 6));
+            int maxSamples = 4 + Math.round(Math.max(0, Math.min(100, Veyra.motionBlurPerformance)) * 0.20f);
+            // Keep low-motion frames cheap while allowing the selected quality budget to scale to 24 taps.
+            int sampleCount = Math.max(4, Math.min(maxSamples, (int) Math.ceil(pixelMotion) + 4));
             uploadConfig(velocityX, velocityY, sampleCount, 1.0f);
 
             GpuTexture source = mainTarget.getColorAttachment();
