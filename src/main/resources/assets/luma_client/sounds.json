@@ -1,22 +1,14 @@
 {
   "ui.menu_open": {
-    "sounds": [
-      {"name": "luma_client:veyra/menu_open", "volume": 0.9}
-    ]
+    "sounds": [{"name": "luma_client:veyra/menu_open", "volume": 0.9}]
   },
   "ui.menu_click": {
-    "sounds": [
-      {"name": "luma_client:veyra/menu_click", "volume": 0.85}
-    ]
+    "sounds": [{"name": "luma_client:veyra/menu_click", "volume": 0.85}]
   },
   "ui.module_enable": {
-    "sounds": [
-      {"name": "luma_client:veyra/module_enable", "volume": 0.9}
-    ]
+    "sounds": [{"name": "luma_client:veyra/menu_click", "volume": 0.8, "pitch": 1.16}]
   },
   "ui.module_disable": {
-    "sounds": [
-      {"name": "luma_client:veyra/module_disable", "volume": 0.9}
-    ]
+    "sounds": [{"name": "luma_client:veyra/menu_click", "volume": 0.8, "pitch": 0.82}]
   }
 }
