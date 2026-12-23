@@ -27,6 +27,10 @@ public final class Veyra {
     private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
     public static boolean zoomActive, freeLookActive, zoomToggleMode;
     public static float zoomFactor=4.0f, zoomSmooth=0.35f, zoomAmount, freeLookYaw, freeLookPitch;
+    public static float zoomScrollStep=0.18f;
+    public static int pingUpdateMs=250;
+    private static long lastPingSampleNanos;
+    private static int cachedPing=-1;
     public static int zoomEasing=2;
     public static float motionBlurStrength=0.28f;
     public static boolean motionBlurQuality=false;
@@ -91,6 +95,8 @@ public final class Veyra {
             zoomSmooth=Math.max(0f,Math.min(1f,Float.parseFloat(p.getProperty("zoom.smooth","0.35"))));
             zoomToggleMode=Boolean.parseBoolean(p.getProperty("zoom.toggle","false"));
             zoomEasing=Math.max(0,Math.min(2,Integer.parseInt(p.getProperty("zoom.easing","2"))));
+            zoomScrollStep=Math.max(0.05f,Math.min(0.5f,Float.parseFloat(p.getProperty("zoom.scroll.step","0.18"))));
+            pingUpdateMs=Math.max(100,Math.min(5000,Integer.parseInt(p.getProperty("ping.update.ms","250"))));
             try { int k=Integer.parseInt(p.getProperty("freelook.key.code",""+GLFW.GLFW_KEY_LEFT_ALT)); freeLookKey=(k==-1 || (k>=32 && k<=348))?k:GLFW.GLFW_KEY_LEFT_ALT; } catch(NumberFormatException ignored) { freeLookKey=GLFW.GLFW_KEY_LEFT_ALT; }
             motionBlurStrength=Math.max(0.05f,Math.min(0.85f,Float.parseFloat(p.getProperty("motionblur.strength","0.28"))));
             motionBlurQuality=Boolean.parseBoolean(p.getProperty("motionblur.quality","false"));
@@ -130,6 +136,8 @@ public final class Veyra {
         p.setProperty("zoom.smooth",Float.toString(zoomSmooth));
         p.setProperty("zoom.toggle",Boolean.toString(zoomToggleMode));
         p.setProperty("zoom.easing",Integer.toString(zoomEasing));
+        p.setProperty("zoom.scroll.step",Float.toString(zoomScrollStep));
+        p.setProperty("ping.update.ms",Integer.toString(pingUpdateMs));
         p.setProperty("freelook.key.code",Integer.toString(freeLookKey));
         p.setProperty("motionblur.strength",Float.toString(motionBlurStrength));
         p.setProperty("motionblur.quality",Boolean.toString(motionBlurQuality));
@@ -188,6 +196,12 @@ public final class Veyra {
                 else if (stack.isOf(Items.FIREWORK_ROCKET)) rockets += stack.getCount();
             }
             cachedTotems=totems; cachedPearls=pearls; cachedArrows=arrows; cachedRockets=rockets;
+        }
+        long pingNow=System.nanoTime();
+        if(c.player!=null && pingNow-lastPingSampleNanos>=pingUpdateMs*1_000_000L){
+            lastPingSampleNanos=pingNow;
+            var pingEntry=c.getNetworkHandler()==null?null:c.getNetworkHandler().getPlayerListEntry(c.player.getUuid());
+            cachedPing=pingEntry==null?-1:pingEntry.getLatency();
         }
         if (++fpsSampleTicks >= 5) {
             fpsSampleTicks=0;
@@ -289,6 +303,11 @@ public final class Veyra {
         if(!zoomToggleMode) zoomActive=VeyraKeys.zoom!=null && VeyraKeys.zoom.isPressed();
     }
     private static long lastZoomFrameNanos;
+    public static void adjustZoomFromScroll(double amount){
+        if(!zoomActive || amount==0)return;
+        zoomFactor=(float)Math.max(1.25,Math.min(30.0,zoomFactor*Math.pow(1.0+zoomScrollStep,amount)));
+        save();
+    }
     public static void updateZoomFrame() {
         long now=System.nanoTime();
         float dt=lastZoomFrameNanos==0?0.016f:Math.min(0.05f,(now-lastZoomFrameNanos)/1_000_000_000f);
@@ -324,7 +343,7 @@ public final class Veyra {
             d.drawText(f,text,6,3,0xFFF0F5FA,false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
@@ -335,10 +354,7 @@ public final class Veyra {
                 case 8 -> "Armor " + c.player.getArmor();
                 case 9 -> "Food " + c.player.getHungerManager().getFoodLevel();
                 case 10 -> c.world == null ? "Biome —" : c.world.getBiome(c.player.getBlockPos()).getKey().map(k -> k.getValue().getPath()).orElse("Unknown biome");
-                case 11 -> {
-                    var entry = c.getNetworkHandler() == null ? null : c.getNetworkHandler().getPlayerListEntry(c.player.getUuid());
-                    yield entry == null ? "Ping —" : "Ping " + entry.getLatency() + " ms";
-                }
+                case 11 -> cachedPing<0?"Ping —":"Ping "+cachedPing+" ms"
                 case 12 -> {
                     long seconds=(System.currentTimeMillis()-START)/1000;
                     yield String.format(java.util.Locale.ROOT, "Session %02d:%02d", seconds/60, seconds%60);
@@ -437,6 +453,7 @@ public final class Veyra {
             y += Math.round(18*ms);
         }
         matrices.popMatrix();
+        if(enabled[3]) drawDirectionCompass(d,c);
         if (enabled[14]) drawKeystrokes(d,c);
         if (enabled[16]) drawArmorDurability(d,c);
         if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
@@ -532,6 +549,31 @@ public final class Veyra {
             float localY=mouseY==0f?0f:mouseY-(y1+y2)*0.5f;
             InventoryScreen.drawEntity(d,x1,y1,x2,y2,size,0.0625f,localX,localY,c.player);
         }
+    }
+
+    private static void drawDirectionCompass(DrawContext d,MinecraftClient c){
+        if(c.player==null)return;
+        int cx=d.getScaledWindowWidth()/2, cy=d.getScaledWindowHeight()/2+54;
+        int radius=31;
+        float yaw=c.player.getYaw();
+        for(int i=0;i<72;i++){
+            double a=Math.PI*2*i/72.0;
+            int px=cx+(int)Math.round(Math.sin(a)*radius);
+            int py=cy-(int)Math.round(Math.cos(a)*radius);
+            d.fill(px,py,px+2,py+2,0xBFE5EAF2);
+        }
+        String[] dirs={"N","E","S","W"};
+        for(int i=0;i<4;i++){
+            double a=Math.toRadians(i*90.0-yaw);
+            int px=cx+(int)Math.round(Math.sin(a)*(radius+12));
+            int py=cy-(int)Math.round(Math.cos(a)*(radius+12));
+            String label=dirs[i];
+            int col=i==0?0xFFFF7373:0xFFF1F4F8;
+            d.drawText(c.textRenderer,label,px-c.textRenderer.getWidth(label)/2,py-4,col,true);
+        }
+        d.fill(cx-2,cy-2,cx+3,cy+3,0xFF5FA8FF);
+        String facing=c.player.getHorizontalFacing().getName().toUpperCase(java.util.Locale.ROOT);
+        d.drawText(c.textRenderer,facing,cx-c.textRenderer.getWidth(facing)/2,cy+40,0xFFEAF0F8,false);
     }
 
     private static void drawFpsGraph(DrawContext d,MinecraftClient c) {
