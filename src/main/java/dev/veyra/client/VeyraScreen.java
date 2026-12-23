@@ -62,6 +62,14 @@ public final class VeyraScreen extends Screen {
         return s.isEmpty()?"":s+"…";
     }
     private void center(DrawContext d,String s,int mid,int b,int col){text(d,s,mid-textRenderer.getWidth(s)/2,b,col);}
+    private void textLarge(DrawContext d,String s,int a,int b,int col){
+        var matrices=d.getMatrices();matrices.pushMatrix();matrices.translate(a,b);matrices.scale(1.12f,1.12f);
+        text(d,s,0,0,col);matrices.popMatrix();
+    }
+    private void centerLarge(DrawContext d,String s,int mid,int b,int col){
+        var matrices=d.getMatrices();matrices.pushMatrix();matrices.translate(mid,b);matrices.scale(1.12f,1.12f);
+        text(d,s,-textRenderer.getWidth(s)/2,0,col);matrices.popMatrix();
+    }
     private void art(DrawContext d,Identifier id,int a,int b,int aw,int ah,int tw,int th){
         d.drawTexture(RenderPipelines.GUI_TEXTURED,id,a,b,0f,0f,aw,ah,tw,th,tw,th);
     }
@@ -73,9 +81,9 @@ public final class VeyraScreen extends Screen {
         return 0xFF000000|r<<16|g<<8|bl;
     }
     private void layout(){
-        w=Math.min(460,width-24);h=Math.min(290,height-24);
+        w=Math.min(380,width-24);h=Math.min(250,height-24);
         x=(width-w)/2;y=(height-h)/2;
-        cx=x+142;cy=y+105;cw=w-154;ch=Math.max(1,h-132);
+        cx=x+12;cy=y+78;cw=w-24;ch=Math.max(1,h-105);
     }
     private int navX(){return x+w-213;}
     private int navButtonX(int index){
@@ -90,7 +98,13 @@ public final class VeyraScreen extends Screen {
         float speed=Veyra.animation==0?10f:Veyra.animation==1?15f:22f;
         scrollPos+=(scrollGoal-scrollPos)*(1-Math.exp(-dt*speed));scroll=(int)Math.round(scrollPos);
         layout();hits.clear();sliders.clear();
-        d.fill(0,0,width,height,0x78000000);
+        float open=Math.min(1f,Math.max(0f,(now-opened)/180_000_000f));
+        float eased=1f-(1f-open)*(1f-open);
+        renderBackground(d,mx,my,delta);
+        d.fill(0,0,width,height,(Math.round(72*open)<<24));
+        var matrices=d.getMatrices();matrices.pushMatrix();
+        float uiScale=0.94f+0.06f*eased;
+        matrices.translate(width/2f,height/2f);matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
         art(d,LOGO,x+12,y+9,23,23,128,128);
@@ -104,14 +118,8 @@ public final class VeyraScreen extends Screen {
             center(d,pages[i],a+pageWidths[i]/2,b+9,page==i?WHITE:MUTED);
         }
         d.fill(x+10,y+38,x+w-10,y+39,LINE);
-        // Lunar-style profile rail.
-        box(d,x+9,y+47,x+143,y+h-10,4,BACK);
-        text(d,"PROFILE",x+18,y+57,DIM);
-        box(d,x+15,y+76,x+137,y+100,3,OVER);
-        text(d,"Default",x+22,y+84,TEXT);
-        text(d,"LOCAL CONFIG",x+18,y+h-27,DIM);
-        if(page==0){
-            int navX=cx,navY=y+46,navW=Math.max(1,Math.min(68,(cw-200)/TABS.length));
+remove oversized profile rail        if(page==0){
+            int navX=cx,navY=y+46,navW=Math.max(34,Math.min(48,(cw-130)/TABS.length));
             for(int i=0;i<TABS.length;i++){
                 int a=navX+i*(navW+4);
                 boolean over=mx>=a&&mx<a+navW&&my>=navY&&my<navY+21;
@@ -119,15 +127,16 @@ public final class VeyraScreen extends Screen {
                 box(d,a,navY,a+navW,navY+21,3,color);
                 center(d,TABS[i].toUpperCase(java.util.Locale.ROOT),a+navW/2,navY+7,0xFFFFFFFF);
             }
-            int searchX=cx+cw-155,searchY=navY;
+            int searchX=cx+cw-110,searchY=navY;
             box(d,searchX,searchY,cx+cw,searchY+21,3,searchFocused?OVER:BACK);
             text(d,search.isEmpty()?"⌕  Search mods":search,searchX+7,searchY+7,search.isEmpty()?DIM:TEXT);
             if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
         }else if(page==1) renderSettings(d);
         else renderWaypoints(d);
         d.fill(x+10,y+h-9,x+w-10,y+h-8,LINE);
-        text(d,bindMenuKey||bindKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Click a tab to navigate",x+12,y+h-19,MUTED);
+        text(d,bindMenuKey||bindKey||bindFreeLookKey?"Press a key to bind · Esc cancels":detail>=0?"Back to modules":"Right Shift · Close",x+12,y+h-19,MUTED);
         text(d,"ESC",x+w-30,y+h-19,DIM);
+        matrices.popMatrix();
     }
     private boolean included(int i){
         String name=Veyra.NAMES[i].toLowerCase(java.util.Locale.ROOT);
@@ -144,7 +153,7 @@ public final class VeyraScreen extends Screen {
     }
     private boolean visible(int b,int height){return b<cy+ch && b+height>cy;}
     private void renderGrid(DrawContext d,int mx,int my){
-        int cols=3,gap=7,card=(cw-gap*(cols-1))/cols,row=119;
+        int cols=2,gap=8,card=(cw-gap)/cols,row=100;
         int count=0;for(int i=0;i<ART.length;i++)if(included(i))count++;
         maxScroll=Math.max(0,((count+cols-1)/cols)*row-gap-ch);scroll=Math.min(scroll,maxScroll);
         d.enableScissor(cx,cy,cx+cw,cy+ch);
@@ -153,19 +162,20 @@ public final class VeyraScreen extends Screen {
             int a=cx+(n%cols)*(card+gap),b=cy+(n/cols)*row-scroll;n++;
             if(!visible(b,row-gap))continue;
             boolean over=mx>=a&&mx<a+card&&my>=Math.max(cy,b)&&my<Math.min(cy+ch,b+row-gap);
-            box(d,a,b,a+card,b+row-gap,4,LINE);
-            box(d,a+1,b+1,a+card-1,b+row-gap-1,3,over?OVER:CARD);
-            int aw=34;
-            art(d,ART[i],a+(card-aw)/2,b+7,aw,30,64,56);
-            center(d,fit(Veyra.NAMES[i],card-10),a+card/2,b+43,TEXT);
-            // Options strip and gear, like Lunar's individual module tiles.
-            box(d,a+2,b+62,a+card-2,b+86,2,OVER);
-            center(d,"OPTIONS",a+card/2-9,b+71,0xFFE0E2E5);
-            text(d,"⚙",a+card-17,b+70,WHITE);
-            box(d,a+2,b+88,a+card-2,b+row-gap-2,2,Veyra.enabled[i]?ACCENT:OFF);
-            center(d,Veyra.enabled[i]?"ENABLED":"DISABLED",a+card/2,b+98,0xFFFFFFFF);
-            hits.add(new Hit(a+2,b+88,card-4,row-gap-90,i));
-            hits.add(new Hit(a+2,b+62,card-4,24,600+i));
+            float rate=1f-(float)Math.exp(-dt*18f);
+            hover[i]=ease(hover[i],over?1f:0f,rate);
+            switches[i]=ease(switches[i],Veyra.enabled[i]?1f:0f,1f-(float)Math.exp(-dt*15f));
+            box(d,a,b,a+card,b+row-gap,5,shade(LINE,ACCENT_HOVER,hover[i]*0.35f));
+            box(d,a+1,b+1,a+card-1,b+row-gap-1,4,shade(CARD,OVER,hover[i]));
+            int aw=30;
+            art(d,ART[i],a+(card-aw)/2,b+4,aw,25,64,56);
+            centerLarge(d,fit(Veyra.NAMES[i],card-12),a+card/2,b+32,TEXT);
+            box(d,a+3,b+49,a+card-3,b+71,3,shade(OVER,ACCENT,hover[i]*0.35f));
+            centerLarge(d,"OPTIONS",a+card/2,b+56,0xFFF4F6FA);
+            box(d,a+3,b+74,a+card-3,b+96,3,shade(OFF,ACCENT,switches[i]));
+            centerLarge(d,Veyra.enabled[i]?"ENABLED":"DISABLED",a+card/2,b+81,0xFFFFFFFF);
+            hits.add(new Hit(a+3,b+74,card-6,22,i));
+            hits.add(new Hit(a+3,b+49,card-6,22,600+i));
         }
         d.disableScissor();bar(d);
     }
@@ -186,23 +196,23 @@ public final class VeyraScreen extends Screen {
     private void toggleRow(DrawContext d,String title,String desc,boolean value,int id){
         int b=optionY;
         box(d,cx+3,b,cx+cw-4,b+34,5,CARD);
-        text(d,fit(title,cw-48),cx+10,b+5,TEXT);
-        text(d,fit(desc,cw-50),cx+10,b+18,MUTED);
+        textLarge(d,fit(title,cw-58),cx+10,b+4,TEXT);
+        text(d,fit(desc,cw-50),cx+10,b+19,MUTED);
         drawSwitch(d,cx+cw-32,b+11,value?1:0);
         hits.add(new Hit(cx+3,b,cw-7,34,id));optionY+=39;
     }
     private void choiceRow(DrawContext d,String title,String value,int id){
         int b=optionY;
         box(d,cx+3,b,cx+cw-4,b+29,5,CARD);
-        text(d,title,cx+10,b+10,TEXT);
-        text(d,value,cx+cw-12-textRenderer.getWidth(value),b+10,MUTED);
+        textLarge(d,fit(title,cw-100),cx+10,b+8,TEXT);
+        textLarge(d,value,cx+cw-12-Math.round(textRenderer.getWidth(value)*1.12f),b+8,MUTED);
         hits.add(new Hit(cx+3,b,cw-7,29,id));optionY+=34;
     }
     private void slider(DrawContext d,String title,String value,float unit,int id){
         int b=optionY, a=cx+12, sw=Math.max(20,cw-24), sy=b+23;
         box(d,cx+3,b,cx+cw-4,b+35,5,CARD);
-        text(d,title,a,b+6,TEXT);
-        text(d,value,a+sw-textRenderer.getWidth(value),b+6,MUTED);
+        textLarge(d,title,a,b+4,TEXT);
+        textLarge(d,value,a+sw-Math.round(textRenderer.getWidth(value)*1.12f),b+4,MUTED);
         box(d,a,sy,a+sw,sy+3,2,TRACK);
         int k=a+Math.round(unit*sw);
         box(d,a,sy,Math.max(a+2,k),sy+3,2,ACCENT);
@@ -384,11 +394,11 @@ public final class VeyraScreen extends Screen {
                 VeyraSounds.click();return true;
             }
         }
-        int navW=Math.max(1,Math.min(68,(cw-200)/TABS.length));
+        int navW=Math.max(34,Math.min(48,(cw-130)/TABS.length));
         if(page==0&&b>=y+46&&b<y+67&&a>=cx&&a<cx+navW*TABS.length+4*(TABS.length-1)){
             tab=Math.max(0,Math.min(TABS.length-1,(int)((a-cx)/(navW+4))));detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;VeyraSounds.click();return true;
         }
-        if(page==0&&b>=y+46&&b<y+67&&a>=cx+cw-155&&a<=cx+cw){searchFocused=true;return true;}
+        if(page==0&&b>=y+46&&b<y+67&&a>=cx+cw-110&&a<=cx+cw){searchFocused=true;return true;}
         if(searchFocused){searchFocused=false;}
         if(detail>=0 && b>=y+h-28 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
