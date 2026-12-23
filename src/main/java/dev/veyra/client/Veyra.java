@@ -354,7 +354,7 @@ public final class Veyra {
                 case 8 -> "Armor " + c.player.getArmor();
                 case 9 -> "Food " + c.player.getHungerManager().getFoodLevel();
                 case 10 -> c.world == null ? "Biome —" : c.world.getBiome(c.player.getBlockPos()).getKey().map(k -> k.getValue().getPath()).orElse("Unknown biome");
-                case 11 -> cachedPing<0?"Ping —":"Ping "+cachedPing+" ms"
+                case 11 -> cachedPing<0?"Ping —":"Ping "+cachedPing+" ms";
                 case 12 -> {
                     long seconds=(System.currentTimeMillis()-START)/1000;
                     yield String.format(java.util.Locale.ROOT, "Session %02d:%02d", seconds/60, seconds%60);
