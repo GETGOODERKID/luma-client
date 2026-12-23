@@ -44,7 +44,7 @@ public final class LumaScreen extends Screen {
         boolean has(double a,double b){return a>=x-5 && a<=x+w+5 && b>=y-8 && b<=y+8;}
     }
     public LumaScreen(){
-        super(Text.literal("Luma Client"));
+        super(Text.literal("Veyra Client"));
         for(int i=0;i<switches.length;i++) switches[i]=Luma.enabled[i]?1:0;
     }
     private void box(DrawContext d,int a,int b,int r,int bot,int radius,int color){
@@ -92,9 +92,9 @@ public final class LumaScreen extends Screen {
         box(d,x-1,y-1,x+w+1,y+h+2,8,LINE);
         box(d,x,y,x+w,y+h,8,PANEL);
         art(d,LOGO,x+10,y+8,26,26,128,128);
-        text(d,"Luma Client",x+43,y+10,TEXT);
+        text(d,"Veyra Client",x+43,y+10,TEXT);
         text(d,"Module browser",x+43,y+22,DIM);
-        text(d,"v1.5.0",x+w-86,y+15,DIM);
+        text(d,"v1.6.0",x+w-86,y+15,DIM);
         if(client!=null && client.player!=null) Luma.drawSkin(d,client,x+w-48,y+2,x+w-12,y+39,23,mx,my);
         d.fill(x+10,y+39,x+w-10,y+40,LINE);
         int navX=x+10, navY=y+44, navW=(w-20)/TABS.length;
@@ -132,9 +132,9 @@ public final class LumaScreen extends Screen {
     private boolean included(int i){
         boolean category=switch(tab){
             case 0 -> true;
-            case 1 -> i!=0 && i!=6 && i!=13 && i!=14 && i!=22;
-            case 2 -> i==0 || i==6 || i==22;
-            case 3 -> i==5 || i==7 || i==8 || i==9 || i==13 || i==14 || i==22 || i==24 || i==28;
+            case 1 -> i!=0 && i!=6 && i!=13 && i!=14 && i!=22 && i<33;
+            case 2 -> i==0 || i==6 || i==22 || i==33 || i==36;
+            case 3 -> i==5 || i==7 || i==8 || i==9 || i==13 || i==14 || i==22 || i==24 || i==28 || i==34 || i==35;
             case 4 -> Luma.enabled[i] && i!=13;
             default -> false;
         };
@@ -289,6 +289,26 @@ public final class LumaScreen extends Screen {
                 optionY+=17;
                 text(d,"The in-game model stays fixed in the top-right.",cx+8,optionY+5,MUTED);
                 optionY+=20;
+            } else if(detail==33){
+                heading(d,"Zoom settings");
+                slider(d,"Zoom strength",String.format(java.util.Locale.ROOT,"%.1fx",Luma.zoomFactor),(Luma.zoomFactor-2f)/18f,33);
+                slider(d,"Smooth transition",String.format(java.util.Locale.ROOT,"%.2fs",Luma.zoomSmooth),Luma.zoomSmooth,34);
+                toggleRow(d,"Toggle mode","Use a toggle key instead of hold-to-zoom",Luma.zoomToggleMode,35);
+                text(d,"Zoom keys are also available in Controls.",cx+8,optionY+5,MUTED);optionY+=20;
+            } else if(detail==34){
+                heading(d,"Freelook controls");
+                text(d,"Hold the Veyra Freelook key to look around.",cx+8,optionY+5,MUTED);optionY+=18;
+                text(d,"Your player rotation stays unchanged until release.",cx+8,optionY+5,MUTED);optionY+=20;
+                text(d,"Change its key under Controls → Veyra Client.",cx+8,optionY+5,MUTED);optionY+=20;
+            } else if(detail==35){
+                heading(d,"Saved waypoints");
+                text(d,"Use Add Waypoint in Controls to save this spot.",cx+8,optionY+5,MUTED);optionY+=18;
+                for(var wp:Luma.waypoints()){text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+8,optionY+4,TEXT);optionY+=17;}
+                choiceRow(d,"Clear all waypoints","",38);
+            } else if(detail==36){
+                heading(d,"Motion blur");
+                text(d,"Temporal frame blending is still being built.",cx+8,optionY+5,MUTED);optionY+=18;
+                text(d,"This release will not expose a fake blur toggle.",cx+8,optionY+5,MUTED);optionY+=20;
             } else if(detail==30){
                 heading(d,"FPS history");
                 text(d,"A small graph updates every half second.",cx+8,optionY+5,MUTED);
@@ -321,6 +341,8 @@ public final class LumaScreen extends Screen {
             case 2 -> Luma.hudY=v;
             case 3 -> Luma.animation=Math.round(v*2);
             case 10 -> Luma.lightLevel=Math.round(v*15);
+            case 33 -> Luma.zoomFactor=2f+v*18f;
+            case 34 -> Luma.zoomSmooth=v;
             case 11 -> Luma.crossSize=1+Math.round(v*7);
             case 12 -> Luma.crossGap=Math.round(v*6);
             case 13 -> Luma.crossThickness=1+Math.round(v*3);
@@ -353,6 +375,8 @@ public final class LumaScreen extends Screen {
             case 205 -> Luma.tint=(Luma.tint+1)%3;
             case 206 -> {bindKey=true;return;}
             case 800 -> {bindingModule=detail;return;}
+            case 35 -> {Luma.zoomToggleMode=!Luma.zoomToggleMode;}
+            case 38 -> {Luma.clearWaypoints();}
             case 4 -> Luma.uiSounds=!Luma.uiSounds;
             case 700 -> {detail=-1;scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {if(detail!=13)Luma.enabled[detail]=!Luma.enabled[detail];}

@@ -8,10 +8,11 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-/** Adds the Luma shortcut only to the title screen and the root Options screen. */
+/** Adds the Veyra shortcut only to the title screen and the root Options screen. */
 public final class LumaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        VeyraKeys.register();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen || screen instanceof OptionsScreen) {
                 Screens.getButtons(screen).add(
@@ -20,6 +21,9 @@ public final class LumaClient implements ClientModInitializer {
                     ).dimensions(scaledWidth - 31, 8, 23, 23).build()
                 );
             }
+        });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if(VeyraKeys.addWaypoint!=null && VeyraKeys.addWaypoint.wasPressed()) Luma.addWaypoint(client);
         });
     }
 }

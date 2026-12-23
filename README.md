@@ -1,4 +1,4 @@
-# Luma Client 1.5.0
+# Veyra Client 1.6.0
 
 Fabric client mod for Minecraft Java 1.21.11, Java 21, Fabric Loader 0.18.6 or newer.
 
@@ -72,3 +72,15 @@ Build validation includes the remapped Fabric JAR; runtime testing is still requ
 
 
 Luma 1.5.0 requires Fabric API and is built for Minecraft 1.21.11 with Java 21 or newer.
+
+
+## Veyra Client 1.6.0
+
+- Rebranded the display name to Veyra while retaining the internal mod ID for upgrade compatibility.
+- Added Zoom with configurable strength and smooth transitions, plus Controls-menu keybinds.
+- Added hold-to-look Freelook that keeps player rotation separate from camera rotation.
+- Added saved waypoints with a keybind to save the current location and an in-game distance list.
+- Changed CPS counting to use actual mouse-button press events rather than polling once per game tick.
+- Motion blur is not falsely advertised as active; a proper temporal frame-history renderer remains required.
+
+Requires Minecraft 1.21.11, Java 21+, Fabric Loader 0.18.6+, and Fabric API.

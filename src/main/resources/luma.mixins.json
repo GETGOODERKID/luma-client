@@ -5,6 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ClientMixin",
+    "MouseMixin",
+    "CameraMixin",
+    "EntityMixin",
+    "GameRendererMixin",
     "HudMixin",
     "PlayerListHudMixin",
     "LightmapMixin",
