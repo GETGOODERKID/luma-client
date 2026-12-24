@@ -86,6 +86,8 @@ public final class Veyra {
         try (var in = Files.newInputStream(FILE)) {
             p.load(in);
             for (int i = 0; i < enabled.length; i++) enabled[i] = Boolean.parseBoolean(p.getProperty(NAMES[i], "" + enabled[i]));
+            // Migrate old configs: waypoint markers are now enabled by default.
+            if (!Boolean.parseBoolean(p.getProperty("waypoints.marker.migrated", "false"))) enabled[35] = true;
             enabled[13] = true; // Permanent identity marker, not a toggleable module.
             enabled[7]=false; enabled[8]=false; enabled[9]=false; enabled[10]=false; enabled[19]=false; enabled[21]=false; enabled[29]=false; enabled[30]=false; enabled[32]=false;
             animation = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("animation", "0"))));
@@ -136,6 +138,7 @@ public final class Veyra {
     public static void save() {
         Properties p = new Properties();
         for (int i = 0; i < enabled.length; i++) p.setProperty(NAMES[i], "" + enabled[i]);
+        p.setProperty("waypoints.marker.migrated", "true");
         p.setProperty("animation", "" + animation);
         p.setProperty("ui.sounds", "" + uiSounds);
         p.setProperty("menu.key.code", "" + menuKey);
