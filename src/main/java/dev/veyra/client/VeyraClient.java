@@ -14,6 +14,7 @@ public final class VeyraClient implements ClientModInitializer {
     public void onInitializeClient() {
         VeyraSounds.register();
         VeyraKeys.register();
+        WaypointRenderer.register();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen || screen instanceof OptionsScreen) {
                 Screens.getButtons(screen).add(
