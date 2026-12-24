@@ -289,7 +289,11 @@ public final class Veyra {
     public static void addWaypoint(MinecraftClient c) {
         if(c.player==null || c.world==null)return;
         loadWaypoints();
-        var p=c.player.getBlockPos();
+        // Use the exact block under the crosshair, not the player's feet.
+        // Only a real block hit can create or remove a waypoint.
+        if (!(c.crosshairTarget instanceof BlockHitResult hit)
+                || hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return;
+        var p=hit.getBlockPos();
         String dimension=c.world.getRegistryKey().getValue().toString();
 
         // Adding a waypoint at an already-saved block toggles that marker off.
