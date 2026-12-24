@@ -134,7 +134,12 @@ public final class VeyraScreen extends Screen {
             if(page==i){float pulse=0.65f+0.35f*(float)Math.sin(now/260_000_000.0);d.fill(a+7,b+20,a+pageWidths[i]-7,b+21,shade(ACCENT,WHITE,pulse*0.25f));}
         }
         d.fill(x+10,y+34,x+w-10,y+35,LINE);
-if(page==0){
+        float pageT=Math.min(1f,Math.max(0f,(now-pageChangedAt)/190_000_000f));
+        float pageEase=1f-(float)Math.pow(1f-pageT,3f);
+        matrices.pushMatrix();
+        matrices.translate(7f*(1f-pageEase),0f);
+        matrices.scale(0.992f+0.008f*pageEase,0.992f+0.008f*pageEase);
+        if(page==0){
             box(d,x+10,y+41,x+112,y+h-18,5,BACK);
             text(d,"CATEGORIES",x+18,y+49,DIM);
             String[] sideNames={"All","Recent","HUD","Server","Mechanics"};
