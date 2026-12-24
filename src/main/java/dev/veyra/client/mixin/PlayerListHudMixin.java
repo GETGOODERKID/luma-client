@@ -32,7 +32,7 @@ public abstract class PlayerListHudMixin {
         Text currentName = cir.getReturnValue();
         if (currentName == null) return;
 
-        Text displayName = currentName.copy();
+        var displayName = currentName.copy();
         if (client.player.getUuid().equals(entry.getProfile().id())) {
             displayName.append(VEYRA_BADGE);
         }
