@@ -13,6 +13,7 @@
     "GameRendererMixin",
     "HudMixin",
     "PlayerListHudMixin",
+    "BetterPingListMixin",
     "LightmapMixin",
     "LightingMixin",
     "WorldLightMixin",
