@@ -29,6 +29,8 @@ public final class Veyra {
     public static float zoomFactor=4.0f, zoomSmooth=0.35f, zoomAmount, freeLookYaw, freeLookPitch;
     public static float zoomScrollStep=0.18f;
     private static int cachedPing=-1;
+    private static Object pingHandlerIdentity;
+    private static int pingMissingTicks;
     public static int zoomEasing=2;
     public static float motionBlurStrength=0.28f;
     public static boolean motionBlurQuality=false;
@@ -85,7 +87,7 @@ public final class Veyra {
             p.load(in);
             for (int i = 0; i < enabled.length; i++) enabled[i] = Boolean.parseBoolean(p.getProperty(NAMES[i], "" + enabled[i]));
             enabled[13] = true; // Permanent identity marker, not a toggleable module.
-            enabled[7]=false; enabled[8]=false; enabled[9]=false; enabled[10]=false; enabled[29]=false; enabled[30]=false;
+            enabled[7]=false; enabled[8]=false; enabled[9]=false; enabled[10]=false; enabled[19]=false; enabled[21]=false; enabled[29]=false; enabled[30]=false; enabled[32]=false;
             animation = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("animation", "0"))));
             uiSounds = Boolean.parseBoolean(p.getProperty("ui.sounds", "true"));
             try {
@@ -161,6 +163,8 @@ public final class Veyra {
             try (var out = Files.newOutputStream(FILE)) { p.store(out, "Veyra Client"); }
         } catch (Exception ignored) {}
     }
+    public static int pingValue(){ return cachedPing; }
+
     public static void tick(MinecraftClient c) {
         load();
         boolean down = menuKey >= 32 && GLFW.glfwGetKey(c.getWindow().getHandle(), menuKey) == GLFW.GLFW_PRESS;
@@ -200,11 +204,24 @@ public final class Veyra {
         }
         // Read the newest server-reported latency every client tick. The server controls
         // when this value changes; sampling it more often cannot force a new RTT measurement.
-        if(c.player!=null){
-            var handler=c.getNetworkHandler();
-            var pingEntry=handler==null?null:handler.getPlayerListEntry(c.player.getUuid());
-            cachedPing=pingEntry==null?-1:pingEntry.getLatency();
-        } else cachedPing=-1;
+        var handler=c.getNetworkHandler();
+        if(handler!=pingHandlerIdentity){
+            pingHandlerIdentity=handler;
+            cachedPing=-1;
+            pingMissingTicks=0;
+        }
+        if(c.player!=null && handler!=null){
+            var pingEntry=handler.getPlayerListEntry(c.player.getUuid());
+            if(pingEntry!=null && pingEntry.getLatency()>=0){
+                cachedPing=pingEntry.getLatency();
+                pingMissingTicks=0;
+            }else if(++pingMissingTicks>100){
+                cachedPing=-1;
+            }
+        }else{
+            cachedPing=-1;
+            pingMissingTicks=0;
+        }
         if (++fpsSampleTicks >= 5) {
             fpsSampleTicks=0;
             int sample=c.getCurrentFps();
