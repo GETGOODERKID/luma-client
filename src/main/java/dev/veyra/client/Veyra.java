@@ -211,11 +211,15 @@ public final class Veyra {
             pingMissingTicks=0;
         }
         if(c.player!=null && handler!=null){
-            var pingEntry=handler.getPlayerListEntry(c.player.getUuid());
+            // Player-list latency is the server-reported ping value. Search
+            // the live list to avoid relying on a stale UUID lookup result.
+            var pingEntry=handler.getPlayerList().stream()
+                .filter(entry->entry.getProfile().getId().equals(c.player.getUuid()))
+                .findFirst().orElse(null);
             if(pingEntry!=null && pingEntry.getLatency()>=0){
                 cachedPing=pingEntry.getLatency();
                 pingMissingTicks=0;
-            }else if(++pingMissingTicks>100){
+            }else if(++pingMissingTicks>20){
                 cachedPing=-1;
             }
         }else{
