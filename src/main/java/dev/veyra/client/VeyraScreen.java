@@ -140,7 +140,7 @@ public final class VeyraScreen extends Screen {
         matrices.translate(7f*(1f-pageEase),0f);
         matrices.scale(0.992f+0.008f*pageEase,0.992f+0.008f*pageEase);
         if(page==0){
-            d.enableScissor(x+10,y+36,x+112,y+h-18);
+            d.enableScissor(x+10,y+36,x+112,y+h-32);
             box(d,x+10,y+41,x+112,y+h-18,5,BACK);
             text(d,"CATEGORIES",x+18,y+49,DIM);
             String[] sideNames={"All","Recent","HUD","Server","Mechanics"};
