@@ -393,7 +393,7 @@ public final class VeyraScreen extends Screen {
                 box(d,cx+3,optionY,cx+cw-4,optionY+32,5,CARD);
                 textLarge(d,status,cx+10,optionY+9,ping<0?MUTED:TEXT);
                 optionY+=39;
-                text(d,"Uses the latest server-reported latency. Servers refresh this value periodically; zero at login is ignored.",cx+8,optionY+3,MUTED);
+                text(d,"Reads the latest server-reported latency directly. The server controls when a new measurement arrives.",cx+8,optionY+3,MUTED);
                 optionY+=34;
             } else if(detail==6){
                 heading(d,"Crosshair presets");
