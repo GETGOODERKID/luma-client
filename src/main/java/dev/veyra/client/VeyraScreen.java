@@ -462,10 +462,10 @@ if(page==0){
                 VeyraSounds.click();return true;
             }
         }
-        if(page==0&&a>=x+15&&a<x+107&&b>=y+76&&b<y+76+TABS.length*34){
+        if(page==0&&a>=x+15&&a<x+107&&b>=y+68&&b<y+68+TABS.length*31){
             tab=Math.max(0,Math.min(TABS.length-1,(int)((b-(y+68))/31)));categoryChangedAt=System.nanoTime();detail=-1;scroll=0;scrollPos=scrollGoal=0;searchFocused=false;VeyraSounds.click();return true;
         }
-        if(page==0&&b>=y+46&&b<y+69&&a>=cx+cw-142&&a<=cx+cw){searchFocused=true;return true;}
+        if(page==0&&b>=y+40&&b<y+62&&a>=cx+cw-142&&a<=cx+cw){searchFocused=true;return true;}
         if(searchFocused){searchFocused=false;}
         if(detail>=0 && b>=y+h-28 && b<y+h && a>=x+10 && a<x+w-40){detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;return true;}
         if(b>=cy && b<cy+ch){
