@@ -172,7 +172,15 @@ public final class Veyra {
             try (var out = Files.newOutputStream(FILE)) { p.store(out, "Veyra Client"); }
         } catch (Exception ignored) {}
     }
-    public static int pingValue(){ return cachedPing; }
+    public static int pingValue(){
+        MinecraftClient client=MinecraftClient.getInstance();
+        var handler=client.getNetworkHandler();
+        if(client.player!=null && handler!=null){
+            var entry=handler.getPlayerListEntry(client.player.getUuid());
+            if(entry!=null && entry.getLatency()>0) cachedPing=entry.getLatency();
+        }
+        return cachedPing;
+    }
 
     public static void tick(MinecraftClient c) {
         load();
@@ -331,8 +339,14 @@ public final class Veyra {
         freeLookActive=enabled[34] && freeLookDown && c.player!=null && c.currentScreen==null;
         if(freeLookActive && !freeLookWasActive){freeLookYaw=c.player.getYaw();freeLookPitch=c.player.getPitch();}
         freeLookWasActive=freeLookActive;
-        if(zoomToggleMode && VeyraKeys.zoomToggle!=null && VeyraKeys.zoomToggle.wasPressed()) zoomActive=!zoomActive;
-        if(!zoomToggleMode) zoomActive=VeyraKeys.zoom!=null && VeyraKeys.zoom.isPressed();
+        boolean canZoom=c.player!=null && c.currentScreen==null && VeyraKeys.zoom!=null;
+        if(zoomToggleMode){
+            // Use the same configurable Zoom bind for hold and toggle modes.
+            if(canZoom && VeyraKeys.zoom.wasPressed()) zoomActive=!zoomActive;
+            if(!canZoom) zoomActive=false;
+        }else{
+            zoomActive=canZoom && VeyraKeys.zoom.isPressed();
+        }
     }
     private static long lastZoomFrameNanos;
     public static void adjustZoomFromScroll(double amount){
@@ -662,7 +676,7 @@ public final class Veyra {
         MinecraftClient client=MinecraftClient.getInstance();
         if(crosshairPlayerCorners && client.crosshairTarget instanceof EntityHitResult hit
                 && hit.getEntity() instanceof PlayerEntity target && target!=client.player){
-            int radius=10,len=5,t=2,color=0xFF55E7FF;
+            int radius=8,len=4,t=1,color=0xFF55E7FF;
             crossRect(d,x-radius,y-radius,x-radius+len,y-radius+t,color);
             crossRect(d,x-radius,y-radius,x-radius+t,y-radius+len,color);
             crossRect(d,x+radius-len,y-radius,x+radius,y-radius+t,color);
