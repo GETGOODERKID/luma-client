@@ -18,7 +18,7 @@ public final class WaypointRenderer {
                 || context.matrices()==null || context.consumers()==null) return;
 
         var camera=client.gameRenderer.getCamera();
-        var cameraPos=camera.getPos();
+        var cameraPos=camera.getCameraPos();
         String dimension=client.world.getRegistryKey().getValue().toString();
         var matrices=context.matrices();
         var consumers=context.consumers();
