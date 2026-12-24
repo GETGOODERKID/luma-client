@@ -336,6 +336,7 @@ public final class VeyraScreen extends Screen {
             optionY+=35;
         }
         toggleRow(d,"In-world markers","Show saved locations in the world",Veyra.enabled[35],805);
+        choiceRow(d,"Marker color",Veyra.waypointColorName(),806);
         choiceRow(d,"Add current location","Save waypoint",800);
         choiceRow(d,"Clear all waypoints","",801);
         d.disableScissor();
@@ -422,7 +423,7 @@ public final class VeyraScreen extends Screen {
                 slider(d,"Zoom strength",String.format(java.util.Locale.ROOT,"%.1fx",Veyra.zoomFactor),(Veyra.zoomFactor-1.25f)/28.75f,33);
                 slider(d,"Scroll step",String.format(java.util.Locale.ROOT,"%.0f%%",Veyra.zoomScrollStep*100f), (Veyra.zoomScrollStep-0.05f)/0.45f,41);
                 slider(d,"Smooth transition",String.format(java.util.Locale.ROOT,"%.2fs",Veyra.zoomSmooth),Veyra.zoomSmooth,34);
-                toggleRow(d,"Toggle mode","Press Zoom to switch it on or off; off uses hold-to-zoom",Veyra.zoomToggleMode,35);
+                toggleRow(d,"Toggle mode","Press Zoom to switch it on or off; off uses hold-to-zoom",Veyra.zoomToggleMode,935);
                 choiceRow(d,"Transition curve",new String[]{"Linear","Smooth","Exponential"}[Veyra.zoomEasing],950);
             } else if(detail==34){
                 heading(d,"Freelook controls");
@@ -431,6 +432,7 @@ public final class VeyraScreen extends Screen {
                 optionY+=20;
             } else if(detail==35){
                 heading(d,"Saved waypoints");
+                choiceRow(d,"Marker color",Veyra.waypointColorName(),806);
                 choiceRow(d,"Add current location","Use middle mouse button in-game",800);
                 for(var wp:Veyra.waypoints()){text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+8,optionY+4,TEXT);optionY+=17;}
                 choiceRow(d,"Clear all waypoints","",801);
@@ -489,11 +491,12 @@ public final class VeyraScreen extends Screen {
             case 60 -> Veyra.crosshairPreset=(Veyra.crosshairPreset+1)%6;
             case 61 -> Veyra.crosshairColor=(Veyra.crosshairColor+1)%8;
             case 62 -> Veyra.crosshairPlayerCorners=!Veyra.crosshairPlayerCorners;
-            case 35 -> {Veyra.zoomToggleMode=!Veyra.zoomToggleMode;Veyra.zoomActive=false;VeyraSounds.select();}
+            case 935 -> {Veyra.zoomToggleMode=!Veyra.zoomToggleMode;Veyra.zoomActive=false;VeyraSounds.select();}
             case 950 -> Veyra.zoomEasing=(Veyra.zoomEasing+1)%3;
             case 800 -> Veyra.addWaypoint(net.minecraft.client.MinecraftClient.getInstance());
             case 801 -> Veyra.clearWaypoints();
             case 805 -> {Veyra.enabled[35]=!Veyra.enabled[35];if(Veyra.enabled[35])VeyraSounds.enable();else VeyraSounds.disable();}
+            case 806 -> Veyra.waypointColorIndex=(Veyra.waypointColorIndex+1)%7;
             case 802 -> Veyra.uiSounds=!Veyra.uiSounds;
             case 803 -> {bindMenuKey=true;return;}
             case 804 -> {bindFreeLookKey=true;return;}
