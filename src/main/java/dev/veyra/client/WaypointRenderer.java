@@ -23,7 +23,6 @@ import org.joml.Quaternionf;
  */
 public final class WaypointRenderer {
     private static final RenderLayer MARKER_LAYER = createMarkerLayer();
-    private static final int MARKER_COLOR = 0xFF55E7FF;
 
     private WaypointRenderer() {}
 
@@ -79,16 +78,17 @@ public final class WaypointRenderer {
             matrices.push();
             matrices.translate(dx, waypoint.y() + 1.02D - cameraPos.y, dz);
             queue.submitCustom(matrices, MARKER_LAYER, (entry, vertexConsumer) ->
-                    drawBeaconBeam(entry, vertexConsumer, 0.055F, 1.28F, 0.18F, 0.82F, 1.0F));
+                    drawBeaconBeam(entry, vertexConsumer, 0.055F, 1.28F, ((Veyra.waypointColor() >>> 16) & 255) / 255.0F, ((Veyra.waypointColor() >>> 8) & 255) / 255.0F, (Veyra.waypointColor() & 255) / 255.0F));
             matrices.pop();
 
             // Diamond billboard: it always faces the camera and is not hidden by blocks.
             float markerScale = (float) Math.max(1.0D, distance / 96.0D);
             float halfWidth = 0.48F * markerScale;
             float halfHeight = 0.72F * markerScale;
-            float red = ((MARKER_COLOR >>> 16) & 255) / 255.0F;
-            float green = ((MARKER_COLOR >>> 8) & 255) / 255.0F;
-            float blue = (MARKER_COLOR & 255) / 255.0F;
+            int markerColor = Veyra.waypointColor();
+            float red = ((markerColor >>> 16) & 255) / 255.0F;
+            float green = ((markerColor >>> 8) & 255) / 255.0F;
+            float blue = (markerColor & 255) / 255.0F;
 
             matrices.push();
             matrices.translate(dx, dy, dz);
@@ -113,7 +113,7 @@ public final class WaypointRenderer {
                     false,
                     TextRenderer.TextLayerType.SEE_THROUGH,
                     LightmapTextureManager.pack(15, 15),
-                    MARKER_COLOR,
+                    markerColor,
                     0,
                     0
             );
