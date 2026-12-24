@@ -29,11 +29,21 @@ public abstract class PlayerListHudMixin {
             return;
         }
 
+        Text currentName = cir.getReturnValue();
+        if (currentName == null) return;
+
+        Text displayName = currentName.copy();
         if (client.player.getUuid().equals(entry.getProfile().id())) {
-            Text currentName = cir.getReturnValue();
-            if (currentName != null) {
-                cir.setReturnValue(currentName.copy().append(VEYRA_BADGE));
-            }
+            displayName.append(VEYRA_BADGE);
         }
+
+        // Show the latest latency supplied by the vanilla player-list entry.
+        int latency = entry.getLatency();
+        if (latency > 0) {
+            Formatting color = latency < 80 ? Formatting.GREEN
+                    : latency < 150 ? Formatting.YELLOW : Formatting.RED;
+            displayName.append(Text.literal("  " + latency + "ms").formatted(color));
+        }
+        cir.setReturnValue(displayName);
     }
 }
