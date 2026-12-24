@@ -140,6 +140,7 @@ public final class VeyraScreen extends Screen {
         matrices.translate(7f*(1f-pageEase),0f);
         matrices.scale(0.992f+0.008f*pageEase,0.992f+0.008f*pageEase);
         if(page==0){
+            d.enableScissor(x+10,y+36,x+112,y+h-18);
             box(d,x+10,y+41,x+112,y+h-18,5,BACK);
             text(d,"CATEGORIES",x+18,y+49,DIM);
             String[] sideNames={"All","Recent","HUD","Server","Mechanics"};
@@ -148,6 +149,7 @@ public final class VeyraScreen extends Screen {
                 box(d,x+15,sy,x+107,sy+26,4,tab==i?(over?ACCENT_HOVER:ACCENT):over?OVER:BACK);
                 text(d,sideNames[i],x+23,sy+8,tab==i?WHITE:MUTED);
             }
+            d.disableScissor();
             int searchX=cx+cw-142,searchY=y+40;
             box(d,searchX,searchY,cx+cw,searchY+22,4,searchFocused?OVER:BACK);
             text(d,search.isEmpty()?"⌕  Search modules":search,searchX+8,searchY+7,search.isEmpty()?DIM:TEXT);
@@ -173,7 +175,7 @@ public final class VeyraScreen extends Screen {
     }
     private boolean included(int i){
         String name=Veyra.NAMES[i].toLowerCase(java.util.Locale.ROOT);
-        if(i==13 || i==7 || i==8 || i==9 || i==10 || i==29 || i==30)return false;
+        if(i==13 || i==7 || i==8 || i==9 || i==10 || i==19 || i==21 || i==29 || i==30 || i==32)return false;
         if(!search.isBlank() && !name.contains(search.toLowerCase(java.util.Locale.ROOT)) && !Veyra.DESCRIPTIONS[i].toLowerCase(java.util.Locale.ROOT).contains(search.toLowerCase(java.util.Locale.ROOT)))return false;
         return switch(tab){
             case 0 -> true;
@@ -278,7 +280,25 @@ public final class VeyraScreen extends Screen {
         String name=GLFW.glfwGetKeyName(key,0);
         return name==null?"Key "+key:name.toUpperCase(java.util.Locale.ROOT);
     }
+    private void drawInfoSidebar(DrawContext d,String heading,String[] rows){
+        d.enableScissor(x+10,y+36,x+112,y+h-18);
+        box(d,x+10,y+41,x+112,y+h-18,5,BACK);
+        text(d,heading,x+18,y+49,DIM);
+        int yy=y+70;
+        for(String row:rows){
+            box(d,x+15,yy,x+107,yy+31,4,CARD);
+            text(d,fit(row,80),x+22,yy+11,TEXT);
+            yy+=36;
+        }
+        d.disableScissor();
+    }
     private void renderSettings(DrawContext d){
+        drawInfoSidebar(d,"SETTINGS",new String[]{
+            "Menu: "+keyName(Veyra.menuKey),
+            "Sounds: "+(Veyra.uiSounds?"On":"Off"),
+            "Motion: "+new String[]{"Low","Medium","High"}[Veyra.animation],
+            "HUD: "+Math.round((0.75f+Veyra.hudScale)*100)+"%"
+        });
         d.enableScissor(cx,cy,cx+cw,cy+ch);
         optionY=cy+3-scroll;
         heading(d,"Interface");
@@ -293,6 +313,14 @@ public final class VeyraScreen extends Screen {
         finishOptionsScroll(d);
     }
     private void renderWaypoints(DrawContext d){
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        String dimension=client.world==null?"Not in a world":client.world.getRegistryKey().getValue().getPath();
+        String coordinates=client.player==null?"XYZ: —":String.format(java.util.Locale.ROOT,"XYZ: %.0f %.0f %.0f",client.player.getX(),client.player.getY(),client.player.getZ());
+        drawInfoSidebar(d,"CURRENT WORLD",new String[]{
+            fit(dimension,80),
+            coordinates,
+            "Saved: "+Veyra.waypoints().size()+"/32"
+        });
         d.enableScissor(cx,cy,cx+cw,cy+ch);
         optionY=cy+6-scroll;
         heading(d,"Saved waypoints");
@@ -358,7 +386,12 @@ public final class VeyraScreen extends Screen {
                 optionY+=22;
             } else if(detail==11){
                 heading(d,"Ping display");
-                text(d,"Shows the latest latency reported by the server. The server controls when this value refreshes.",cx+8,optionY+4,MUTED);
+                int ping=Veyra.pingValue();
+                String status=ping<0?"Waiting for server latency…":"Current ping: "+ping+" ms";
+                box(d,cx+3,optionY,cx+cw-4,optionY+32,5,CARD);
+                textLarge(d,status,cx+10,optionY+9,ping<0?MUTED:TEXT);
+                optionY+=39;
+                text(d,"Latency comes from the server's player-list ping update. Single-player worlds do not have a meaningful server ping.",cx+8,optionY+3,MUTED);
                 optionY+=34;
             } else if(detail==6){
                 heading(d,"Crosshair shape");
@@ -468,11 +501,11 @@ public final class VeyraScreen extends Screen {
             int[] widths={42,56,68};
             for(int i=0;i<widths.length;i++)if(a>=navButtonX(i)&&a<navButtonX(i)+widths[i]){
                 page=i;pageChangedAt=System.nanoTime();categoryChangedAt=pageChangedAt;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;
-                VeyraSounds.click();return true;
+                VeyraSounds.navigate();return true;
             }
         }
         if(page==0&&a>=x+15&&a<x+107&&b>=y+68&&b<y+68+TABS.length*31){
-            tab=Math.max(0,Math.min(TABS.length-1,(int)((b-(y+68))/31)));categoryChangedAt=System.nanoTime();detail=-1;scroll=0;scrollPos=scrollGoal=0;searchFocused=false;VeyraSounds.click();return true;
+            tab=Math.max(0,Math.min(TABS.length-1,(int)((b-(y+68))/31)));categoryChangedAt=System.nanoTime();detail=-1;scroll=0;scrollPos=scrollGoal=0;searchFocused=false;VeyraSounds.select();return true;
         }
         if(page==0&&b>=y+40&&b<y+62&&a>=cx+cw-142&&a<=cx+cw){searchFocused=true;return true;}
         if(searchFocused){searchFocused=false;}
