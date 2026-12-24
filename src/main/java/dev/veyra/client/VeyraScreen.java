@@ -335,7 +335,7 @@ public final class VeyraScreen extends Screen {
             text(d,fit(wp.name()+" · "+wp.x()+" "+wp.y()+" "+wp.z(),cw-20),cx+10,optionY+10,TEXT);
             optionY+=35;
         }
-        toggleRow(d,"Waypoint HUD","Show saved locations in-game",Veyra.enabled[35],805);
+        toggleRow(d,"In-world markers","Show saved locations in the world",Veyra.enabled[35],805);
         choiceRow(d,"Add current location","Save waypoint",800);
         choiceRow(d,"Clear all waypoints","",801);
         d.disableScissor();
@@ -393,10 +393,19 @@ public final class VeyraScreen extends Screen {
                 box(d,cx+3,optionY,cx+cw-4,optionY+32,5,CARD);
                 textLarge(d,status,cx+10,optionY+9,ping<0?MUTED:TEXT);
                 optionY+=39;
-                text(d,"Latency comes from the server's player-list ping update. Single-player worlds do not have a meaningful server ping.",cx+8,optionY+3,MUTED);
+                text(d,"Uses the latest server-reported latency. Servers refresh this value periodically; zero at login is ignored.",cx+8,optionY+3,MUTED);
                 optionY+=34;
             } else if(detail==6){
-                heading(d,"Crosshair shape");
+                heading(d,"Crosshair presets");
+                int previewY=optionY;
+                box(d,cx+3,previewY,cx+cw-4,previewY+48,5,CARD);
+                text(d,"LIVE PREVIEW",cx+10,previewY+19,MUTED);
+                Veyra.crosshairPreview(d,cx+cw-28,previewY+24,2);
+                optionY+=54;
+                choiceRow(d,"Preset",Veyra.crosshairPresetName(),60);
+                choiceRow(d,"Color",Veyra.crosshairColorName(),61);
+                toggleRow(d,"Player target corners","Show corner marks over players",Veyra.crosshairPlayerCorners,62);
+                heading(d,"Custom sizing");
                 slider(d,"Arm length",""+Veyra.crossSize,(Veyra.crossSize-1)/7f,11);
                 slider(d,"Center gap",""+Veyra.crossGap,Veyra.crossGap/6f,12);
                 slider(d,"Thickness",""+Veyra.crossThickness,(Veyra.crossThickness-1)/3f,13);
@@ -477,6 +486,9 @@ public final class VeyraScreen extends Screen {
             case 205 -> Veyra.tint=(Veyra.tint+1)%3;
             case 206 -> {bindKey=true;return;}
             case 900 -> Veyra.animation=(Veyra.animation+1)%3;
+            case 60 -> Veyra.crosshairPreset=(Veyra.crosshairPreset+1)%6;
+            case 61 -> Veyra.crosshairColor=(Veyra.crosshairColor+1)%8;
+            case 62 -> Veyra.crosshairPlayerCorners=!Veyra.crosshairPlayerCorners;
             case 950 -> Veyra.zoomEasing=(Veyra.zoomEasing+1)%3;
             case 800 -> Veyra.addWaypoint(net.minecraft.client.MinecraftClient.getInstance());
             case 801 -> Veyra.clearWaypoints();
