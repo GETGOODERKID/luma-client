@@ -40,6 +40,22 @@ public final class Veyra {
     private static final java.util.List<Waypoint> WAYPOINTS=new java.util.ArrayList<>();
     private static boolean waypointsLoaded;
     public static boolean uiSounds = true;
+    public static int waypointColorIndex = 0;
+    private static final int[] WAYPOINT_COLORS = {0xFF55E7FF, 0xFF36A3FF, 0xFF55E878, 0xFFFFD34E, 0xFFFF6262, 0xFFB77CFF, 0xFFFFFFFF};
+    public static int waypointColor() { return WAYPOINT_COLORS[Math.max(0, Math.min(WAYPOINT_COLORS.length - 1, waypointColorIndex))]; }
+    public static String waypointColorName() { return new String[]{"Diamond Blue", "Sky Blue", "Green", "Gold", "Red", "Purple", "White"}[Math.max(0, Math.min(6, waypointColorIndex))]; }
+    public static int pingColor(int ping) {
+        if (ping < 0) return 0xFF535353;
+        final int green=0xFF00E676, yellow=0xFFD6CD30, red=0xFFE53935;
+        if (ping < 150) return interpolatePingColor(green, yellow, ping / 150.0f);
+        return interpolatePingColor(yellow, red, Math.min(1.0f, (ping - 150) / 150.0f));
+    }
+    private static int interpolatePingColor(int a, int b, float t) {
+        int r=Math.round(((a>>16)&255)*(1-t)+((b>>16)&255)*t);
+        int g=Math.round(((a>>8)&255)*(1-t)+((b>>8)&255)*t);
+        int bl=Math.round((a&255)*(1-t)+(b&255)*t);
+        return 0xFF000000|(r<<16)|(g<<8)|bl;
+    }
     private static final RollingClickCounter leftClicks = new RollingClickCounter();
     private static final RollingClickCounter rightClicks = new RollingClickCounter();
     private static int inventoryScanTicks, cachedTotems, cachedPearls, cachedArrows, cachedRockets;
@@ -91,6 +107,7 @@ public final class Veyra {
             enabled[13] = true; // Permanent identity marker, not a toggleable module.
             enabled[7]=false; enabled[8]=false; enabled[9]=false; enabled[10]=false; enabled[19]=false; enabled[21]=false; enabled[29]=false; enabled[30]=false; enabled[32]=false;
             animation = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("animation", "0"))));
+            waypointColorIndex = Math.max(0, Math.min(6, Integer.parseInt(p.getProperty("waypoint.color", "0"))));
             uiSounds = Boolean.parseBoolean(p.getProperty("ui.sounds", "true"));
             try {
                 int key=Integer.parseInt(p.getProperty("menu.key.code",""+GLFW.GLFW_KEY_RIGHT_SHIFT));
@@ -140,6 +157,7 @@ public final class Veyra {
         for (int i = 0; i < enabled.length; i++) p.setProperty(NAMES[i], "" + enabled[i]);
         p.setProperty("waypoints.marker.migrated", "true");
         p.setProperty("animation", "" + animation);
+        p.setProperty("waypoint.color", Integer.toString(waypointColorIndex));
         p.setProperty("ui.sounds", "" + uiSounds);
         p.setProperty("menu.key.code", "" + menuKey);
         p.setProperty("zoom.factor",Float.toString(zoomFactor));
