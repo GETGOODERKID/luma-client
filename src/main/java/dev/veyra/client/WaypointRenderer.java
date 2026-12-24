@@ -74,6 +74,14 @@ public final class WaypointRenderer {
             double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (distance > maxDistance) continue;
 
+            // A slim beacon column rises from the exact saved block to the floating diamond.
+            // Keep the beam world-vertical; only the diamond and label face the camera.
+            matrices.push();
+            matrices.translate(dx, waypoint.y() + 1.02D - cameraPos.y, dz);
+            queue.submitCustom(matrices, MARKER_LAYER, (entry, vertexConsumer) ->
+                    drawBeaconBeam(entry, vertexConsumer, 0.055F, 1.28F, 0.18F, 0.82F));
+            matrices.pop();
+
             // Diamond billboard: it always faces the camera and is not hidden by blocks.
             float markerScale = (float) Math.max(1.0D, distance / 96.0D);
             float halfWidth = 0.48F * markerScale;
@@ -113,6 +121,29 @@ public final class WaypointRenderer {
 
             if (++rendered >= 32) break;
         }
+    }
+
+    private static void drawBeaconBeam(net.minecraft.client.util.math.MatrixStack.Entry matrices,
+                                       VertexConsumer consumer, float halfWidth, float height,
+                                       float red, float green, float blue) {
+        float alpha = 0.58F;
+        // Two crossed translucent faces make the beam visible from every viewing angle.
+        quad(consumer, matrices, -halfWidth, 0, 0, halfWidth, 0, 0,
+                halfWidth, height, 0, -halfWidth, height, 0, red, green, blue, alpha);
+        quad(consumer, matrices, 0, 0, -halfWidth, 0, 0, halfWidth,
+                0, height, halfWidth, 0, height, -halfWidth, red, green, blue, alpha);
+    }
+
+    private static void quad(VertexConsumer consumer, net.minecraft.client.util.math.MatrixStack.Entry matrices,
+                             float x1, float y1, float z1, float x2, float y2, float z2,
+                             float x3, float y3, float z3, float x4, float y4, float z4,
+                             float red, float green, float blue, float alpha) {
+        consumer.vertex(matrices, x1, y1, z1).color(red, green, blue, alpha);
+        consumer.vertex(matrices, x2, y2, z2).color(red, green, blue, alpha);
+        consumer.vertex(matrices, x3, y3, z3).color(red, green, blue, alpha);
+        consumer.vertex(matrices, x1, y1, z1).color(red, green, blue, alpha);
+        consumer.vertex(matrices, x3, y3, z3).color(red, green, blue, alpha);
+        consumer.vertex(matrices, x4, y4, z4).color(red, green, blue, alpha);
     }
 
     private static void drawDiamond(net.minecraft.client.util.math.MatrixStack.Entry matrices,
