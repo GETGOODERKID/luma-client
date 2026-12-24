@@ -1,71 +1,127 @@
 package dev.veyra.client;
 
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderSetup;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
+import org.joml.Quaternionf;
 
 /**
- * Submits waypoint labels through the native 1.21.11 label command path.
- * The HUD tracker in Veyra remains available as a fallback if another renderer
- * changes or replaces the world-render pipeline.
+ * Renders actual camera-facing diamond markers in the world.
+ * The custom layer disables depth testing so markers remain visible through terrain.
  */
 public final class WaypointRenderer {
-    private static final double MAX_DISTANCE_SQUARED = 256.0D * 256.0D;
+    private static final RenderLayer MARKER_LAYER = createMarkerLayer();
+    private static final int MARKER_COLOR = 0xFF55E7FF;
 
     private WaypointRenderer() {}
 
-    public static void register() {
-        // Run after entities so labels cannot be covered by the entity pass.
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(WaypointRenderer::render);
+    private static RenderLayer createMarkerLayer() {
+        RenderPipeline pipeline = RenderPipeline.builder(
+                    dev.veyra.client.mixin.RenderPipelinesAccessor.getPositionColorSnippet())
+                .withLocation(Identifier.of("veyra_client", "waypoint_marker"))
+                .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                .withCull(false)
+                .build();
+        return dev.veyra.client.mixin.RenderLayerInvoker.invoke(
+                "veyra_waypoint_marker",
+                RenderSetup.builder(pipeline).translucent().build()
+        );
     }
 
-    private static void render(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
+    public static void register() {
+        // END_MAIN is the 1.21.11 drawing hook for world-space custom geometry and text.
+        WorldRenderEvents.END_MAIN.register(WaypointRenderer::render);
+    }
+
+    private static void render(WorldRenderContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (!Veyra.enabled[35] || client.player == null || client.world == null) return;
 
-        OrderedRenderCommandQueue queue = context.commandQueue();
-        var matrices = context.matrices();
-        CameraRenderState cameraState = context.worldState().cameraRenderState;
         var camera = client.gameRenderer.getCamera();
-        if (queue == null || matrices == null || cameraState == null || camera == null) return;
+        if (camera == null) return;
 
         Vec3d cameraPos = camera.getCameraPos();
         String dimension = client.world.getRegistryKey().getValue().toString();
+        OrderedRenderCommandQueue queue = context.commandQueue();
+        var matrices = context.matrices();
+        if (queue == null || matrices == null) return;
+
+        double maxDistance = (client.options.getViewDistance().getValue() + 2.0D) * 16.0D;
         int rendered = 0;
 
         for (Veyra.Waypoint waypoint : Veyra.waypoints()) {
             if (!dimension.equals(waypoint.dimension())) continue;
 
-            Vec3d worldPos = new Vec3d(waypoint.x() + 0.5D, waypoint.y() + 1.25D, waypoint.z() + 0.5D);
-            Vec3d relative = worldPos.subtract(cameraPos);
-            double distanceSquared = relative.lengthSquared();
-            if (distanceSquared < 4.0D || distanceSquared > MAX_DISTANCE_SQUARED) continue;
+            // Center the marker over the saved block and lift it above the ground.
+            double x = waypoint.x() + 0.5D;
+            double y = waypoint.y() + 2.0D;
+            double z = waypoint.z() + 0.5D;
+            double dx = x - cameraPos.x;
+            double dy = y - cameraPos.y;
+            double dz = z - cameraPos.z;
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (distance > maxDistance) continue;
 
-            Text label = Text.literal("◆ " + waypoint.name())
-                    .formatted(Formatting.GOLD)
-                    .append(Text.literal("  " + Math.round(Math.sqrt(distanceSquared)) + "m")
-                            .formatted(Formatting.GRAY));
+            // Diamond billboard: it always faces the camera and is not hidden by blocks.
+            float markerScale = (float) Math.max(1.0D, distance / 96.0D);
+            float halfWidth = 0.48F * markerScale;
+            float halfHeight = 0.72F * markerScale;
+            float red = ((MARKER_COLOR >>> 16) & 255) / 255.0F;
+            float green = ((MARKER_COLOR >>> 8) & 255) / 255.0F;
+            float blue = (MARKER_COLOR & 255) / 255.0F;
 
             matrices.push();
-            matrices.translate(relative.x, relative.y, relative.z);
-            queue.submitLabel(
+            matrices.translate(dx, dy, dz);
+            matrices.multiply(camera.getRotation());
+            queue.submitCustom(matrices, MARKER_LAYER, (entry, vertexConsumer) ->
+                    drawDiamond(entry, vertexConsumer, halfWidth, halfHeight, red, green, blue, 0.92F));
+            matrices.pop();
+
+            // Name and distance are world-space text, not a HUD list.
+            float textScale = (float) Math.max(1.0D, distance / 64.0D);
+            String label = waypoint.name() + "  " + Math.round(distance) + "m";
+            TextRenderer textRenderer = client.textRenderer;
+            matrices.push();
+            matrices.translate(dx, dy + 1.7D * textScale, dz);
+            matrices.multiply(camera.getRotation());
+            matrices.scale(0.04F * textScale, -0.04F * textScale, 0.04F * textScale);
+            queue.submitText(
                     matrices,
-                    null,
-                    0,
-                    label,
+                    -textRenderer.getWidth(label) / 2.0F,
+                    0.0F,
+                    Text.literal(label).asOrderedText(),
                     false,
-                    LightmapTextureManager.MAX_LIGHT_COORDINATE,
-                    distanceSquared,
-                    cameraState
+                    TextRenderer.TextLayerType.SEE_THROUGH,
+                    LightmapTextureManager.pack(15, 15),
+                    MARKER_COLOR,
+                    0,
+                    0
             );
             matrices.pop();
 
             if (++rendered >= 32) break;
         }
+    }
+
+    private static void drawDiamond(net.minecraft.client.util.math.MatrixStack.Entry matrices,
+                                    VertexConsumer consumer,
+                                    float width, float height,
+                                    float red, float green, float blue, float alpha) {
+        consumer.vertex(matrices, 0.0F, height, 0.0F).color(red, green, blue, alpha);
+        consumer.vertex(matrices, width, 0.0F, 0.0F).color(red, green, blue, alpha);
+        consumer.vertex(matrices, 0.0F, -height, 0.0F).color(red, green, blue, alpha);
+        consumer.vertex(matrices, -width, 0.0F, 0.0F).color(red, green, blue, alpha);
     }
 }
