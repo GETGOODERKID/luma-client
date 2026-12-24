@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/veyra-1.9-audio-motionblur
+      - feature/veyra-1.9.3-waypoints-ping-crosshair
     tags:
       - "v*"
   pull_request:
