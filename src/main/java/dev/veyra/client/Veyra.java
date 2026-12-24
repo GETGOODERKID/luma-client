@@ -651,21 +651,38 @@ public final class Veyra {
         if(crosshairPreset==2)crossRect(d,x-scale,y-scale,x+2*scale,y+2*scale,col);
     }
     public static void crosshairPreview(DrawContext d,int x,int y,int scale){crosshairAt(d,x,y,scale);}
+    private static int crosshairOuterExtent(){
+        int size=Math.max(2,crossSize);
+        int gap=Math.max(0,crossGap);
+        if(crosshairPreset==1) return 2;
+        if(crosshairPreset==3) return gap+Math.max(3,size)+1;
+        int length=crosshairPreset==2?size+2:crosshairPreset==5?Math.max(3,size-2):size;
+        return gap+length+2;
+    }
+    private static void drawPlayerTargetCorners(DrawContext d,int x,int y){
+        // The brackets track the actual configured crosshair footprint instead
+        // of staying at one fixed radius for every crosshair size and preset.
+        int radius=crosshairOuterExtent();
+        int len=Math.max(2,Math.min(6,Math.round(radius*0.32f)));
+        int thickness=Math.max(1,Math.min(3,crossThickness));
+        int left=x-radius,right=x+radius,top=y-radius,bottom=y+radius;
+        int color=0xFF55E7FF;
+        crossRect(d,left,top,left+len,top+thickness,color);
+        crossRect(d,left,top,left+thickness,top+len,color);
+        crossRect(d,right-len,top,right,top+thickness,color);
+        crossRect(d,right-thickness,top,right,top+len,color);
+        crossRect(d,left,bottom-thickness,left+len,bottom,color);
+        crossRect(d,left,bottom-len,left+thickness,bottom,color);
+        crossRect(d,right-len,bottom-thickness,right,bottom,color);
+        crossRect(d,right-thickness,bottom-len,right,bottom,color);
+    }
     public static void crosshair(DrawContext d) {
         int x=d.getScaledWindowWidth()/2,y=d.getScaledWindowHeight()/2;
         crosshairAt(d,x,y,1);
         MinecraftClient client=MinecraftClient.getInstance();
         if(crosshairPlayerCorners && client.crosshairTarget instanceof EntityHitResult hit
                 && hit.getEntity() instanceof PlayerEntity target && target!=client.player){
-            int radius=8,len=4,t=1,color=0xFF55E7FF;
-            crossRect(d,x-radius,y-radius,x-radius+len,y-radius+t,color);
-            crossRect(d,x-radius,y-radius,x-radius+t,y-radius+len,color);
-            crossRect(d,x+radius-len,y-radius,x+radius,y-radius+t,color);
-            crossRect(d,x+radius-t,y-radius,x+radius,y-radius+len,color);
-            crossRect(d,x-radius,y+radius-t,x-radius+len,y+radius,color);
-            crossRect(d,x-radius,y+radius-len,x-radius+t,y+radius,color);
-            crossRect(d,x+radius-len,y+radius-t,x+radius,y+radius,color);
-            crossRect(d,x+radius-t,y+radius-len,x+radius,y+radius,color);
+            drawPlayerTargetCorners(d,x,y);
         }
     }
 }
