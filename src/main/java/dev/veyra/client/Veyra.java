@@ -214,7 +214,7 @@ public final class Veyra {
             // Player-list latency is the server-reported ping value. Search
             // the live list to avoid relying on a stale UUID lookup result.
             var pingEntry=handler.getPlayerList().stream()
-                .filter(entry->entry.getProfile().getId().equals(c.player.getUuid()))
+                .filter(entry->entry.getProfile().id().equals(c.player.getUuid()))
                 .findFirst().orElse(null);
             if(pingEntry!=null && pingEntry.getLatency()>=0){
                 cachedPing=pingEntry.getLatency();
