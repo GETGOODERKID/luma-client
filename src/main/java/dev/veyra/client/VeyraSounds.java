@@ -15,7 +15,7 @@ public final class VeyraSounds {
 
     public static void open() {
         // A two-layer crystalline chime gives Veyra its own opening identity.
-        play(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME.value(), 0.48f, 1.28f);
+        play(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.48f, 1.28f);
         play(SoundEvents.UI_TOAST_IN, 0.22f, 1.42f);
     }
     public static void close() { play(SoundEvents.UI_TOAST_OUT, 0.62f, 1.0f); }
