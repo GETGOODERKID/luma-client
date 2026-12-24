@@ -16,7 +16,7 @@ import org.lwjgl.glfw.GLFW;
 public final class Veyra {
     public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Timers", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter", "Zoom", "Freelook", "Waypoints", "Motion Blur"};
     public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Permanent Veyra badge on your nametag and player-list name", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "Show remaining time for active effects", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Camera-motion directional blur with adjustable strength and sample quality"};
-    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
+    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
@@ -286,9 +286,24 @@ public final class Veyra {
     public static void addWaypoint(MinecraftClient c) {
         if(c.player==null || c.world==null)return;
         loadWaypoints();
-        if(WAYPOINTS.size()>=32) WAYPOINTS.remove(0);
         var p=c.player.getBlockPos();
-        WAYPOINTS.add(new Waypoint("Waypoint "+(WAYPOINTS.size()+1),c.world.getRegistryKey().getValue().toString(),p.getX(),p.getY(),p.getZ()));
+        String dimension=c.world.getRegistryKey().getValue().toString();
+
+        // Adding a waypoint at an already-saved block toggles that marker off.
+        for(int i=0;i<WAYPOINTS.size();i++){
+            Waypoint existing=WAYPOINTS.get(i);
+            if(existing.dimension().equals(dimension)
+                    && existing.x()==p.getX()
+                    && existing.y()==p.getY()
+                    && existing.z()==p.getZ()){
+                WAYPOINTS.remove(i);
+                saveWaypoints();
+                return;
+            }
+        }
+
+        if(WAYPOINTS.size()>=32) WAYPOINTS.remove(0);
+        WAYPOINTS.add(new Waypoint("Waypoint "+(WAYPOINTS.size()+1),dimension,p.getX(),p.getY(),p.getZ()));
         saveWaypoints();
     }
     public static void clearWaypoints(){WAYPOINTS.clear();saveWaypoints();}
@@ -494,37 +509,6 @@ public final class Veyra {
         if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
         if (enabled[30]) drawFpsGraph(d,c);
         if(enabled[17]) drawPotionTimers(d,c);
-        if(enabled[35]) drawWaypointTracker(d,c);
-    }
-
-    /** Always-visible fallback tracker so saved waypoints remain usable even if a world renderer is incompatible. */
-    private static void drawWaypointTracker(DrawContext d,MinecraftClient c){
-        if(c.player==null || c.world==null || c.options.hudHidden)return;
-        String dimension=c.world.getRegistryKey().getValue().toString();
-        java.util.ArrayList<String> lines=new java.util.ArrayList<>();
-        for(Waypoint waypoint:waypoints()){
-            if(!dimension.equals(waypoint.dimension()))continue;
-            double dx=waypoint.x()+0.5D-c.player.getX();
-            double dy=waypoint.y()-c.player.getY();
-            double dz=waypoint.z()+0.5D-c.player.getZ();
-            long distance=Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz));
-            lines.add("◆ "+waypoint.name()+"  "+distance+"m");
-            if(lines.size()>=4)break;
-        }
-        if(lines.isEmpty())return;
-        int width=90;
-        for(String line:lines)width=Math.max(width,c.textRenderer.getWidth(line)+14);
-        width=Math.min(width,d.getScaledWindowWidth()-16);
-        int height=lines.size()*16+20;
-        int x=8,y=Math.max(8,d.getScaledWindowHeight()-height-8);
-        d.fill(x,y,x+width,y+height,0xD91A1D23);
-        d.fill(x,y,x+width,y+1,0xFF5FA8FF);
-        d.drawText(c.textRenderer,"WAYPOINTS",x+7,y+5,0xFF8FC7FF,true);
-        for(int i=0;i<lines.size();i++){
-            String line=lines.get(i);
-            while(c.textRenderer.getWidth(line)>width-14 && line.length()>4)line=line.substring(0,line.length()-2)+"…";
-            d.drawText(c.textRenderer,line,x+7,y+19+i*16,0xFFF0F3F8,false);
-        }
     }
 
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
