@@ -16,7 +16,9 @@
     "LightmapMixin",
     "LightingMixin",
     "WorldLightMixin",
-    "WorldRendererMixin"
+    "WorldRendererMixin",
+    "RenderPipelinesAccessor",
+    "RenderLayerInvoker"
   ],
   "injectors": {
     "defaultRequire": 1
