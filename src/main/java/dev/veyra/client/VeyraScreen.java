@@ -544,7 +544,6 @@ if(page==0){
         return super.keyPressed(key);
     }
     private void beginClose(){
-        if(closing)return;
         VeyraSounds.close();
         net.minecraft.client.MinecraftClient.getInstance().setScreen(null);
     }
