@@ -7,21 +7,23 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.random.Random;
 
-/** Uses Minecraft's built-in UI sounds; no external audio files are required. */
+/** Distinct, lightweight UI feedback using Minecraft's built-in sound bank. */
 public final class VeyraSounds {
     private VeyraSounds() {}
 
     public static void register() {}
 
     public static void open() {
-        // A two-layer crystalline chime gives Veyra its own opening identity.
-        play(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.48f, 1.28f);
-        play(SoundEvents.UI_TOAST_IN, 0.22f, 1.42f);
+        play(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.42f, 1.32f);
+        play(SoundEvents.UI_TOAST_IN, 0.18f, 1.38f);
     }
-    public static void close() { play(SoundEvents.UI_TOAST_OUT, 0.62f, 1.0f); }
-    public static void click() { play(SoundEvents.UI_BUTTON_CLICK.value(), 0.42f, 1.0f); }
-    public static void enable() { play(SoundEvents.UI_BUTTON_CLICK.value(), 0.48f, 1.18f); }
-    public static void disable() { play(SoundEvents.UI_BUTTON_CLICK.value(), 0.42f, 0.86f); }
+    public static void close() { play(SoundEvents.UI_TOAST_OUT, 0.42f, 1.12f); }
+    public static void click() { play(SoundEvents.BLOCK_NOTE_BLOCK_HAT.value(), 0.22f, 1.55f); }
+    public static void navigate() { play(SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 0.28f, 1.22f); }
+    public static void select() { play(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 0.30f, 1.48f); }
+    public static void enable() { play(SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), 0.34f, 1.35f); }
+    public static void disable() { play(SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 0.28f, 0.92f); }
+    public static void back() { play(SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 0.22f, 0.86f); }
 
     private static void play(SoundEvent event, float volume, float pitch) {
         if (!Veyra.uiSounds) return;
