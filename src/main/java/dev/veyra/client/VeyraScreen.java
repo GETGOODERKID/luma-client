@@ -281,8 +281,10 @@ public final class VeyraScreen extends Screen {
         return name==null?"Key "+key:name.toUpperCase(java.util.Locale.ROOT);
     }
     private void drawInfoSidebar(DrawContext d,String heading,String[] rows){
-        d.enableScissor(x+10,y+36,x+112,y+h-18);
-        box(d,x+10,y+41,x+112,y+h-18,5,BACK);
+        // Keep the sidebar strictly above the footer separator.
+        int sidebarBottom=y+h-32;
+        d.enableScissor(x+10,y+36,x+112,sidebarBottom);
+        box(d,x+10,y+41,x+112,sidebarBottom,5,BACK);
         text(d,heading,x+18,y+49,DIM);
         int yy=y+70;
         for(String row:rows){
@@ -482,7 +484,6 @@ public final class VeyraScreen extends Screen {
             case 802 -> Veyra.uiSounds=!Veyra.uiSounds;
             case 803 -> {bindMenuKey=true;return;}
             case 804 -> {bindFreeLookKey=true;return;}
-            case 35 -> Veyra.zoomToggleMode=!Veyra.zoomToggleMode;
             case 38 -> Veyra.clearWaypoints();
             case 39 -> Veyra.motionBlurQuality=!Veyra.motionBlurQuality;
             case 951 -> Veyra.motionBlurPerformance = Veyra.motionBlurPerformance <= 20 ? 55
