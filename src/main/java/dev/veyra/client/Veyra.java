@@ -171,15 +171,23 @@ public final class Veyra {
             try (var out = Files.newOutputStream(FILE)) { p.store(out, "Veyra Client"); }
         } catch (Exception ignored) {}
     }
-    /** Reads the live server-supplied latency entry; no extra client-side cache. */
+    // Refresh the displayed server latency on a one-second cadence.
+    private static long nextPingRefreshNanos;
+    private static int sampledPing=-1;
     public static int pingValue(){
-        MinecraftClient client=MinecraftClient.getInstance();
-        var handler=client.getNetworkHandler();
-        if(client.player==null || handler==null) return -1;
-        var entry=handler.getPlayerListEntry(client.player.getUuid());
-        if(entry==null) return -1;
-        int latency=entry.getLatency();
-        return latency>0?latency:-1;
+        long now=System.nanoTime();
+        if(now>=nextPingRefreshNanos){
+            nextPingRefreshNanos=now+1_000_000_000L;
+            MinecraftClient client=MinecraftClient.getInstance();
+            var handler=client.getNetworkHandler();
+            if(client.player==null || handler==null){sampledPing=-1;}
+            else{
+                var entry=handler.getPlayerListEntry(client.player.getUuid());
+                int latency=entry==null?-1:entry.getLatency();
+                sampledPing=latency>0?latency:-1;
+            }
+        }
+        return sampledPing;
     }
 
     public static void tick(MinecraftClient c) {
@@ -486,6 +494,37 @@ public final class Veyra {
         if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
         if (enabled[30]) drawFpsGraph(d,c);
         if(enabled[17]) drawPotionTimers(d,c);
+        if(enabled[35]) drawWaypointTracker(d,c);
+    }
+
+    /** Always-visible fallback tracker so saved waypoints remain usable even if a world renderer is incompatible. */
+    private static void drawWaypointTracker(DrawContext d,MinecraftClient c){
+        if(c.player==null || c.world==null || c.options.hudHidden)return;
+        String dimension=c.world.getRegistryKey().getValue().toString();
+        java.util.ArrayList<String> lines=new java.util.ArrayList<>();
+        for(Waypoint waypoint:waypoints()){
+            if(!dimension.equals(waypoint.dimension()))continue;
+            double dx=waypoint.x()+0.5D-c.player.getX();
+            double dy=waypoint.y()-c.player.getY();
+            double dz=waypoint.z()+0.5D-c.player.getZ();
+            long distance=Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz));
+            lines.add("◆ "+waypoint.name()+"  "+distance+"m");
+            if(lines.size()>=4)break;
+        }
+        if(lines.isEmpty())return;
+        int width=90;
+        for(String line:lines)width=Math.max(width,c.textRenderer.getWidth(line)+14);
+        width=Math.min(width,d.getScaledWindowWidth()-16);
+        int height=lines.size()*16+20;
+        int x=8,y=Math.max(8,d.getScaledWindowHeight()-height-8);
+        d.fill(x,y,x+width,y+height,0xD91A1D23);
+        d.fill(x,y,x+width,y+1,0xFF5FA8FF);
+        d.drawText(c.textRenderer,"WAYPOINTS",x+7,y+5,0xFF8FC7FF,true);
+        for(int i=0;i<lines.size();i++){
+            String line=lines.get(i);
+            while(c.textRenderer.getWidth(line)>width-14 && line.length()>4)line=line.substring(0,line.length()-2)+"…";
+            d.drawText(c.textRenderer,line,x+7,y+19+i*16,0xFFF0F3F8,false);
+        }
     }
 
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
