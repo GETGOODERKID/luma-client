@@ -37,13 +37,6 @@ public abstract class PlayerListHudMixin {
             displayName.append(VEYRA_BADGE);
         }
 
-        // Show the latest latency supplied by the vanilla player-list entry.
-        int latency = entry.getLatency();
-        if (latency > 0) {
-            Formatting color = latency < 80 ? Formatting.GREEN
-                    : latency < 150 ? Formatting.YELLOW : Formatting.RED;
-            displayName.append(Text.literal("  " + latency + "ms").formatted(color));
-        }
         cir.setReturnValue(displayName);
     }
 }
