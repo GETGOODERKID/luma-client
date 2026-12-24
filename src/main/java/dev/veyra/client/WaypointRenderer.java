@@ -79,7 +79,7 @@ public final class WaypointRenderer {
             matrices.push();
             matrices.translate(dx, waypoint.y() + 1.02D - cameraPos.y, dz);
             queue.submitCustom(matrices, MARKER_LAYER, (entry, vertexConsumer) ->
-                    drawBeaconBeam(entry, vertexConsumer, 0.055F, 1.28F, 0.18F, 0.82F));
+                    drawBeaconBeam(entry, vertexConsumer, 0.055F, 1.28F, 0.18F, 0.82F, 1.0F));
             matrices.pop();
 
             // Diamond billboard: it always faces the camera and is not hidden by blocks.
