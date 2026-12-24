@@ -34,8 +34,7 @@ public final class VeyraScreen extends Screen {
     private long detailOpenedAt=System.nanoTime();
     private long categoryChangedAt=System.nanoTime();
     private long pageChangedAt=System.nanoTime();
-    private boolean closing;
-    private long closingAt;
+    private boolean openingSoundPlayed;
     private final long opened=System.nanoTime();
     private float dt;
     private double scrollPos,scrollGoal;
@@ -48,7 +47,10 @@ public final class VeyraScreen extends Screen {
     public VeyraScreen(){
         super(Text.literal("Veyra Client 1.9"));
         for(int i=0;i<switches.length;i++) switches[i]=Veyra.enabled[i]?1:0;
-        VeyraSounds.open();
+    }
+    @Override public void init(){
+        super.init();
+        if(!openingSoundPlayed){VeyraSounds.open();openingSoundPlayed=true;}
     }
     private void box(DrawContext d,int a,int b,int r,int bot,int radius,int color){
         if(r<=a || bot<=b)return;
@@ -105,8 +107,6 @@ public final class VeyraScreen extends Screen {
         float speed=Veyra.animation==0?14f:Veyra.animation==1?21f:30f;
         scrollPos+=(scrollGoal-scrollPos)*(1-Math.exp(-dt*speed));scroll=(int)Math.round(scrollPos);
         layout();hits.clear();sliders.clear();
-        float close=closing?Math.min(1f,Math.max(0f,(now-closingAt)/190_000_000f)):0f;
-        if(closing&&close>=1f){net.minecraft.client.MinecraftClient.getInstance().setScreen(null);return;}
         float open=Math.min(1f,Math.max(0f,(now-opened)/340_000_000f));
         // Slight overshoot gives the panel a deliberate, weighty arrival.
         float eased=open<0.82f ? 1f-(float)Math.pow(1f-open/0.82f,3f)
@@ -116,12 +116,11 @@ public final class VeyraScreen extends Screen {
         // A translucent overlay keeps the world subdued without requesting blur again.
         d.fill(0,0,width,height,0x99060A10);
         var matrices=d.getMatrices();matrices.pushMatrix();
-        float uiScale=(0.88f+0.12f*eased)*(1f-0.08f*close);
-        matrices.translate(width/2f,height/2f+12f*(1f-eased)-8f*close);matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
+        float uiScale=0.88f+0.12f*eased;
+        matrices.translate(width/2f,height/2f+12f*(1f-eased));matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
         d.fill(x+8,y+2,x+w-8,y+3,ACCENT);
-        d.fill(x+10,y+34,x+w-10,y+35,shade(ACCENT,LINE,0.55f));
         art(d,LOGO,x+11,y+8,21,21,128,128);
         textLarge(d,"VEYRA CLIENT",x+37,y+8,TEXT);
         text(d,"CLIENT MENU",x+38,y+21,DIM);
@@ -151,6 +150,7 @@ if(page==0){
             if(detail<0) renderGrid(d,mx,my); else renderOptions(d,mx,my);
         }else if(page==1) renderSettings(d);
         else renderWaypoints(d);
+        matrices.popMatrix();
         d.fill(x+10,y+h-30,x+w-10,y+h-29,LINE);
         if(bindMenuKey||bindKey||bindFreeLookKey){
             text(d,"Press a key to bind · Esc cancels",x+14,y+h-19,MUTED);
@@ -458,7 +458,6 @@ if(page==0){
     }
     @Override public boolean mouseClicked(Click click,boolean doubled){
         double a=click.x(),b=click.y();
-        if(closing)return true;
         if(click.button()!=0)return super.mouseClicked(click,doubled);
         if(b>=y+7&&b<y+29){
             int[] widths={42,56,68};
@@ -546,7 +545,8 @@ if(page==0){
     }
     private void beginClose(){
         if(closing)return;
-        closing=true;closingAt=System.nanoTime();VeyraSounds.close();
+        VeyraSounds.close();
+        net.minecraft.client.MinecraftClient.getInstance().setScreen(null);
     }
     @Override public boolean shouldPause(){return false;}
 }
