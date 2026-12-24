@@ -10,7 +10,7 @@ public final class WaypointRenderer {
     private WaypointRenderer() {}
 
     public static void register() {
-        WorldRenderEvents.LAST.register(WaypointRenderer::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(WaypointRenderer::render);
     }
 
     private static void render(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
