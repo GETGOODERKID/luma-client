@@ -4,6 +4,7 @@ import java.nio.file.*;
 import java.util.Properties;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.item.Items;
@@ -23,6 +24,8 @@ public final class Veyra {
     public static int menuKey=GLFW.GLFW_KEY_RIGHT_SHIFT;
     public static int freeLookKey=GLFW.GLFW_KEY_LEFT_ALT;
     public static int crossSize=5, crossGap=2, crossThickness=1;
+    public static int crosshairPreset=0, crosshairColor=0;
+    public static boolean crosshairPlayerCorners=true;
     public static final boolean[] moduleBackground=new boolean[NAMES.length], moduleAccent=new boolean[NAMES.length], moduleShadow=new boolean[NAMES.length];
     private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
     public static boolean zoomActive, freeLookActive, zoomToggleMode;
@@ -117,6 +120,9 @@ public final class Veyra {
             crossSize=1+Math.round(readUnit(p,"cross.size",4/7f)*7);
             crossGap=Math.round(readUnit(p,"cross.gap",2/6f)*6);
             crossThickness=1+Math.round(readUnit(p,"cross.thickness",0f)*3);
+            crosshairPreset=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("cross.preset","0"))));
+            crosshairColor=Math.max(0,Math.min(7,Integer.parseInt(p.getProperty("cross.color","0"))));
+            crosshairPlayerCorners=Boolean.parseBoolean(p.getProperty("cross.player.corners","true"));
             hudScale=readUnit(p,"hud.scale",hudScale);
             hudX=readUnit(p,"hud.x",hudX); hudY=readUnit(p,"hud.y",hudY);
             for(int i=0;i<moduleScale.length;i++) {
@@ -151,6 +157,9 @@ public final class Veyra {
         p.setProperty("hud.scale",""+hudScale); p.setProperty("hud.x",""+hudX); p.setProperty("hud.y",""+hudY);
         p.setProperty("cross.size",""+((crossSize-1)/7f)); p.setProperty("cross.gap",""+(crossGap/6f));
         p.setProperty("cross.thickness",""+((crossThickness-1)/3f));
+        p.setProperty("cross.preset",Integer.toString(crosshairPreset));
+        p.setProperty("cross.color",Integer.toString(crosshairColor));
+        p.setProperty("cross.player.corners",Boolean.toString(crosshairPlayerCorners));
         for(int i=0;i<moduleScale.length;i++) {
             p.setProperty("module."+i+".key",""+(moduleKeys[i]==GLFW.GLFW_KEY_UNKNOWN?-1:moduleKeys[i]));
             p.setProperty("module."+i+".scale",""+moduleScale[i]);
@@ -211,20 +220,19 @@ public final class Veyra {
             pingMissingTicks=0;
         }
         if(c.player!=null && handler!=null){
-            // Player-list latency is the server-reported ping value. Search
-            // the live list to avoid relying on a stale UUID lookup result.
-            var pingEntry=handler.getPlayerList().stream()
-                .filter(entry->entry.getProfile().id().equals(c.player.getUuid()))
-                .findFirst().orElse(null);
-            if(pingEntry!=null && pingEntry.getLatency()>=0){
-                cachedPing=pingEntry.getLatency();
-                pingMissingTicks=0;
-            }else if(++pingMissingTicks>20){
+            // The server publishes measured latency through player-list updates.
+            // Zero is the uninitialized value many servers send at login, so do
+            // not present it as a real 0 ms measurement. Keep the latest positive
+            // sample; it changes whenever the server sends a fresh latency update.
+            var pingEntry=handler.getPlayerListEntry(c.player.getUuid());
+            if(pingEntry!=null){
+                int reported=pingEntry.getLatency();
+                if(reported>0) cachedPing=reported;
+            }else{
                 cachedPing=-1;
             }
         }else{
             cachedPing=-1;
-            pingMissingTicks=0;
         }
         if (++fpsSampleTicks >= 5) {
             fpsSampleTicks=0;
@@ -482,24 +490,7 @@ public final class Veyra {
         if (enabled[16]) drawArmorDurability(d,c);
         if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
         if (enabled[30]) drawFpsGraph(d,c);
-        if(enabled[35]) drawWaypoints(d,c);
         if(enabled[17]) drawPotionTimers(d,c);
-    }
-
-    private static void drawWaypoints(DrawContext d,MinecraftClient c){
-        if(c.player==null || c.world==null)return;
-        int y=8,shown=0;
-        String dim=c.world.getRegistryKey().getValue().toString();
-        for(Waypoint w:waypoints()) if(w.dimension().equals(dim)){
-            double dx=w.x()+0.5-c.player.getX(),dy=w.y()-c.player.getY(),dz=w.z()+0.5-c.player.getZ();
-            int distance=(int)Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz));
-            String line=w.name()+"  "+distance+"m";
-            d.fill(8,y,8+c.textRenderer.getWidth(line)+10,y+15,0xC51A1424);
-            d.fill(8,y,10,y+15,0xFF9C78D4);
-            d.drawText(c.textRenderer,line,14,y+3,0xFFEDE7F7,false);
-            y+=18;
-            if(++shown>=5)break;
-        }
     }
 
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
@@ -624,13 +615,62 @@ public final class Veyra {
         }
     }
 
+    private static final String[] CROSSHAIR_PRESETS={"Lunar","Dot","Classic","Brackets","Outlined","Compact"};
+    private static final String[] CROSSHAIR_COLORS={"White","Cyan","Lime","Red","Yellow","Purple","Pink","Orange"};
+    private static final int[] CROSSHAIR_COLOR_VALUES={0xFFF4F6FA,0xFF55E7FF,0xFF7CFF72,0xFFFF626D,0xFFFFD65C,0xFFB68CFF,0xFFFF80C8,0xFFFFA45C};
+    public static String crosshairPresetName(){return CROSSHAIR_PRESETS[Math.max(0,Math.min(CROSSHAIR_PRESETS.length-1,crosshairPreset))];}
+    public static String crosshairColorName(){return CROSSHAIR_COLORS[Math.max(0,Math.min(CROSSHAIR_COLORS.length-1,crosshairColor))];}
+    private static int crosshairColorValue(){return CROSSHAIR_COLOR_VALUES[Math.max(0,Math.min(CROSSHAIR_COLOR_VALUES.length-1,crosshairColor))];}
+    private static void crossRect(DrawContext d,int x1,int y1,int x2,int y2,int color){if(x2>x1&&y2>y1)d.fill(x1,y1,x2,y2,color);}
+    private static void crosshairAt(DrawContext d,int x,int y,int scale){
+        int col=crosshairColorValue(),size=Math.max(2,crossSize*scale),gap=crossGap*scale,t=Math.max(1,crossThickness*scale);
+        int half=t/2;
+        if(crosshairPreset==1){
+            crossRect(d,x-scale,y-scale,x+2*scale,y+2*scale,col);
+            return;
+        }
+        if(crosshairPreset==3){
+            int arm=Math.max(3,size),outer=gap+arm,len=Math.max(3,3*scale);
+            crossRect(d,x-outer,y-outer,x-outer+len,y-outer+t,col);
+            crossRect(d,x-outer,y-outer,x-outer+t,y-outer+len,col);
+            crossRect(d,x+outer-len,y-outer,x+outer,y-outer+t,col);
+            crossRect(d,x+outer-t,y-outer,x+outer,y-outer+len,col);
+            crossRect(d,x-outer,y+outer-t,x-outer+len,y+outer,col);
+            crossRect(d,x-outer,y+outer-len,x-outer+t,y+outer,col);
+            crossRect(d,x+outer-len,y+outer-t,x+outer,y+outer,col);
+            crossRect(d,x+outer-t,y+outer-len,x+outer,y+outer,col);
+            return;
+        }
+        int length=crosshairPreset==2?size+2*scale:crosshairPreset==5?Math.max(3,size-2*scale):size;
+        if(crosshairPreset==4){
+            int outline=0xE8000000,ot=t+2*scale;
+            crossRect(d,x-gap-length,y-half-ot,x-gap,y-half+t+ot,outline);
+            crossRect(d,x+gap+1,y-half-ot,x+gap+1+length,y-half+t+ot,outline);
+            crossRect(d,x-half-ot,y-gap-length,x-half+t+ot,y-gap,outline);
+            crossRect(d,x-half-ot,y+gap+1,x-half+t+ot,y+gap+1+length,outline);
+        }
+        crossRect(d,x-gap-length,y-half,x-gap,y-half+t,col);
+        crossRect(d,x+gap+1,y-half,x+gap+1+length,y-half+t,col);
+        crossRect(d,x-half,y-gap-length,x-half+t,y-gap,col);
+        crossRect(d,x-half,y+gap+1,x-half+t,y+gap+1+length,col);
+        if(crosshairPreset==2)crossRect(d,x-scale,y-scale,x+2*scale,y+2*scale,col);
+    }
+    public static void crosshairPreview(DrawContext d,int x,int y,int scale){crosshairAt(d,x,y,scale);}
     public static void crosshair(DrawContext d) {
-        int x = d.getScaledWindowWidth()/2, y = d.getScaledWindowHeight()/2;
-        int size=crossSize,gap=crossGap,t=crossThickness,half=t/2;
-        int col=0xFFE2E2E2;
-        d.fill(x-gap-size,y-half,x-gap,y-half+t,col);
-        d.fill(x+gap+1,y-half,x+gap+1+size,y-half+t,col);
-        d.fill(x-half,y-gap-size,x-half+t,y-gap,col);
-        d.fill(x-half,y+gap+1,x-half+t,y+gap+1+size,col);
+        int x=d.getScaledWindowWidth()/2,y=d.getScaledWindowHeight()/2;
+        crosshairAt(d,x,y,1);
+        MinecraftClient client=MinecraftClient.getInstance();
+        if(crosshairPlayerCorners && client.crosshairTarget instanceof EntityHitResult hit
+                && hit.getEntity() instanceof PlayerEntity target && target!=client.player){
+            int radius=10,len=5,t=2,color=0xFF55E7FF;
+            crossRect(d,x-radius,y-radius,x-radius+len,y-radius+t,color);
+            crossRect(d,x-radius,y-radius,x-radius+t,y-radius+len,color);
+            crossRect(d,x+radius-len,y-radius,x+radius,y-radius+t,color);
+            crossRect(d,x+radius-t,y-radius,x+radius,y-radius+len,color);
+            crossRect(d,x-radius,y+radius-t,x-radius+len,y+radius,color);
+            crossRect(d,x-radius,y+radius-len,x-radius+t,y+radius,color);
+            crossRect(d,x+radius-len,y+radius-t,x+radius,y+radius,color);
+            crossRect(d,x+radius-t,y+radius-len,x+radius,y+radius,color);
+        }
     }
 }
