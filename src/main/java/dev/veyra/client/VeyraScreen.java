@@ -422,7 +422,7 @@ public final class VeyraScreen extends Screen {
                 slider(d,"Zoom strength",String.format(java.util.Locale.ROOT,"%.1fx",Veyra.zoomFactor),(Veyra.zoomFactor-1.25f)/28.75f,33);
                 slider(d,"Scroll step",String.format(java.util.Locale.ROOT,"%.0f%%",Veyra.zoomScrollStep*100f), (Veyra.zoomScrollStep-0.05f)/0.45f,41);
                 slider(d,"Smooth transition",String.format(java.util.Locale.ROOT,"%.2fs",Veyra.zoomSmooth),Veyra.zoomSmooth,34);
-                toggleRow(d,"Toggle mode","Use a toggle key instead of hold-to-zoom",Veyra.zoomToggleMode,35);
+                toggleRow(d,"Toggle mode","Press Zoom to switch it on or off; off uses hold-to-zoom",Veyra.zoomToggleMode,35);
                 choiceRow(d,"Transition curve",new String[]{"Linear","Smooth","Exponential"}[Veyra.zoomEasing],950);
             } else if(detail==34){
                 heading(d,"Freelook controls");
@@ -489,6 +489,7 @@ public final class VeyraScreen extends Screen {
             case 60 -> Veyra.crosshairPreset=(Veyra.crosshairPreset+1)%6;
             case 61 -> Veyra.crosshairColor=(Veyra.crosshairColor+1)%8;
             case 62 -> Veyra.crosshairPlayerCorners=!Veyra.crosshairPlayerCorners;
+            case 35 -> {Veyra.zoomToggleMode=!Veyra.zoomToggleMode;Veyra.zoomActive=false;VeyraSounds.select();}
             case 950 -> Veyra.zoomEasing=(Veyra.zoomEasing+1)%3;
             case 800 -> Veyra.addWaypoint(net.minecraft.client.MinecraftClient.getInstance());
             case 801 -> Veyra.clearWaypoints();
