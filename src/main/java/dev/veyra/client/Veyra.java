@@ -31,9 +31,6 @@ public final class Veyra {
     public static boolean zoomActive, freeLookActive, zoomToggleMode;
     public static float zoomFactor=4.0f, zoomSmooth=0.35f, zoomAmount, freeLookYaw, freeLookPitch;
     public static float zoomScrollStep=0.18f;
-    private static int cachedPing=-1;
-    private static Object pingHandlerIdentity;
-    private static int pingMissingTicks;
     public static int zoomEasing=2;
     public static float motionBlurStrength=0.28f;
     public static boolean motionBlurQuality=false;
@@ -99,7 +96,8 @@ public final class Veyra {
             } catch(NumberFormatException ignored) { menuKey=GLFW.GLFW_KEY_RIGHT_SHIFT; }
             zoomFactor=Math.max(2f,Math.min(20f,Float.parseFloat(p.getProperty("zoom.factor","4.0"))));
             zoomSmooth=Math.max(0f,Math.min(1f,Float.parseFloat(p.getProperty("zoom.smooth","0.35"))));
-            zoomToggleMode=Boolean.parseBoolean(p.getProperty("zoom.toggle","false"));
+            boolean zoomModeMigrated=Boolean.parseBoolean(p.getProperty("zoom.mode.migrated","false"));
+            zoomToggleMode=zoomModeMigrated && Boolean.parseBoolean(p.getProperty("zoom.toggle","false"));
             zoomEasing=Math.max(0,Math.min(2,Integer.parseInt(p.getProperty("zoom.easing","2"))));
             zoomScrollStep=Math.max(0.05f,Math.min(0.5f,Float.parseFloat(p.getProperty("zoom.scroll.step","0.18"))));
             try { int k=Integer.parseInt(p.getProperty("freelook.key.code",""+GLFW.GLFW_KEY_LEFT_ALT)); freeLookKey=(k==-1 || (k>=32 && k<=348))?k:GLFW.GLFW_KEY_LEFT_ALT; } catch(NumberFormatException ignored) { freeLookKey=GLFW.GLFW_KEY_LEFT_ALT; }
@@ -144,6 +142,7 @@ public final class Veyra {
         p.setProperty("zoom.factor",Float.toString(zoomFactor));
         p.setProperty("zoom.smooth",Float.toString(zoomSmooth));
         p.setProperty("zoom.toggle",Boolean.toString(zoomToggleMode));
+        p.setProperty("zoom.mode.migrated","true");
         p.setProperty("zoom.easing",Integer.toString(zoomEasing));
         p.setProperty("zoom.scroll.step",Float.toString(zoomScrollStep));
         p.setProperty("freelook.key.code",Integer.toString(freeLookKey));
@@ -172,14 +171,15 @@ public final class Veyra {
             try (var out = Files.newOutputStream(FILE)) { p.store(out, "Veyra Client"); }
         } catch (Exception ignored) {}
     }
+    /** Reads the live server-supplied latency entry; no extra client-side cache. */
     public static int pingValue(){
         MinecraftClient client=MinecraftClient.getInstance();
         var handler=client.getNetworkHandler();
-        if(client.player!=null && handler!=null){
-            var entry=handler.getPlayerListEntry(client.player.getUuid());
-            if(entry!=null && entry.getLatency()>0) cachedPing=entry.getLatency();
-        }
-        return cachedPing;
+        if(client.player==null || handler==null) return -1;
+        var entry=handler.getPlayerListEntry(client.player.getUuid());
+        if(entry==null) return -1;
+        int latency=entry.getLatency();
+        return latency>0?latency:-1;
     }
 
     public static void tick(MinecraftClient c) {
@@ -218,29 +218,6 @@ public final class Veyra {
                 else if (stack.isOf(Items.FIREWORK_ROCKET)) rockets += stack.getCount();
             }
             cachedTotems=totems; cachedPearls=pearls; cachedArrows=arrows; cachedRockets=rockets;
-        }
-        // Read the newest server-reported latency every client tick. The server controls
-        // when this value changes; sampling it more often cannot force a new RTT measurement.
-        var handler=c.getNetworkHandler();
-        if(handler!=pingHandlerIdentity){
-            pingHandlerIdentity=handler;
-            cachedPing=-1;
-            pingMissingTicks=0;
-        }
-        if(c.player!=null && handler!=null){
-            // The server publishes measured latency through player-list updates.
-            // Zero is the uninitialized value many servers send at login, so do
-            // not present it as a real 0 ms measurement. Keep the latest positive
-            // sample; it changes whenever the server sends a fresh latency update.
-            var pingEntry=handler.getPlayerListEntry(c.player.getUuid());
-            if(pingEntry!=null){
-                int reported=pingEntry.getLatency();
-                if(reported>0) cachedPing=reported;
-            }else{
-                cachedPing=-1;
-            }
-        }else{
-            cachedPing=-1;
         }
         if (++fpsSampleTicks >= 5) {
             fpsSampleTicks=0;
@@ -339,13 +316,14 @@ public final class Veyra {
         freeLookActive=enabled[34] && freeLookDown && c.player!=null && c.currentScreen==null;
         if(freeLookActive && !freeLookWasActive){freeLookYaw=c.player.getYaw();freeLookPitch=c.player.getPitch();}
         freeLookWasActive=freeLookActive;
-        boolean canZoom=c.player!=null && c.currentScreen==null && VeyraKeys.zoom!=null;
-        if(zoomToggleMode){
-            // Use the same configurable Zoom bind for hold and toggle modes.
-            if(canZoom && VeyraKeys.zoom.wasPressed()) zoomActive=!zoomActive;
-            if(!canZoom) zoomActive=false;
+        boolean zoomPressed=VeyraKeys.zoom!=null && VeyraKeys.zoom.wasPressed();
+        boolean canZoom=enabled[33] && c.player!=null && c.currentScreen==null && VeyraKeys.zoom!=null;
+        if(!canZoom){
+            zoomActive=false;
+        }else if(zoomToggleMode){
+            if(zoomPressed) zoomActive=!zoomActive;
         }else{
-            zoomActive=canZoom && VeyraKeys.zoom.isPressed();
+            zoomActive=VeyraKeys.zoom.isPressed();
         }
     }
     private static long lastZoomFrameNanos;
@@ -400,7 +378,10 @@ public final class Veyra {
                 case 8 -> "Armor " + c.player.getArmor();
                 case 9 -> "Food " + c.player.getHungerManager().getFoodLevel();
                 case 10 -> c.world == null ? "Biome —" : c.world.getBiome(c.player.getBlockPos()).getKey().map(k -> k.getValue().getPath()).orElse("Unknown biome");
-                case 11 -> cachedPing<0?"Ping —":"Ping "+cachedPing+" ms";
+                case 11 -> {
+                    int ping=pingValue();
+                    yield ping<0?"Ping —":"Ping "+ping+" ms";
+                }
                 case 12 -> {
                     long seconds=(System.currentTimeMillis()-START)/1000;
                     yield String.format(java.util.Locale.ROOT, "Session %02d:%02d", seconds/60, seconds%60);
