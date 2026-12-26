@@ -28,11 +28,11 @@ public final class Veyra {
     public static boolean crosshairPlayerCorners=true;
     public static final boolean[] moduleBackground=new boolean[NAMES.length], moduleAccent=new boolean[NAMES.length], moduleShadow=new boolean[NAMES.length];
     public static final int[] moduleTextColors=new int[NAMES.length];
-    private static final int[] HUD_TEXT_COLORS={0xFFF0F0F0,0xFF55E7FF,0xFF55E878,0xFFFFD34E,0xFFFF6262,0xFFB77CFF,0xFFFFFFFF};
+    private static final int[] HUD_TEXT_COLORS={0xFF55E7FF,0xFF55E878,0xFFFFD34E,0xFFFF6262,0xFFB77CFF,0xFFFFFFFF};
     private static final String[] HUD_TEXT_COLOR_NAMES={"Auto","Cyan","Green","Gold","Red","Purple","White"};
     public static int moduleTextColor(int module,int ping){
         if(module<0||module>=moduleTextColors.length)return 0xFFF0F0F0;
-        int choice=Math.max(0,Math.min(HUD_TEXT_COLORS.length,moduleTextColors[module]));
+        int choice=Math.max(0,Math.min(HUD_TEXT_COLOR_NAMES.length-1,moduleTextColors[module]));
         if(choice==0)return module==11?pingColor(ping):0xFFF0F0F0;
         return HUD_TEXT_COLORS[choice-1];
     }
@@ -566,7 +566,7 @@ public final class Veyra {
                     amount=pct+"%";
                 } else amount="∞";
             }
-            int color=pct<0?0xFFB8BEC8:pct>60?0xFF55D69A:pct>30?0xFFFFC95C:0xFFFF6874;
+            int color=moduleTextColors[16]==0?(pct<0?0xFFB8BEC8:pct>60?0xFF55D69A:pct>30?0xFFFFC95C:0xFFFF6874):moduleTextColor(16,-1);
             int tw=c.textRenderer.getWidth(amount);
             d.drawText(c.textRenderer,amount,px+(cell-tw)/2,y+22,color,true);
             d.fill(px+4,y+36,px+cell-4,y+39,0xFF3A3E46);
@@ -582,7 +582,7 @@ public final class Veyra {
             String timer=ticks<0?"∞":String.format(java.util.Locale.ROOT,"%d:%02d",ticks/1200,(ticks/20)%60);
             int width=c.textRenderer.getWidth(timer);
             int left=right-width-8;
-            int color=ticks>=0 && ticks<=200?0xFFFF7373:ticks>=0 && ticks<=1200?0xFFFFD166:0xFFE8EDF5;
+            int color=moduleTextColors[17]==0?(ticks>=0 && ticks<=200?0xFFFF7373:ticks>=0 && ticks<=1200?0xFFFFD166:0xFFE8EDF5):moduleTextColor(17,-1);
             d.fill(left,y,left+width+6,y+14,0xB8171A20);
             d.fill(left,y,left+2,y+14,color);
             d.drawText(c.textRenderer,timer,left+5,y+3,color,true);
@@ -597,7 +597,7 @@ public final class Veyra {
         d.fill(x+1,y+1,x+width-1,y+17,fill);
         d.drawText(MinecraftClient.getInstance().textRenderer,label,
             x+(width-MinecraftClient.getInstance().textRenderer.getWidth(label))/2,
-            y+5,0xFFF2F2F2,false);
+            y+5,Veyra.moduleTextColors[14]==0?0xFFF2F2F2:Veyra.moduleTextColor(14,-1),false);
     }
 
     private static void drawKeystrokes(DrawContext d,MinecraftClient c) {
@@ -636,7 +636,7 @@ public final class Veyra {
             int px=cx+(int)Math.round(Math.sin(a)*20.0);
             int py=cy-(int)Math.round(Math.cos(a)*20.0);
             String label=dirs[i];
-            int col=i==0?0xFFFF7373:0xFFF1F4F8;
+            int col=moduleTextColors[3]==0?(i==0?0xFFFF7373:0xFFF1F4F8):moduleTextColor(3,-1);
             d.drawText(c.textRenderer,label,px-c.textRenderer.getWidth(label)/2,py-3,col,true);
         }
         d.fill(cx-2,cy-2,cx+2,cy+2,0xFF5FA8FF);
