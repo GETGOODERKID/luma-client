@@ -46,6 +46,7 @@ public final class WaypointRenderer {
 
     private static void render(WorldRenderContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
+        Veyra.load();
         if (!Veyra.enabled[35] || client.player == null || client.world == null) return;
 
         var camera = client.gameRenderer.getCamera();
@@ -65,7 +66,7 @@ public final class WaypointRenderer {
 
             // Center the marker over the saved block and lift it above the ground.
             double x = waypoint.x() + 0.5D;
-            double y = waypoint.y() + 2.0D;
+            double y = waypoint.y() + 1.65D;
             double z = waypoint.z() + 0.5D;
             double dx = x - cameraPos.x;
             double dy = y - cameraPos.y;
@@ -78,7 +79,7 @@ public final class WaypointRenderer {
             matrices.push();
             matrices.translate(dx, waypoint.y() + 1.02D - cameraPos.y, dz);
             queue.submitCustom(matrices, MARKER_LAYER, (entry, vertexConsumer) ->
-                    drawBeaconBeam(entry, vertexConsumer, 0.055F, 1.28F, ((Veyra.waypointColor() >>> 16) & 255) / 255.0F, ((Veyra.waypointColor() >>> 8) & 255) / 255.0F, (Veyra.waypointColor() & 255) / 255.0F));
+                    drawBeaconBeam(entry, vertexConsumer, 0.055F, 0.63F, ((Veyra.waypointColor() >>> 16) & 255) / 255.0F, ((Veyra.waypointColor() >>> 8) & 255) / 255.0F, (Veyra.waypointColor() & 255) / 255.0F));
             matrices.pop();
 
             // Diamond billboard: it always faces the camera and is not hidden by blocks.
@@ -102,7 +103,7 @@ public final class WaypointRenderer {
             String label = waypoint.name() + "  " + Math.round(distance) + "m";
             TextRenderer textRenderer = client.textRenderer;
             matrices.push();
-            matrices.translate(dx, dy + 1.7D * textScale, dz);
+            matrices.translate(dx, dy + 0.95D * textScale, dz);
             matrices.multiply(camera.getRotation());
             matrices.scale(0.04F * textScale, -0.04F * textScale, 0.04F * textScale);
             queue.submitText(
