@@ -493,7 +493,7 @@ public final class VeyraScreen extends Screen {
             case 62 -> Veyra.crosshairPlayerCorners=!Veyra.crosshairPlayerCorners;
             case 935 -> {Veyra.zoomToggleMode=!Veyra.zoomToggleMode;Veyra.zoomActive=false;VeyraSounds.select();}
             case 950 -> Veyra.zoomEasing=(Veyra.zoomEasing+1)%3;
-            case 800 -> Veyra.addWaypoint(net.minecraft.client.MinecraftClient.getInstance());
+            case 800 -> Veyra.addWaypointAtPlayer(net.minecraft.client.MinecraftClient.getInstance());
             case 801 -> Veyra.clearWaypoints();
             case 805 -> {Veyra.enabled[35]=!Veyra.enabled[35];if(Veyra.enabled[35])VeyraSounds.enable();else VeyraSounds.disable();}
             case 806 -> Veyra.waypointColorIndex=(Veyra.waypointColorIndex+1)%7;
