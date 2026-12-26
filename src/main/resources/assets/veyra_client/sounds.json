@@ -1,0 +1,7 @@
+{
+ "ui.menu_open":{"sounds":[{"name":"veyra_client:ui/menu_open"}]},
+ "ui.menu_close":{"sounds":[{"name":"veyra_client:ui/menu_close"}]},
+ "ui.click":{"sounds":[{"name":"veyra_client:ui/ui_click"}]},
+ "ui.module_on":{"sounds":[{"name":"veyra_client:ui/module_on"}]},
+ "ui.module_off":{"sounds":[{"name":"veyra_client:ui/module_off"}]}
+}

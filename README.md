@@ -3,7 +3,7 @@
 Fabric client mod for Minecraft Java 1.21.11, Java 21, Fabric Loader 0.18.6 or newer.
 
 ## Install
-Remove earlier Luma JARs from the instance's mods folder, then add the new JAR. Press Right Shift in game to open or close the compact module browser; change that key in Settings. Select a category, click a card to toggle it, and use Options for individual settings. Settings also control UI sounds, HUD scale and animation, and are saved to config/luma-client.properties.
+Remove earlier Veyra JARs from the instance's mods folder, then add the new JAR. Press Right Shift in game to open or close the compact module browser; change that key in Settings. Select a category, click a card to toggle it, and use Options for individual settings. Settings also control UI sounds, HUD scale and animation, and are saved to config/veyra-client.properties.
 
 The custom logo is included in the Fabric mod metadata for compatible mod menus. Illustrated module cards are bundled locally.
 
@@ -28,10 +28,10 @@ The client now includes eight additional optional modules:
 - **Item Durability** — remaining durability percentage of the held item.
 - **World Info** — current dimension, in-game day, and time.
 
-All eight are disabled by default and can be enabled separately in the Luma module browser. The modules are read-only HUD information; they do not automate player input or alter combat behavior.
+All eight are disabled by default and can be enabled separately in the Veyra module browser. The modules are read-only HUD information; they do not automate player input or alter combat behavior.
 
 
-## Luma 1.3.0 additions
+## Veyra 1.3.0 additions
 
 - **3D Skin** — renders the current player skin in the menu and as an optional in-game model.
 - **XP Info** — current experience level and progress percentage.
@@ -46,32 +46,32 @@ All eight are disabled by default and can be enabled separately in the Luma modu
 The original monochrome module browser remains intact, with a sliding tab indicator, brief staggered card entrance, and optional low-volume UI click sounds. Movable HUD widgets are not included in this release.
 
 
-## Luma 1.4.0 — core update
+## Veyra 1.4.0 — core update
 
-- Added a **Luma Client** button to the Minecraft title screen, so the module browser can be opened before entering a world.
+- Added a **Veyra Client** button to the Minecraft title screen, so the module browser can be opened before entering a world.
 - Added instant module search across names and descriptions.
-- Added an independent configurable keybind to every module. Bindings are stored in Luma's own config and do not register entries in Minecraft's Controls screen. Duplicate module bindings are cleared when a key is assigned; Right Shift remains reserved for opening Luma.
+- Added an independent configurable keybind to every module. Bindings are stored in Veyra's own config and do not register entries in Minecraft's Controls screen. Duplicate module bindings are cleared when a key is assigned; Right Shift remains reserved for opening Veyra.
 - Updated the existing UI palette to dark purple while preserving its layout and lightweight animation style.
 - Reworked Armor Durability into a right-side equipment panel with the actual equipped armor icons, remaining durability as current/max, percentage, and green/yellow/red status bar.
 - Improved the held-item durability readout to show remaining durability out of maximum durability.
 
-The 3D skin preview continues to use the active local player model when a world/player is loaded. On the title screen, Luma's browser is available, but no in-world player entity exists to render yet.
+The 3D skin preview continues to use the active local player model when a world/player is loaded. On the title screen, Veyra's browser is available, but no in-world player entity exists to render yet.
 
 
-## Luma 1.5.0 — visual and usability update
+## Veyra 1.5.0 — visual and usability update
 
 Build validation includes the remapped Fabric JAR; runtime testing is still required.
 
 - Added a compact icon-only shortcut in the top-right of the title screen and root Options screen; it does not appear in Video Settings or other submenus.
 - Added an Activated tab that filters the browser to enabled modules.
 - Added individual module accent colors, separate OFF/ON switch colors, animated state transitions, and distinct enable/disable sounds.
-- Made the local Luma player-list badge permanent; it is no longer a user-toggleable module.
+- Made the local Veyra player-list badge permanent; it is no longer a user-toggleable module.
 - Reworked Armor Durability into a small connected four-slot strip in the bottom-right.
 - Moved Keystrokes to the top-left and kept WASD plus Space while removing Shift.
 - Added Light Level and Jump Counter HUD modules.
 
 
-Luma 1.5.0 requires Fabric API and is built for Minecraft 1.21.11 with Java 21 or newer.
+Veyra 1.5.0 requires Fabric API and is built for Minecraft 1.21.11 with Java 21 or newer.
 
 
 ## Veyra Client 1.6.0
