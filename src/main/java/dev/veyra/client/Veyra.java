@@ -27,6 +27,19 @@ public final class Veyra {
     public static int crosshairPreset=0, crosshairColor=0;
     public static boolean crosshairPlayerCorners=true;
     public static final boolean[] moduleBackground=new boolean[NAMES.length], moduleAccent=new boolean[NAMES.length], moduleShadow=new boolean[NAMES.length];
+    public static final int[] moduleTextColors=new int[NAMES.length];
+    private static final int[] HUD_TEXT_COLORS={0xFFF0F0F0,0xFF55E7FF,0xFF55E878,0xFFFFD34E,0xFFFF6262,0xFFB77CFF,0xFFFFFFFF};
+    private static final String[] HUD_TEXT_COLOR_NAMES={"Auto","Cyan","Green","Gold","Red","Purple","White"};
+    public static int moduleTextColor(int module,int ping){
+        if(module<0||module>=moduleTextColors.length)return 0xFFF0F0F0;
+        int choice=Math.max(0,Math.min(HUD_TEXT_COLORS.length,moduleTextColors[module]));
+        if(choice==0)return module==11?pingColor(ping):0xFFF0F0F0;
+        return HUD_TEXT_COLORS[choice-1];
+    }
+    public static String moduleTextColorName(int module){
+        int choice=(module<0||module>=moduleTextColors.length)?0:Math.max(0,Math.min(HUD_TEXT_COLOR_NAMES.length-1,moduleTextColors[module]));
+        return HUD_TEXT_COLOR_NAMES[choice];
+    }
     private static boolean brightHeld, leftMouseHeld, rightMouseHeld;
     public static boolean zoomActive, freeLookActive, zoomToggleMode;
     public static float zoomFactor=4.0f, zoomSmooth=0.35f, zoomAmount, freeLookYaw, freeLookPitch;
@@ -146,6 +159,7 @@ public final class Veyra {
                 moduleBackground[i]=Boolean.parseBoolean(p.getProperty("module."+i+".background","true"));
                 moduleAccent[i]=Boolean.parseBoolean(p.getProperty("module."+i+".accent","true"));
                 moduleShadow[i]=Boolean.parseBoolean(p.getProperty("module."+i+".shadow","false"));
+                try { moduleTextColors[i]=Math.max(0,Math.min(HUD_TEXT_COLOR_NAMES.length-1,Integer.parseInt(p.getProperty("module."+i+".text.color","0")))); } catch(NumberFormatException ignored) { moduleTextColors[i]=0; }
             }
             moduleKeys[13]=GLFW.GLFW_KEY_UNKNOWN;
         } catch (Exception ignored) {}
@@ -184,29 +198,21 @@ public final class Veyra {
             p.setProperty("module."+i+".background",""+moduleBackground[i]);
             p.setProperty("module."+i+".accent",""+moduleAccent[i]);
             p.setProperty("module."+i+".shadow",""+moduleShadow[i]);
+            p.setProperty("module."+i+".text.color",Integer.toString(moduleTextColors[i]));
         }
         try {
             Files.createDirectories(FILE.getParent());
             try (var out = Files.newOutputStream(FILE)) { p.store(out, "Veyra Client"); }
         } catch (Exception ignored) {}
     }
-    // Refresh the displayed server latency on a one-second cadence.
-    private static long nextPingRefreshNanos;
-    private static int sampledPing=-1;
+    // Read the latest latency value maintained by Minecraft's active network handler.
+    // Do not add another one-second client-side cache on top of Minecraft's ping updates.
     public static int pingValue(){
-        long now=System.nanoTime();
-        if(now>=nextPingRefreshNanos){
-            nextPingRefreshNanos=now+1_000_000_000L;
-            MinecraftClient client=MinecraftClient.getInstance();
-            var handler=client.getNetworkHandler();
-            if(client.player==null || handler==null){sampledPing=-1;}
-            else{
-                var entry=handler.getPlayerListEntry(client.player.getUuid());
-                int latency=entry==null?-1:entry.getLatency();
-                sampledPing=latency>0?latency:-1;
-            }
-        }
-        return sampledPing;
+        MinecraftClient client=MinecraftClient.getInstance();
+        var handler=client.getNetworkHandler();
+        if(client.player==null || handler==null)return -1;
+        var entry=handler.getPlayerListEntry(client.player.getUuid());
+        return entry==null?-1:Math.max(-1,entry.getLatency());
     }
 
     public static void tick(MinecraftClient c) {
@@ -415,7 +421,6 @@ public final class Veyra {
         if(enabled[0] && brightStatus) {
             String text="Fullbright";
             d.fill(0,0,f.getWidth(text)+13,15,0xD0232830);
-            d.fill(0,0,2,15,0xFFBFC4CA);
             d.drawText(f,text,6,3,0xFFF0F5FA,false);
             y=18;
         }
@@ -526,8 +531,8 @@ public final class Veyra {
             float ms=0.75f + moduleScale[i]*1.25f;
             matrices.pushMatrix(); matrices.translate(0,y); matrices.scale(ms,ms);
             if(moduleBackground[i]) d.fill(0,0,w,15,0xD0232323);
-            if(moduleAccent[i]) d.fill(0,0,2,15,0xFFBFC4CA);
-            d.drawText(f,value,6,3,0xFFF0F0F0,moduleShadow[i]);
+            int pingForColor=i==11?pingValue():-1;
+            d.drawText(f,value,6,3,moduleTextColor(i,pingForColor),moduleShadow[i]);
             matrices.popMatrix();
             y += Math.round(18*ms);
         }
