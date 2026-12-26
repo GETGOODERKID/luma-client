@@ -421,7 +421,7 @@ public final class Veyra {
         if(enabled[0] && brightStatus) {
             String text="Fullbright";
             d.fill(0,0,f.getWidth(text)+13,15,0xD0232830);
-            d.drawText(f,text,6,3,0xFFF0F5FA,false);
+            d.drawText(f,text,6,3,moduleTextColor(0,-1),false);
             y=18;
         }
         for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && enabled[i]) {
