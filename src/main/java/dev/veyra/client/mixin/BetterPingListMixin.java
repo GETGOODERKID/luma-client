@@ -30,7 +30,7 @@ public abstract class BetterPingListMixin {
     @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/PlayerListHud;renderLatencyIcon(Lnet/minecraft/client/gui/DrawContext;IIILnet/minecraft/client/network/PlayerListEntry;)V"))
     private void veyra$renderNumericalPing(PlayerListHud hud, DrawContext context, int width, int x, int y, PlayerListEntry entry) {
         int ping = entry.getLatency();
-        String value = ping + "ms";
+        String value = ping < 0 ? "—" : ping + "ms";
         int valueWidth = client.textRenderer.getWidth(value);
         int textX = width + x - valueWidth + PING_TEXT_RENDER_OFFSET + PING_BARS_WIDTH;
         context.drawTextWithShadow(client.textRenderer, value, textX, y, Veyra.pingColor(ping));
