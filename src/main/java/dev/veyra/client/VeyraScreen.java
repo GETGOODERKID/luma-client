@@ -366,6 +366,8 @@ public final class VeyraScreen extends Screen {
             text(d,fit(Veyra.DESCRIPTIONS[detail],cw-60),cx+54,b+19,MUTED);
             optionY+=43;
             toggleRow(d,"Enabled","Module visibility",Veyra.enabled[detail],710);
+            if(detail>=1 && detail<=32 && detail!=13 && detail!=22 && detail!=30)
+                choiceRow(d,"Text color",Veyra.moduleTextColorName(detail),960);
             if(detail==0){
                 heading(d,"Fullbright settings");
                 toggleRow(d,"Pause light updates","Requires both light channels",Veyra.pauseLight,200);
@@ -394,7 +396,7 @@ public final class VeyraScreen extends Screen {
                 box(d,cx+3,optionY,cx+cw-4,optionY+32,5,CARD);
                 textLarge(d,status,cx+10,optionY+9,ping<0?MUTED:TEXT);
                 optionY+=39;
-                text(d,"Checks the latest server-reported latency once per second. The server still controls when a new measurement arrives.",cx+8,optionY+3,MUTED);
+                text(d,"Uses the latest latency sample received from the server, without an extra one-second HUD cache.",cx+8,optionY+3,MUTED);
                 optionY+=34;
             } else if(detail==6){
                 heading(d,"Crosshair presets");
@@ -440,7 +442,6 @@ public final class VeyraScreen extends Screen {
                 heading(d,"HUD appearance");
                 slider(d,"Module scale",String.format(java.util.Locale.ROOT,"%.2fx",0.75f+Veyra.moduleScale[detail]*1.25f),Veyra.moduleScale[detail],100+detail);
                 toggleRow(d,"Background","Draw a dark panel",Veyra.moduleBackground[detail],300+detail);
-                toggleRow(d,"Edge marker","Draw a left border",Veyra.moduleAccent[detail],400+detail);
                 toggleRow(d,"Text shadow","Add a text shadow",Veyra.moduleShadow[detail],500+detail);
             }
         } else {
@@ -505,6 +506,7 @@ public final class VeyraScreen extends Screen {
             case 951 -> Veyra.motionBlurPerformance = Veyra.motionBlurPerformance <= 20 ? 55
                 : Veyra.motionBlurPerformance <= 55 ? 80
                 : Veyra.motionBlurPerformance <= 80 ? 100 : 20;
+            case 960 -> {if(detail>=0 && detail<Veyra.moduleTextColors.length)Veyra.moduleTextColors[detail]=(Veyra.moduleTextColors[detail]+1)%7;}
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
             default -> {if(id>=0 && id<ART.length){Veyra.enabled[id]=!Veyra.enabled[id];if(Veyra.enabled[id])VeyraSounds.enable();else VeyraSounds.disable();}else VeyraSounds.click();}
