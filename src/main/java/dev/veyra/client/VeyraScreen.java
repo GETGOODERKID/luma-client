@@ -366,7 +366,7 @@ public final class VeyraScreen extends Screen {
             text(d,fit(Veyra.DESCRIPTIONS[detail],cw-60),cx+54,b+19,MUTED);
             optionY+=43;
             toggleRow(d,"Enabled","Module visibility",Veyra.enabled[detail],710);
-            if(detail>=1 && detail<=32 && detail!=13 && detail!=22 && detail!=30)
+            if(detail>=1 && detail<=32 && detail!=13 && detail!=22)
                 choiceRow(d,"Text color",Veyra.moduleTextColorName(detail),960);
             if(detail==0){
                 heading(d,"Fullbright settings");
