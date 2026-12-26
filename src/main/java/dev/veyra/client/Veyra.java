@@ -646,15 +646,17 @@ public final class Veyra {
         String facing=facingName;
         int labelWidth=c.textRenderer.getWidth(facing);
         d.fill(cx-labelWidth/2-3,cy+30,cx+labelWidth/2+4,cy+43,0xB0202732);
-        d.drawText(c.textRenderer,facing,cx-labelWidth/2,cy+33,0xFFEAF0F8,false);
+        d.drawText(c.textRenderer,facing,cx-labelWidth/2,cy+33,moduleTextColors[3]==0?0xFFEAF0F8:moduleTextColor(3,-1),false);
     }
 
     private static void drawFpsGraph(DrawContext d,MinecraftClient c) {
         int x=d.getScaledWindowWidth()-132, y=8, w=124, h=48;
         d.fill(x,y,x+w,y+h,0xD9181D25);
         d.fill(x,y,x+w,y+1,0xFF5688C9);
-        d.drawText(c.textRenderer,"FPS",x+6,y+5,0xFFE8EDF5,false);
-        d.drawText(c.textRenderer,Integer.toString(c.getCurrentFps()),x+w-30,y+5,0xFFFFFFFF,false);
+        int textColor=moduleTextColors[30]==0?0xFFE8EDF5:moduleTextColor(30,-1);
+        int graphColor=moduleTextColors[30]==0?0xFF80B8F2:textColor;
+        d.drawText(c.textRenderer,"FPS",x+6,y+5,textColor,false);
+        d.drawText(c.textRenderer,Integer.toString(c.getCurrentFps()),x+w-30,y+5,textColor,false);
         int max=60;
         for(int value:fpsSamples)max=Math.max(max,value);
         int base=y+h-6, graphH=27, bars=30, barW=3, gap=1;
@@ -663,7 +665,7 @@ public final class Veyra {
             int value=fpsSamples[index];
             int barHeight=value<=0?1:Math.max(1,Math.min(graphH,Math.round(value*(float)graphH/max)));
             int bx=x+6+i*(barW+gap);
-            d.fill(bx,base-barHeight,bx+barW,base,0xFF80B8F2);
+            d.fill(bx,base-barHeight,bx+barW,base,graphColor);
         }
     }
 
