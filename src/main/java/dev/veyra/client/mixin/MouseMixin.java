@@ -17,6 +17,7 @@ public class MouseMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         if (action == GLFW.GLFW_PRESS
                 && input.button() == GLFW.GLFW_MOUSE_BUTTON_MIDDLE
+                && Veyra.enabled[35]
                 && client.player != null && client.world != null
                 && client.currentScreen == null) {
             Veyra.addWaypoint(client);
