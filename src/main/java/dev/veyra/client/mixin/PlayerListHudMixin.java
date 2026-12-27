@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = PlayerListHud.class, remap = false)
 public abstract class PlayerListHudMixin {
     private static final Text VEYRA_BADGE =
-            Text.literal(" ✦").styled(style -> style.withColor(0xFFC47DFF).withBold(true));
+            Text.literal(" ✧✦").styled(style -> style.withColor(0xFFC47DFF).withBold(true));
 
     @Inject(method = "method_1918", at = @At("RETURN"), cancellable = true, remap = false)
     private void veyra$appendClientBadge(PlayerListEntry entry,
