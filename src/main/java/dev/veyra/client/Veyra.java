@@ -460,8 +460,12 @@ public final class Veyra {
         int y = 0;
         if(enabled[0] && brightStatus) {
             String text="Fullbright";
+            matrices.pushMatrix();
+            matrices.translate(hudElementX[0]*d.getScaledWindowWidth()/scale,hudElementY[0]*d.getScaledWindowHeight()/scale);
+            matrices.scale(hudElementScale[0],hudElementScale[0]);
             d.fill(0,0,f.getWidth(text)+13,15,0xD0232830);
             d.drawText(f,text,6,3,moduleTextColor(0,-1),false);
+            matrices.popMatrix();
             y=18;
         }
         for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 26 && i != 27 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && i != 37 && enabled[i]) {
@@ -884,11 +888,15 @@ public final class Veyra {
     }
     public static void crosshair(DrawContext d) {
         int x=d.getScaledWindowWidth()/2,y=d.getScaledWindowHeight()/2;
+        var m=d.getMatrices();m.pushMatrix();
+        m.translate(x+hudElementX[6]*d.getScaledWindowWidth(),y+hudElementY[6]*d.getScaledWindowHeight());
+        m.scale(hudElementScale[6],hudElementScale[6]);m.translate(-x,-y);
         crosshairAt(d,x,y,1);
         MinecraftClient client=MinecraftClient.getInstance();
         if(crosshairPlayerCorners && client.crosshairTarget instanceof EntityHitResult hit
                 && hit.getEntity() instanceof PlayerEntity target && target!=client.player){
             drawPlayerTargetCorners(d,x,y);
         }
+        m.popMatrix();
     }
 }
