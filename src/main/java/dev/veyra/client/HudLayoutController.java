@@ -140,13 +140,11 @@ public final class HudLayoutController {
             element.heightScale(clampScale(next));
         }
 
+        // Resizing changes dimensions only. Preserve the element's original
+        // top-left position even for right-anchored scoreboard/chat renderers.
         Bounds resized = element.bounds();
-        element.offsetX(left
-                ? clampOffset(startOffsetX + (startBounds.x() + (float) dx - resized.x()) / sw)
-                : startOffsetX);
-        element.offsetY(top
-                ? clampOffset(startOffsetY + (startBounds.y() + (float) dy - resized.y()) / sh)
-                : startOffsetY);
+        element.offsetX(clampOffset(startOffsetX + (startBounds.x() - resized.x()) / sw));
+        element.offsetY(clampOffset(startOffsetY + (startBounds.y() - resized.y()) / sh));
         return true;
     }
 
@@ -168,9 +166,9 @@ public final class HudLayoutController {
      * forgiving without making the pointer feel magnetically locked.
      */
     private int[] snapPosition(Element moving, int x, int y, int screenWidth, int screenHeight) {
-        int snappedX = Math.round(x / 2f) * 2;
-        int snappedY = Math.round(y / 2f) * 2;
-        int tolerance = 7;
+        int snappedX = Math.round(x / 3f) * 3;
+        int snappedY = Math.round(y / 3f) * 3;
+        int tolerance = 5;
         int movingW = moving.bounds().width();
         int movingH = moving.bounds().height();
         int bestX = tolerance + 1, bestY = tolerance + 1;
