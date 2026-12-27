@@ -59,8 +59,10 @@ public final class Veyra {
     public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f,scoreboardScale=1f,scoreboardWidthScale=1f,scoreboardHeightScale=1f;
     public static boolean scoreboardLocked=false;
     public static int scoreboardContentWidth=128,scoreboardContentHeight=150;
+    public static long scoreboardLastRenderNanos;
     public static void updateScoreboardBounds(net.minecraft.scoreboard.ScoreboardObjective objective){
         if(objective==null)return;
+        scoreboardLastRenderNanos=System.nanoTime();
         var renderer=MinecraftClient.getInstance().textRenderer;
         var entries=objective.getScoreboard().getScoreboardEntries(objective).stream()
             .filter(entry->!entry.hidden())
@@ -663,15 +665,66 @@ public final class Veyra {
         if(enabled[14]) { pushHudElement(d,14,10,10); drawKeystrokes(d,c); d.getMatrices().popMatrix(); }
         if(enabled[16]) { pushHudElement(d,16,d.getScaledWindowWidth()-144,d.getScaledWindowHeight()-53); drawArmorDurability(d,c); d.getMatrices().popMatrix(); }
         if(enabled[22]) {
-            int previewX=d.getScaledWindowWidth()-74,previewY=d.getScaledWindowHeight()-140;
-            pushHudElement(d,22,previewX,previewY);
-            drawSkin(d,c,previewX,previewY,d.getScaledWindowWidth()-14,d.getScaledWindowHeight()-60,34,0,0);
-            d.getMatrices().popMatrix();
+            // InventoryScreen.drawEntity renders through Minecraft's entity GUI path,
+            // not the ordinary DrawContext matrix stack. Pass it the transformed
+            // screen-space rectangle directly so the editor and the rendered model
+            // always use the same coordinates.
+            int sw=d.getScaledWindowWidth(),sh=d.getScaledWindowHeight();
+            int anchorX=sw-74,anchorY=sh-140;
+            float sx=hudElementScale[22]*hudElementWidthScale[22];
+            float sy=hudElementScale[22]*hudElementHeightScale[22];
+            int x=Math.round(anchorX+hudElementX[22]*sw);
+            int y=Math.round(anchorY+hudElementY[22]*sh);
+            int w=Math.max(1,Math.round(60*sx));
+            int h=Math.max(1,Math.round(80*sy));
+            int size=Math.max(8,Math.round(34*Math.min(sx,sy)));
+            drawSkin(d,c,x,y,x+w,y+h,size,0,0);
         }
         if(enabled[30]) { pushHudElement(d,30,d.getScaledWindowWidth()-132,8); drawFpsGraph(d,c); d.getMatrices().popMatrix(); }
         if(enabled[17]) { pushHudElement(d,17,d.getScaledWindowWidth()-130,8); drawPotionTimers(d,c); d.getMatrices().popMatrix(); }
         if(enabled[27]) { pushHudElement(d,27,d.getScaledWindowWidth()/2-91,d.getScaledWindowHeight()-39); drawFoodHud(d,c); d.getMatrices().popMatrix(); }
         if(enabled[26]) { pushHudElement(d,26,8,8); drawBlockInfo(d,c); d.getMatrices().popMatrix(); }
+    }
+
+    /**
+     * Draw a sample sidebar while editing if the server is not currently drawing one.
+     * The sample uses the exact same origin and transform as HudMixin's vanilla sidebar
+     * wrapper, so its selection rectangle remains aligned with the live scoreboard.
+     */
+    public static void drawScoreboardEditorPreview(DrawContext d){
+        if(System.nanoTime()-scoreboardLastRenderNanos<200_000_000L)return;
+        MinecraftClient c=MinecraftClient.getInstance();
+        if(c.player==null)return;
+        String title="Veyra Scoreboard";
+        String[] names={"Veyra Player","Example Player","Another Player","Fourth Player"};
+        String[] scores={"120","84","32","8"};
+        int nameWidth=0,scoreWidth=0;
+        for(int i=0;i<names.length;i++){
+            nameWidth=Math.max(nameWidth,c.textRenderer.getWidth(names[i]));
+            scoreWidth=Math.max(scoreWidth,c.textRenderer.getWidth(scores[i]));
+        }
+        scoreboardContentWidth=Math.max(c.textRenderer.getWidth(title),nameWidth+scoreWidth+12);
+        scoreboardContentHeight=(names.length+1)*9+12;
+        int sw=d.getScaledWindowWidth(),sh=d.getScaledWindowHeight();
+        int boxWidth=scoreboardContentWidth+8;
+        int x=sw-boxWidth,y=sh/2-scoreboardContentHeight/2;
+        var matrices=d.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(sw+scoreboardOffsetX*sw,scoreboardOffsetY*sh);
+        matrices.scale(scoreboardScale*scoreboardWidthScale,scoreboardScale*scoreboardHeightScale);
+        matrices.translate(-sw,0);
+        d.fill(x-2,y-2,x+boxWidth,y+scoreboardContentHeight,0x990E131B);
+        d.fill(x-2,y-2,x+boxWidth,y-1,0xFFB77CFF);
+        d.fill(x-2,y+10,x+boxWidth,y+11,0x704F5B6D);
+        int titleX=x+(boxWidth-c.textRenderer.getWidth(title))/2;
+        d.drawText(c.textRenderer,title,titleX,y+2,0xFFF3F6FA,false);
+        for(int i=0;i<names.length;i++){
+            int rowY=y+14+i*9;
+            d.drawText(c.textRenderer,names[i],x+4,rowY,0xFFE5EAF2,false);
+            int scoreX=x+boxWidth-4-c.textRenderer.getWidth(scores[i]);
+            d.drawText(c.textRenderer,scores[i],scoreX,rowY,0xFFFF6A6A,false);
+        }
+        matrices.popMatrix();
     }
 
     /** Exact live text used by the HUD editor to size the outline around text modules. */
