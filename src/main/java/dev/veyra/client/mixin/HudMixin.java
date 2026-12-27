@@ -18,6 +18,7 @@ public class HudMixin {
 
  @Inject(method="method_1757",at=@At("HEAD"),remap=false)
  private void veyra$scoreboardPosition(DrawContext d,net.minecraft.scoreboard.ScoreboardObjective objective,CallbackInfo ci){
+  Veyra.updateScoreboardBounds(objective);
   d.getMatrices().pushMatrix();
   float sw=d.getScaledWindowWidth();
   d.getMatrices().translate(sw+Veyra.scoreboardOffsetX*sw,Veyra.scoreboardOffsetY*d.getScaledWindowHeight());
