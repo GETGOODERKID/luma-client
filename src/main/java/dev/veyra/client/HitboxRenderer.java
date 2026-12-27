@@ -1,164 +1,50 @@
 package dev.veyra.client;
 
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-
 import java.util.List;
 
-/** Lightweight Veyra-owned entity hitbox renderer; it does not toggle Minecraft's F3+B debug mode. */
+/** Clean, depth-tested wireframe entity hitboxes. */
 public final class HitboxRenderer {
-    private static final RenderLayer LAYER = createLayer();
-    private static final double MAX_DISTANCE = 48.0D;
-    private static final float EDGE = 0.009F;
-
-    private HitboxRenderer() {}
-
-    private static RenderLayer createLayer() {
-        RenderPipeline pipeline = RenderPipeline.builder(
-                dev.veyra.client.mixin.RenderPipelinesAccessor.getPositionColorSnippet())
-                .withLocation(Identifier.of("veyra_client", "hitbox_wire"))
-                .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                .withCull(false)
-                .build();
-        return dev.veyra.client.mixin.RenderLayerInvoker.invoke(
-                "veyra_hitbox_wire",
-                RenderSetup.builder(pipeline).translucent().build()
-        );
-    }
-
-    public static void register() {
-        WorldRenderEvents.END_MAIN.register(HitboxRenderer::render);
-    }
-
-    private static void render(WorldRenderContext context) {
-        Veyra.load();
-        if (!Veyra.enabled[37]) return;
-
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.world == null) return;
-
-        var camera = client.gameRenderer.getCamera();
-        if (camera == null) return;
-        Vec3d cameraPos = camera.getCameraPos();
-        Box search = new Box(
-                cameraPos.x - MAX_DISTANCE, cameraPos.y - MAX_DISTANCE, cameraPos.z - MAX_DISTANCE,
-                cameraPos.x + MAX_DISTANCE, cameraPos.y + MAX_DISTANCE, cameraPos.z + MAX_DISTANCE
-        );
-        List<Entity> entities = client.world.getEntitiesByClass(Entity.class, search, Entity::isAlive);
-        var queue = context.commandQueue();
-        var matrices = context.matrices();
-        if (queue == null || matrices == null) return;
-
-        Entity targeted = client.crosshairTarget instanceof EntityHitResult hit ? hit.getEntity() : null;
-        for (Entity entity : entities) {
-            if (entity == client.player && client.options.getPerspective().isFirstPerson()) continue;
-            if (entity.squaredDistanceTo(cameraPos) > MAX_DISTANCE * MAX_DISTANCE) continue;
-
-            Box bounds = entity.getBoundingBox().offset(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-            int color = colorFor(entity, entity == targeted);
-            float red = ((color >>> 16) & 255) / 255.0F;
-            float green = ((color >>> 8) & 255) / 255.0F;
-            float blue = (color & 255) / 255.0F;
-
-            matrices.push();
-            queue.submitCustom(matrices, LAYER, (entry, consumer) -> {
-                drawWireBox(entry, consumer, bounds, red, green, blue, 0.96F);
-                if (Veyra.hitboxEyeLine && entity instanceof LivingEntity living) {
-                    drawLookDirection(entry, consumer, living, cameraPos);
-                }
-            });
-            matrices.pop();
-        }
-    }
-
-    private static int colorFor(Entity entity, boolean targeted) {
-        if (targeted) return 0xFFFFC857;
-        if (entity instanceof PlayerEntity) return 0xFF55DFFF;
-        if (entity instanceof HostileEntity) return 0xFFFF626D;
-        if (entity instanceof PassiveEntity) return 0xFF63E6A1;
-        if (entity instanceof ItemEntity) return 0xFFB68CFF;
-        return 0xFFE5EAF2;
-    }
-
-    private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry matrices,
-                                    VertexConsumer consumer, Box box,
-                                    float red, float green, float blue, float alpha) {
-        double x1=box.minX, y1=box.minY, z1=box.minZ;
-        double x2=box.maxX, y2=box.maxY, z2=box.maxZ;
-        double t=EDGE;
-
-        for (double y : new double[]{y1,y2})
-            for (double z : new double[]{z1,z2})
-                prism(consumer,matrices,x1,y-t,z-t,x2,y+t,z+t,red,green,blue,alpha);
-        for (double x : new double[]{x1,x2})
-            for (double z : new double[]{z1,z2})
-                prism(consumer,matrices,x-t,y1,z-t,x+t,y2,z+t,red,green,blue,alpha);
-        for (double x : new double[]{x1,x2})
-            for (double y : new double[]{y1,y2})
-                prism(consumer,matrices,x-t,y-t,z1,x+t,y+t,z2,red,green,blue,alpha);
-    }
-
-    private static void drawLookDirection(net.minecraft.client.util.math.MatrixStack.Entry matrices,
-                                          VertexConsumer consumer, LivingEntity entity, Vec3d cameraPos) {
-        Vec3d start=entity.getEyePos().subtract(cameraPos);
-        Vec3d direction=entity.getRotationVec(1.0F).normalize().multiply(0.72D);
-        Vec3d end=start.add(direction);
-        Vec3d side=direction.crossProduct(new Vec3d(0,1,0));
-        if(side.lengthSquared()<1.0E-5D)side=new Vec3d(1,0,0);
-        side=side.normalize().multiply(0.012D);
-        Vec3d a=start.add(side), b=start.subtract(side), c=end.subtract(side), d=end.add(side);
-        quad(consumer,matrices,
-                (float)a.x,(float)a.y,(float)a.z,
-                (float)b.x,(float)b.y,(float)b.z,
-                (float)c.x,(float)c.y,(float)c.z,
-                (float)d.x,(float)d.y,(float)d.z,
-                1.0F,0.79F,0.34F,0.96F);
-    }
-
-    private static void prism(VertexConsumer consumer, net.minecraft.client.util.math.MatrixStack.Entry m,
-                              double x1,double y1,double z1,double x2,double y2,double z2,
-                              float r,float g,float b,float a) {
-        quad(consumer,m,(float)x1,(float)y1,(float)z1,(float)x2,(float)y1,(float)z1,
-                (float)x2,(float)y2,(float)z1,(float)x1,(float)y2,(float)z1,r,g,b,a);
-        quad(consumer,m,(float)x1,(float)y1,(float)z2,(float)x1,(float)y2,(float)z2,
-                (float)x2,(float)y2,(float)z2,(float)x2,(float)y1,(float)z2,r,g,b,a);
-        quad(consumer,m,(float)x1,(float)y1,(float)z1,(float)x1,(float)y1,(float)z2,
-                (float)x2,(float)y1,(float)z2,(float)x2,(float)y1,(float)z1,r,g,b,a);
-        quad(consumer,m,(float)x1,(float)y2,(float)z1,(float)x2,(float)y2,(float)z1,
-                (float)x2,(float)y2,(float)z2,(float)x1,(float)y2,(float)z2,r,g,b,a);
-        quad(consumer,m,(float)x1,(float)y1,(float)z1,(float)x1,(float)y2,(float)z1,
-                (float)x1,(float)y2,(float)z2,(float)x1,(float)y1,(float)z2,r,g,b,a);
-        quad(consumer,m,(float)x2,(float)y1,(float)z1,(float)x2,(float)y1,(float)z2,
-                (float)x2,(float)y2,(float)z2,(float)x2,(float)y2,(float)z1,r,g,b,a);
-    }
-
-    private static void quad(VertexConsumer consumer, net.minecraft.client.util.math.MatrixStack.Entry matrices,
-                             float x1,float y1,float z1,float x2,float y2,float z2,
-                             float x3,float y3,float z3,float x4,float y4,float z4,
-                             float red,float green,float blue,float alpha) {
-        consumer.vertex(matrices,x1,y1,z1).color(red,green,blue,alpha);
-        consumer.vertex(matrices,x2,y2,z2).color(red,green,blue,alpha);
-        consumer.vertex(matrices,x3,y3,z3).color(red,green,blue,alpha);
-        consumer.vertex(matrices,x1,y1,z1).color(red,green,blue,alpha);
-        consumer.vertex(matrices,x3,y3,z3).color(red,green,blue,alpha);
-        consumer.vertex(matrices,x4,y4,z4).color(red,green,blue,alpha);
-    }
-
+ private static final double MAX_DISTANCE=48.0D;
+ private HitboxRenderer(){}
+ public static void register(){WorldRenderEvents.END_MAIN.register(HitboxRenderer::render);}
+ private static void render(WorldRenderContext context){
+  Veyra.load(); if(!Veyra.enabled[37])return;
+  MinecraftClient client=MinecraftClient.getInstance(); if(client.player==null||client.world==null)return;
+  var camera=client.gameRenderer.getCamera(); if(camera==null)return; Vec3d pos=camera.getCameraPos();
+  Box search=new Box(pos.x-MAX_DISTANCE,pos.y-MAX_DISTANCE,pos.z-MAX_DISTANCE,pos.x+MAX_DISTANCE,pos.y+MAX_DISTANCE,pos.z+MAX_DISTANCE);
+  List<Entity> entities=client.world.getEntitiesByClass(Entity.class,search,Entity::isAlive);
+  var queue=context.commandQueue(); var matrices=context.matrices(); if(queue==null||matrices==null)return;
+  int color=Veyra.hitboxColor(); float r=((color>>>16)&255)/255f,g=((color>>>8)&255)/255f,b=(color&255)/255f;
+  for(Entity entity:entities){
+   if(entity==client.player&&client.options.getPerspective().isFirstPerson())continue;
+   if(entity.squaredDistanceTo(pos)>MAX_DISTANCE*MAX_DISTANCE)continue;
+   Box box=entity.getBoundingBox().offset(-pos.x,-pos.y,-pos.z); matrices.push();
+   queue.submitCustom(matrices,RenderLayer.getLines(),(entry,consumer)->{
+    drawBox(entry,consumer,box,r,g,b);
+    if(Veyra.hitboxEyeLine&&entity instanceof LivingEntity living)drawLook(entry,consumer,living,pos,r,g,b);
+   }); matrices.pop();
+  }
+ }
+ private static void drawBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b){
+  double a=q.minX,c=q.minY,d=q.minZ,x=q.maxX,y=q.maxY,z=q.maxZ;
+  line(m,v,a,c,d,x,c,d,r,g,b); line(m,v,a,c,d,a,c,z,r,g,b); line(m,v,x,c,d,x,c,z,r,g,b); line(m,v,a,c,z,x,c,z,r,g,b);
+  line(m,v,a,y,d,x,y,d,r,g,b); line(m,v,a,y,d,a,y,z,r,g,b); line(m,v,x,y,d,x,y,z,r,g,b); line(m,v,a,y,z,x,y,z,r,g,b);
+  line(m,v,a,c,d,a,y,d,r,g,b); line(m,v,x,c,d,x,y,d,r,g,b); line(m,v,a,c,z,a,y,z,r,g,b); line(m,v,x,c,z,x,y,z,r,g,b);
+ }
+ private static void drawLook(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,LivingEntity e,Vec3d pos,float r,float g,float b){
+  Vec3d a=e.getEyePos().subtract(pos),z=a.add(e.getRotationVec(1f).normalize().multiply(.72)); line(m,v,a.x,a.y,a.z,z.x,z.y,z.z,r,g,b);
+ }
+ private static void line(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,double x,double y,double z,double a,double b,double c,float r,float g,float blue){
+  v.vertex(m,(float)x,(float)y,(float)z).color(r,g,blue,1f); v.vertex(m,(float)a,(float)b,(float)c).color(r,g,blue,1f);
+ }
 }
