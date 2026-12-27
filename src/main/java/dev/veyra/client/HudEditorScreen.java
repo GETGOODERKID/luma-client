@@ -120,13 +120,13 @@ public final class HudEditorScreen extends Screen {
                 w=shown==0?24:widest+6;h=shown==0?14:(shown-1)*17+14;
                 x=sw-10-w;y=8;
             }
-            case 22 -> {x=sw-48;y=8;w=40;h=50;}
+            case 22 -> {x=sw-74;y=sh-140;w=60;h=80;}
             case 26 -> {x=8;y=8;w=136;h=32;}
             case 30 -> {x=sw-132;y=8;w=124;h=48;}
             default -> {x=8;y=8;w=80;h=20;}
         }
         // pushHudElement scales around each module's original anchor point.
-        int anchorX=switch(id){case 3->sw-60;case 14->10;case 16->sw-144;case 22->sw-48;case 30->sw-132;case 17->sw-130;case 26->8;default->x;};
+        int anchorX=switch(id){case 3->sw-60;case 14->10;case 16->sw-144;case 22->sw-74;case 30->sw-132;case 17->sw-130;case 26->8;default->x;};
         int anchorY=switch(id){case 3->26;case 14->10;case 16->sh-53;case 22,17,30,26->8;default->y;};
         float sx=scale*widthScale(id),sy=scale*heightScale(id);
         x=Math.round(anchorX+Veyra.hudElementX[id]*sw+(x-anchorX)*sx);
@@ -205,7 +205,8 @@ public final class HudEditorScreen extends Screen {
         // Circular 15px targets; choose the closest corner to avoid ambiguous edge hits.
         double[][] corners={{b.x,b.y},{b.x+b.w,b.y},{b.x,b.y+b.h},{b.x+b.w,b.y+b.h}};
         int[] edges={5,6,9,10};
-        double best=15.0*15.0;int result=0;
+        double radius=Math.min(7.0,Math.max(3.0,Math.min(b.w,b.h)*0.25));
+        double best=radius*radius;int result=0;
         for(int i=0;i<corners.length;i++){
             double dx=mx-corners[i][0],dy=my-corners[i][1],distance=dx*dx+dy*dy;
             if(distance<=best){best=distance;result=edges[i];}
