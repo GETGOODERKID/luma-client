@@ -103,7 +103,18 @@ public final class HudEditorScreen extends Screen {
             case 3 -> {x=sw-62;y=18;w=54;h=66;}
             case 14 -> {x=10;y=10;w=64;h=58;}
             case 16 -> {x=sw-152;y=sh-53;w=144;h=45;}
-            case 17 -> {x=sw-130;y=8;w=122;h=136;}
+            case 17 -> {
+                int widest=0,shown=0;
+                var client=MinecraftClient.getInstance();
+                if(client.player!=null)for(var effect:client.player.getStatusEffects()){
+                    int ticks=effect.getDuration();
+                    String timer=ticks<0?"∞":String.format(java.util.Locale.ROOT,"%d:%02d",ticks/1200,(ticks/20)%60);
+                    widest=Math.max(widest,textRenderer.getWidth(timer));
+                    if(++shown>=8)break;
+                }
+                w=shown==0?24:widest+6;h=shown==0?14:(shown-1)*17+14;
+                x=sw-10-w;y=8;
+            }
             case 22 -> {x=sw-48;y=8;w=40;h=50;}
             case 26 -> {x=8;y=8;w=136;h=32;}
             case 30 -> {x=sw-132;y=8;w=124;h=48;}
