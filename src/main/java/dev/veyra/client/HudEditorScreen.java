@@ -72,10 +72,11 @@ public final class HudEditorScreen extends Screen {
         if(id==38){
             float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
             float sy=Veyra.scoreboardScale*Veyra.scoreboardHeightScale;
-            // Matches HudMixin's translate -> scale -> translate(-screenWidth, 0) transform.
-            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-130*sx);
-            y=Math.round(8*sy+Veyra.scoreboardOffsetY*sh);
-            return new Bounds(x,y,Math.max(1,Math.round(128*sx)),Math.max(1,Math.round(150*sy)));
+            int contentW=Veyra.scoreboardContentWidth,contentH=Veyra.scoreboardContentHeight;
+            // Vanilla's sidebar is right-aligned and vertically centered; mirror its real content size.
+            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+4)*sx);
+            y=Math.round((sh/2f-contentH/2f)*sy+Veyra.scoreboardOffsetY*sh);
+            return new Bounds(x,y,Math.max(1,Math.round((contentW+8)*sx)),Math.max(1,Math.round(contentH*sy)));
         }
         float scale=Veyra.hudElementScale[id];
         if(id==0){
