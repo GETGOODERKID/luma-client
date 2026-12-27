@@ -22,7 +22,7 @@ public final class HitboxRenderer {
     private HitboxRenderer(){}
 
     private static RenderLayer createLayer(){
-        var pipeline=net.minecraft.client.render.RenderPipeline.builder(dev.veyra.client.mixin.RenderPipelinesAccessor.getPositionColorSnippet())
+        var pipeline=com.mojang.blaze3d.pipeline.RenderPipeline.builder(dev.veyra.client.mixin.RenderPipelinesAccessor.getPositionColorSnippet())
                 .withLocation(Identifier.of("veyra_client","hitbox_wire"))
                 .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST)
                 .withCull(false).build();
