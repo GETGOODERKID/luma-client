@@ -30,13 +30,14 @@ public abstract class ModelCuboidDataMixin {
         int textureHeight=args.get(13);
         if(textureWidth!=64||textureHeight!=64)return;
 
-        boolean selected =
-            (u==32&&v==0&&Veyra.skinLayerHead)
-            ||(u==16&&v==32&&Veyra.skinLayerJacket)
-            ||(u==48&&v==48&&Veyra.skinLayerLeftSleeve)
-            ||(u==40&&v==32&&Veyra.skinLayerRightSleeve)
-            ||(u==0&&v==48&&Veyra.skinLayerLeftPants)
-            ||(u==0&&v==32&&Veyra.skinLayerRightPants);
+        float sizeX=args.get(5),sizeY=args.get(6),sizeZ=args.get(7);
+        boolean head=u==32&&v==0&&sizeX==8f&&sizeY==8f&&sizeZ==8f&&Veyra.skinLayerHead;
+        boolean jacket=u==16&&v==32&&sizeX==8f&&sizeY==12f&&sizeZ==4f&&Veyra.skinLayerJacket;
+        boolean leftSleeve=u==48&&v==48&&(sizeX==3f||sizeX==4f)&&sizeY==12f&&sizeZ==4f&&Veyra.skinLayerLeftSleeve;
+        boolean rightSleeve=u==40&&v==32&&(sizeX==3f||sizeX==4f)&&sizeY==12f&&sizeZ==4f&&Veyra.skinLayerRightSleeve;
+        boolean leftPants=u==0&&v==48&&sizeX==4f&&sizeY==12f&&sizeZ==4f&&Veyra.skinLayerLeftPants;
+        boolean rightPants=u==0&&v==32&&sizeX==4f&&sizeY==12f&&sizeZ==4f&&Veyra.skinLayerRightPants;
+        boolean selected=head||jacket||leftSleeve||rightSleeve||leftPants||rightPants;
         if(!selected)return;
 
         float depth=Veyra.skinLayerDepth;
