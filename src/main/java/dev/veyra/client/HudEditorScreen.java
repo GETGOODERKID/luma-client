@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.input.KeyInput;
@@ -67,10 +68,13 @@ public final class HudEditorScreen extends Screen {
     private Bounds bounds(int id){
         int sw=width,sh=height,x,y,w,h;
         if(id==39){
+            var options=MinecraftClient.getInstance().options;
+            int chatWidth=ChatHud.getWidth(options.getChatWidth().getValue());
+            int chatHeight=ChatHud.getHeight(options.getChatHeightUnfocused().getValue());
             float sx=Veyra.chatScaleX,sy=Veyra.chatScaleY;
             x=Math.round(Veyra.chatOffsetX*sw);
-            y=Math.round(sh-130*sy+Veyra.chatOffsetY*sh);
-            return new Bounds(x,y,Math.max(1,Math.round(320*sx)),Math.max(1,Math.round(90*sy)));
+            y=Math.round(sh-40*sy-chatHeight*sy+Veyra.chatOffsetY*sh);
+            return new Bounds(x,y,Math.max(1,Math.round(chatWidth*sx)),Math.max(1,Math.round(chatHeight*sy)));
         }
         if(id==38){
             float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
@@ -78,7 +82,7 @@ public final class HudEditorScreen extends Screen {
             int contentW=Veyra.scoreboardContentWidth,contentH=Veyra.scoreboardContentHeight;
             // Vanilla's sidebar is right-aligned and vertically centered; mirror its real content size.
             x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+8)*sx);
-            y=Math.round((sh/2f-contentH/2f)*sy+Veyra.scoreboardOffsetY*sh);
+            y=Math.round(sh/2f-contentH/2f*sy+Veyra.scoreboardOffsetY*sh);
             return new Bounds(x,y,Math.max(1,Math.round((contentW+8)*sx)),Math.max(1,Math.round(contentH*sy)));
         }
         float scale=Veyra.hudElementScale[id];
@@ -201,14 +205,14 @@ public final class HudEditorScreen extends Screen {
         d.fill(x-1,y-1,x+2,y+2,ACCENT);
     }
     private int hitResize(Bounds b,double mx,double my){
-        // Circular 15px targets; choose the closest corner to avoid ambiguous edge hits.
-        double[][] corners={{b.x,b.y},{b.x+b.w,b.y},{b.x,b.y+b.h},{b.x+b.w,b.y+b.h}};
-        int[] edges={5,6,9,10};
-        double radius=Math.min(7.0,Math.max(3.0,Math.min(b.w,b.h)*0.25));
-        double best=radius*radius;int result=0;
-        for(int i=0;i<corners.length;i++){
-            double dx=mx-corners[i][0],dy=my-corners[i][1],distance=dx*dx+dy*dy;
-            if(distance<=best){best=distance;result=edges[i];}
+        // Corners take priority; edge midpoints provide independent width/height resizing.
+        double[][] points={{b.x,b.y},{b.x+b.w,b.y},{b.x,b.y+b.h},{b.x+b.w,b.y+b.h},
+                {b.x+b.w/2.0,b.y},{b.x+b.w/2.0,b.y+b.h},{b.x,b.y+b.h/2.0},{b.x+b.w,b.y+b.h/2.0}};
+        int[] masks={5,6,9,10,4,8,1,2};
+        double radius=8.0,best=radius*radius;int result=0;
+        for(int i=0;i<points.length;i++){
+            double dx=mx-points[i][0],dy=my-points[i][1],distance=dx*dx+dy*dy;
+            if(distance<=best){best=distance;result=masks[i];}
         }
         return result;
     }
@@ -228,14 +232,18 @@ public final class HudEditorScreen extends Screen {
             outline(d,b,(id==selected||id==38)?ACCENT:0x887C91A8);
             if(id==selected){
                 handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
+                handle(d,b.x+b.w/2,b.y);handle(d,b.x+b.w/2,b.y+b.h);
+                handle(d,b.x,b.y+b.h/2);handle(d,b.x+b.w,b.y+b.h/2);
             }
         }
         if(selected>=0){
-            int toolbarY=32, lockX=8, homeX=Math.min(width-43,38+textRenderer.getWidth(selectedName())+6);
-            d.fill(lockX,toolbarY,lockX+24,toolbarY+20,PANEL);
-            drawLock(d,lockX+5,toolbarY+1,locked());
-            d.drawText(textRenderer,selectedName(),lockX+29,toolbarY+6,WHITE,false);
-            if(!locked()) button(d,homeX,toolbarY,35,20,"HOME",mx>=homeX&&mx<homeX+35&&my>=toolbarY&&my<toolbarY+20);
+            int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
+            d.fill(toolbarX,toolbarY,toolbarX+210,toolbarY+22,0xE5101722);
+            d.fill(toolbarX,toolbarY,toolbarX+210,toolbarY+1,ACCENT);
+            d.fill(lockX+2,toolbarY+1,lockX+24,toolbarY+21,PANEL);
+            drawLock(d,lockX+6,toolbarY+2,locked());
+            d.drawText(textRenderer,selectedName(),toolbarX+31,toolbarY+7,WHITE,false);
+            if(!locked()) button(d,homeX,toolbarY+1,42,20,"HOME",mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21);
         }
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
         button(d,modsX,8,58,17,"MODS",mx>=modsX&&mx<modsX+58&&my>=8&&my<25);
@@ -267,9 +275,9 @@ public final class HudEditorScreen extends Screen {
         }
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
         if(selected>=0){
-            int toolbarY=32, lockX=8, homeX=Math.min(width-43,38+textRenderer.getWidth(selectedName())+6);
-            if(mx>=lockX&&mx<lockX+24&&my>=toolbarY&&my<toolbarY+20){setLocked(!locked());Veyra.save();return true;}
-            if(!locked()&&mx>=homeX&&mx<homeX+35&&my>=toolbarY&&my<toolbarY+20){reset();return true;}
+            int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
+            if(mx>=lockX+2&&mx<lockX+26&&my>=toolbarY+1&&my<toolbarY+21){setLocked(!locked());Veyra.save();return true;}
+            if(!locked()&&mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21){reset();return true;}
             Bounds chosen=bounds(selected);int handle=hitResize(chosen,mx,my);
             if(handle!=0){
                 if(locked())return true;
