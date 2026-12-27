@@ -607,17 +607,24 @@ public final class Veyra {
         }
     }
 
+    // Drumstick silhouette, mirrored to match the vanilla HUD's facing direction.
     private static final int[][] FOOD_ICON={
-        {0,0,0,0,1,1,0,0,0},{0,0,0,1,1,1,1,0,0},{0,0,1,1,1,1,1,1,0},
-        {0,1,1,1,1,1,1,1,0},{1,1,1,1,1,1,1,0,0},{1,1,1,1,1,0,0,0,0},
-        {0,1,1,1,0,0,0,0,0},{0,0,1,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0}
+        {0,0,0,1,1,0,0,0,0},{0,0,1,1,1,1,0,0,0},{0,1,1,1,1,1,1,0,0},
+        {0,1,1,1,1,1,1,1,0},{0,0,1,1,1,1,1,1,1},{0,0,0,0,1,1,1,1,1},
+        {0,0,0,0,0,1,1,1,0},{0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,0}
     };
     private static void drawFoodPoint(DrawContext d,int right,int y,int point,int color){
-        if(point<0||point>=20)return; int icon=point/2,x=right-9-icon*8; boolean left=(point&1)==0;
+        if(point<0||point>=20)return;
+        int icon=point/2,x=right-9-icon*8;
+        // Vanilla's even food point is the right half; odd is the left half.
+        boolean rightHalf=(point&1)==0;
         for(int py=0;py<9;py++)for(int px=0;px<9;px++){
-            if(FOOD_ICON[py][px]==0||(left?px>=4:px<4))continue; boolean edge=false;
-            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int nx=px+dx,ny=py+dy;
-                if(nx<0||ny<0||nx>=9||ny>=9||FOOD_ICON[ny][nx]==0)edge=true;}
+            if(FOOD_ICON[py][px]==0||(rightHalf?px<4:px>=5))continue;
+            boolean edge=false;
+            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
+                int nx=px+dx,ny=py+dy;
+                if(nx<0||ny<0||nx>=9||ny>=9||FOOD_ICON[ny][nx]==0)edge=true;
+            }
             if(edge)d.fill(x+px,y+py,x+px+1,y+py+1,color);
         }
     }
