@@ -607,7 +607,7 @@ public final class Veyra {
             try { exhaustion=((dev.veyra.client.mixin.HungerManagerAccessor)hunger).veyra$getExhaustion(); }
             catch(Throwable ignored) {}
             int left=center+10,width=81;
-            d.fill(left,foodY-4,left+width,foodY-2,0xA0181B22);
+            // Removed the grey exhaustion-bar track above the food icons.
             int fill=Math.round(width*Math.max(0f,Math.min(1f,exhaustion/4f)));
             if(fill>0)d.fill(left,foodY-4,left+fill,foodY-2,0xFFFFB84D);
         }
