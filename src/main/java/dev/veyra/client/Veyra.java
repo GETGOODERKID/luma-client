@@ -56,7 +56,7 @@ public final class Veyra {
     public static boolean hitboxEyeLine=false;
     public static final float[] hudElementX=new float[NAMES.length], hudElementY=new float[NAMES.length], hudElementScale=new float[NAMES.length];
     public static final boolean[] hudElementLocked=new boolean[NAMES.length];
-    public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f;
+    public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f,scoreboardScale=1f;
     public static boolean scoreboardLocked=false;
     static { java.util.Arrays.fill(hudElementScale,1.0f); }
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
@@ -180,6 +180,7 @@ public final class Veyra {
             scoreboardOffsetX=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("scoreboard.x","0"))));
             scoreboardOffsetY=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("scoreboard.y","0"))));
             scoreboardLocked=Boolean.parseBoolean(p.getProperty("scoreboard.locked","false"));
+            try { scoreboardScale=Math.max(0.5f,Math.min(2.5f,Float.parseFloat(p.getProperty("scoreboard.scale","1")))); } catch(NumberFormatException ignored) { scoreboardScale=1f; }
             hudScale=readUnit(p,"hud.scale",hudScale);
             hudX=readUnit(p,"hud.x",hudX); hudY=readUnit(p,"hud.y",hudY);
             for(int i=0;i<moduleScale.length;i++) {
@@ -230,6 +231,7 @@ public final class Veyra {
         p.setProperty("scoreboard.x",Float.toString(scoreboardOffsetX));
         p.setProperty("scoreboard.y",Float.toString(scoreboardOffsetY));
         p.setProperty("scoreboard.locked",Boolean.toString(scoreboardLocked));
+        p.setProperty("scoreboard.scale",Float.toString(scoreboardScale));
         p.setProperty("hud.scale",""+hudScale); p.setProperty("hud.x",""+hudX); p.setProperty("hud.y",""+hudY);
         p.setProperty("cross.size",""+((crossSize-1)/7f)); p.setProperty("cross.gap",""+(crossGap/6f));
         p.setProperty("cross.thickness",""+((crossThickness-1)/3f));
@@ -266,7 +268,7 @@ public final class Veyra {
     public static void tick(MinecraftClient c) {
         load();
         boolean down = menuKey >= 32 && GLFW.glfwGetKey(c.getWindow().getHandle(), menuKey) == GLFW.GLFW_PRESS;
-        if (down && !held && c.currentScreen == null) c.setScreen(new VeyraScreen());
+        if (down && !held && c.currentScreen == null && c.player != null && c.world != null) c.setScreen(new VeyraScreen());
         held = down;
         updateFreeLook(c);
         if (c.player != null) {
