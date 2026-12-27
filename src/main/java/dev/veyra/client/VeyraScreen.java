@@ -418,6 +418,7 @@ public final class VeyraScreen extends Screen {
                 heading(d,"Appearance");
                 choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
                 choiceRow(d,"Entity outline color",Veyra.hitboxColorName(),977);
+                slider(d,"Outline thickness",String.format(java.util.Locale.ROOT,"%.1f px",Veyra.hitboxThickness),(Veyra.hitboxThickness-1f)/4f,44);
                 choiceRow(d,"Block outline color",Veyra.blockOutlineColorName(),978);
                 text(d,"Only selected categories are drawn. Entity lists refresh every 4 ticks to reduce overhead.",cx+8,optionY+4,MUTED);
                 optionY+=24;
@@ -513,6 +514,7 @@ public final class VeyraScreen extends Screen {
             case 37 -> Veyra.motionBlurStrength=0.05f+v*0.8f;
             case 42 -> Veyra.motionBlurPerformance=Math.round(v*100f);
             case 43 -> Veyra.skinLayerDepth=0.05f+v*0.95f;
+            case 44 -> Veyra.hitboxThickness=1.0f+v*4.0f;
             case 33 -> Veyra.zoomFactor=1.25f+v*28.75f;
             case 41 -> Veyra.zoomScrollStep=0.05f+v*0.45f;
             case 34 -> Veyra.zoomSmooth=v;
