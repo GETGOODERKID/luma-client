@@ -885,7 +885,7 @@ public final class Veyra {
             // the player's head/body yaw difference and pitch into equivalent offsets.
             float pitch = c.player.getPitch();
             float localX = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,c.player.getYaw()))/20f)) * 40f;
-            float localY = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,pitch)))) * 40f;
+            float localY = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,pitch))/20f)) * 40f;
             InventoryScreen.drawEntity(d,x1,y1,x2,y2,size,0.0625f,localX,localY,c.player);
         }
     }
