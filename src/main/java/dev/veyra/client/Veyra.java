@@ -54,11 +54,11 @@ public final class Veyra {
     public static boolean foodSaturationOverlay=true, foodPreview=true, foodExhaustionBar=true, foodTooltips=true;
     // Optional eye ray; disabled by default so outlines remain pure hitboxes.
     public static boolean hitboxEyeLine=false;
-    public static final float[] hudElementX=new float[NAMES.length], hudElementY=new float[NAMES.length], hudElementScale=new float[NAMES.length];
+    public static final float[] hudElementX=new float[NAMES.length], hudElementY=new float[NAMES.length], hudElementScale=new float[NAMES.length], hudElementWidthScale=new float[NAMES.length], hudElementHeightScale=new float[NAMES.length];
     public static final boolean[] hudElementLocked=new boolean[NAMES.length];
-    public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f,scoreboardScale=1f;
+    public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f,scoreboardScale=1f,scoreboardWidthScale=1f,scoreboardHeightScale=1f;
     public static boolean scoreboardLocked=false;
-    static { java.util.Arrays.fill(hudElementScale,1.0f); }
+    static { java.util.Arrays.fill(hudElementScale,1.0f); java.util.Arrays.fill(hudElementWidthScale,1.0f); java.util.Arrays.fill(hudElementHeightScale,1.0f); }
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
     public static final boolean[] hitboxTypes={true,true,true,true,true,true,true,true};
     public static int hitboxColorIndex=0;
@@ -181,6 +181,8 @@ public final class Veyra {
             scoreboardOffsetY=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("scoreboard.y","0"))));
             scoreboardLocked=Boolean.parseBoolean(p.getProperty("scoreboard.locked","false"));
             try { scoreboardScale=Math.max(0.5f,Math.min(2.5f,Float.parseFloat(p.getProperty("scoreboard.scale","1")))); } catch(NumberFormatException ignored) { scoreboardScale=1f; }
+            try { scoreboardWidthScale=Math.max(0.35f,Math.min(3f,Float.parseFloat(p.getProperty("scoreboard.width","1")))); } catch(NumberFormatException ignored) { scoreboardWidthScale=1f; }
+            try { scoreboardHeightScale=Math.max(0.35f,Math.min(3f,Float.parseFloat(p.getProperty("scoreboard.height","1")))); } catch(NumberFormatException ignored) { scoreboardHeightScale=1f; }
             hudScale=readUnit(p,"hud.scale",hudScale);
             hudX=readUnit(p,"hud.x",hudX); hudY=readUnit(p,"hud.y",hudY);
             for(int i=0;i<moduleScale.length;i++) {
@@ -189,6 +191,8 @@ public final class Veyra {
                 try { hudElementX[i]=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("hud.element."+i+".x","0")))); } catch(NumberFormatException ignored) { hudElementX[i]=0f; }
                 try { hudElementY[i]=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("hud.element."+i+".y","0")))); } catch(NumberFormatException ignored) { hudElementY[i]=0f; }
                 try { hudElementScale[i]=Math.max(0.5f,Math.min(2.5f,Float.parseFloat(p.getProperty("hud.element."+i+".scale","1")))); } catch(NumberFormatException ignored) { hudElementScale[i]=1f; }
+                try { hudElementWidthScale[i]=Math.max(0.35f,Math.min(3f,Float.parseFloat(p.getProperty("hud.element."+i+".width","1")))); } catch(NumberFormatException ignored) { hudElementWidthScale[i]=1f; }
+                try { hudElementHeightScale[i]=Math.max(0.35f,Math.min(3f,Float.parseFloat(p.getProperty("hud.element."+i+".height","1")))); } catch(NumberFormatException ignored) { hudElementHeightScale[i]=1f; }
                 hudElementLocked[i]=Boolean.parseBoolean(p.getProperty("hud.element."+i+".locked","false"));
                 moduleBackground[i]=Boolean.parseBoolean(p.getProperty("module."+i+".background","true"));
                 moduleAccent[i]=Boolean.parseBoolean(p.getProperty("module."+i+".accent","true"));
@@ -232,6 +236,8 @@ public final class Veyra {
         p.setProperty("scoreboard.y",Float.toString(scoreboardOffsetY));
         p.setProperty("scoreboard.locked",Boolean.toString(scoreboardLocked));
         p.setProperty("scoreboard.scale",Float.toString(scoreboardScale));
+        p.setProperty("scoreboard.width",Float.toString(scoreboardWidthScale));
+        p.setProperty("scoreboard.height",Float.toString(scoreboardHeightScale));
         p.setProperty("hud.scale",""+hudScale); p.setProperty("hud.x",""+hudX); p.setProperty("hud.y",""+hudY);
         p.setProperty("cross.size",""+((crossSize-1)/7f)); p.setProperty("cross.gap",""+(crossGap/6f));
         p.setProperty("cross.thickness",""+((crossThickness-1)/3f));
@@ -244,6 +250,8 @@ public final class Veyra {
             p.setProperty("hud.element."+i+".x",Float.toString(hudElementX[i]));
             p.setProperty("hud.element."+i+".y",Float.toString(hudElementY[i]));
             p.setProperty("hud.element."+i+".scale",Float.toString(hudElementScale[i]));
+            p.setProperty("hud.element."+i+".width",Float.toString(hudElementWidthScale[i]));
+            p.setProperty("hud.element."+i+".height",Float.toString(hudElementHeightScale[i]));
             p.setProperty("hud.element."+i+".locked",Boolean.toString(hudElementLocked[i]));
             p.setProperty("module."+i+".background",""+moduleBackground[i]);
             p.setProperty("module."+i+".accent",""+moduleAccent[i]);
@@ -472,7 +480,7 @@ public final class Veyra {
             String text="Fullbright";
             matrices.pushMatrix();
             matrices.translate(hudElementX[0]*d.getScaledWindowWidth()/scale,hudElementY[0]*d.getScaledWindowHeight()/scale);
-            matrices.scale(hudElementScale[0],hudElementScale[0]);
+            matrices.scale(hudElementScale[0]*hudElementWidthScale[0],hudElementScale[0]*hudElementHeightScale[0]);
             d.fill(0,0,f.getWidth(text)+13,15,0xD0232830);
             d.drawText(f,text,6,3,moduleTextColor(0,-1),false);
             matrices.popMatrix();
@@ -586,7 +594,7 @@ public final class Veyra {
             matrices.pushMatrix();
             matrices.translate(hudElementX[i]*d.getScaledWindowWidth()/scale,
                     y+hudElementY[i]*d.getScaledWindowHeight()/scale);
-            matrices.scale(ms*hudElementScale[i],ms*hudElementScale[i]);
+            matrices.scale(ms*hudElementScale[i]*hudElementWidthScale[i],ms*hudElementScale[i]*hudElementHeightScale[i]);
             if(moduleBackground[i]) d.fill(0,0,w,15,0xD0232323);
             int pingForColor=i==11?pingValue():-1;
             d.drawText(f,value,6,3,moduleTextColor(i,pingForColor),moduleShadow[i]);
@@ -608,13 +616,13 @@ public final class Veyra {
         var m=d.getMatrices();m.pushMatrix();
         m.translate(anchorX+hudElementX[module]*d.getScaledWindowWidth(),
                 anchorY+hudElementY[module]*d.getScaledWindowHeight());
-        m.scale(hudElementScale[module],hudElementScale[module]);
+        m.scale(hudElementScale[module]*hudElementWidthScale[module],hudElementScale[module]*hudElementHeightScale[module]);
         m.translate(-anchorX,-anchorY);
     }
 
     private static void drawBlockInfo(DrawContext d,MinecraftClient c){
         if(c.crosshairTarget==null)return;
-        int x=8,y=8,w=184,h=44;
+        int x=8,y=8,w=136,h=32;
         String title=null,detail=null;
         net.minecraft.item.ItemStack icon=net.minecraft.item.ItemStack.EMPTY;
         if(c.crosshairTarget instanceof BlockHitResult hit && c.world!=null){
@@ -640,10 +648,10 @@ public final class Veyra {
         if(title==null)return;
         d.fill(x,y,x+w,y+h,0xE8141922);
         d.fill(x,y,x+1,y+h,0xFF61B5FF);
-        if(!icon.isEmpty())d.drawItem(icon,x+7,y+8);
-        int tx=x+(icon.isEmpty()?8:30);
-        d.drawText(c.textRenderer,title,tx,y+8,0xFFF3F6FA,false);
-        d.drawText(c.textRenderer,detail,tx,y+24,0xFFB8C4D4,false);
+        if(!icon.isEmpty())d.drawItem(icon,x+5,y+7);
+        int tx=x+(icon.isEmpty()?7:25);
+        d.drawText(c.textRenderer,title,tx,y+5,0xFFF3F6FA,false);
+        d.drawText(c.textRenderer,detail,tx,y+19,0xFFB8C4D4,false);
     }
 
     private static void drawFoodHud(DrawContext d,MinecraftClient c) {
@@ -669,10 +677,14 @@ public final class Veyra {
             }
         }
         if(foodSaturationOverlay){
-            for(int point=0;point<(int)Math.floor(saturation);point++)
-                drawFoodPoint(d,right,foodY,point,0xB8D4B65F);
-            if(saturation-Math.floor(saturation)>0.01f)
-                drawFoodPoint(d,right,foodY,(int)Math.floor(saturation),0x88D4B65F);
+            int icons=(int)Math.ceil(saturation/2f);
+            for(int icon=0;icon<icons;icon++){
+                float remaining=saturation-icon*2f;
+                if(remaining<=0f)continue;
+                int x=right-9-icon*8;
+                var sprite=net.minecraft.util.Identifier.of("minecraft",remaining>=2f?"hud/food_full":"hud/food_half");
+                d.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,sprite,x,foodY,9,9,0xB8E8C65B);
+            }
         }
         if(foodExhaustionBar){
             float exhaustion=0f;
@@ -694,16 +706,8 @@ public final class Veyra {
     private static void drawFoodPoint(DrawContext d,int right,int y,int point,int color){
         if(point<0||point>=20)return;
         int icon=point/2,x=right-9-icon*8;
-        // Vanilla's even food point is the right half; odd is the left half.
-        boolean rightHalf=(point&1)==0;
-        for(int py=0;py<9;py++)for(int px=0;px<9;px++){
-            if(FOOD_ICON[py][px]==0||(rightHalf?px<4:px>=5))continue;
-            boolean edge=px==0||py==0||px==8||py==8
-                    ||FOOD_ICON[py][px-1]==0||FOOD_ICON[py][px+1]==0
-                    ||FOOD_ICON[py-1][px]==0||FOOD_ICON[py+1][px]==0;
-            int pixelColor=edge?color:((color&0x00FFFFFF)|((color>>>1)&0x7F000000));
-            d.fill(x+px,y+py,x+px+1,y+py+1,pixelColor);
-        }
+        var sprite=net.minecraft.util.Identifier.of("minecraft",(point%2==0)?"hud/food_full":"hud/food_half");
+        d.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,sprite,x,y,9,9,color);
     }
 
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
@@ -900,7 +904,7 @@ public final class Veyra {
         int x=d.getScaledWindowWidth()/2,y=d.getScaledWindowHeight()/2;
         var m=d.getMatrices();m.pushMatrix();
         m.translate(x+hudElementX[6]*d.getScaledWindowWidth(),y+hudElementY[6]*d.getScaledWindowHeight());
-        m.scale(hudElementScale[6],hudElementScale[6]);m.translate(-x,-y);
+        m.scale(hudElementScale[6]*hudElementWidthScale[6],hudElementScale[6]*hudElementHeightScale[6]);m.translate(-x,-y);
         crosshairAt(d,x,y,1);
         MinecraftClient client=MinecraftClient.getInstance();
         if(crosshairPlayerCorners && client.crosshairTarget instanceof EntityHitResult hit
