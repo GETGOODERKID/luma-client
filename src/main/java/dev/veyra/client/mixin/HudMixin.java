@@ -19,7 +19,7 @@ public class HudMixin {
   d.getMatrices().pushMatrix();
   float sw=d.getScaledWindowWidth();
   d.getMatrices().translate(sw+Veyra.scoreboardOffsetX*sw,Veyra.scoreboardOffsetY*d.getScaledWindowHeight());
-  d.getMatrices().scale(Veyra.scoreboardScale,Veyra.scoreboardScale);
+  d.getMatrices().scale(Veyra.scoreboardScale*Veyra.scoreboardWidthScale,Veyra.scoreboardScale*Veyra.scoreboardHeightScale);
   d.getMatrices().translate(-sw,0);
  }
  @Inject(method="method_1757",at=@At("TAIL"),remap=false)
