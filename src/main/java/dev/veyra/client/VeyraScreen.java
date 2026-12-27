@@ -541,7 +541,6 @@ public final class VeyraScreen extends Screen {
             case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 976 -> {bindHitboxKey=true;return;}
             case 977 -> Veyra.hitboxColorIndex=(Veyra.hitboxColorIndex+1)%6;
-            case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 980,981,982,983,984,985,986,987 -> Veyra.hitboxTypes[id-980]=!Veyra.hitboxTypes[id-980];
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
