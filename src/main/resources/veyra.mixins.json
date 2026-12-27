@@ -19,7 +19,7 @@
     "LightingMixin",
     "WorldLightMixin",
     "WorldRendererMixin",
-    "ModelCuboidDataMixin",
+    "SkinLayerVoxelMixin",
     "RenderPipelinesAccessor",
     "RenderLayerInvoker"
   ],
