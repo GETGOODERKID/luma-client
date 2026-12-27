@@ -12,6 +12,7 @@
     "EntityMixin",
     "GameRendererMixin",
     "HudMixin",
+    "ChatHudMixin",
     "HungerManagerAccessor",
     "PlayerListHudMixin",
     "BetterPingListMixin",
