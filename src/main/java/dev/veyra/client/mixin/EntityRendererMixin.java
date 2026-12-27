@@ -20,10 +20,9 @@ public abstract class EntityRendererMixin<T extends Entity> {
     @Inject(method="getDisplayName", at=@At("RETURN"), cancellable=true)
     private void veyra$appendNametagBadge(T entity, CallbackInfoReturnable<Text> cir) {
         MinecraftClient client=MinecraftClient.getInstance();
-        if(entity instanceof PlayerEntity player && client.player!=null
-                && client.player.getUuid().equals(player.getUuid())) {
+        if(entity instanceof PlayerEntity player && client.player!=null && player==client.player) {
             Text displayName=cir.getReturnValue();
-            if(displayName!=null)cir.setReturnValue(displayName.copy().append(VEYRA_NAMETAG_BADGE));
+            if(displayName!=null && !displayName.getString().contains("✦"))cir.setReturnValue(displayName.copy().append(VEYRA_NAMETAG_BADGE));
         }
     }
 }
