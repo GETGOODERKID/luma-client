@@ -26,7 +26,7 @@ public final class HitboxRenderer {
     private static final double MAX_DISTANCE=40.0D;
     private static final double SEARCH_DISTANCE=48.0D;
     // Slightly wider than a sub-pixel strip so the outline remains visible at normal render distances.
-    private static final double LINE_WIDTH=0.006D;
+    private static final double LINE_WIDTH=0.009D;
     private static List<Entity> cachedEntities=List.of();
     private static long lastScanTick=Long.MIN_VALUE;
     private static net.minecraft.world.World cachedWorld;
@@ -69,7 +69,10 @@ public final class HitboxRenderer {
             if(entity.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
             Box bounds=entity.getBoundingBox().offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
             matrices.push();
-            queue.submitCustom(matrices,LAYER,(entry,consumer)->drawWireBox(entry,consumer,bounds,r,g,b));
+            queue.submitCustom(matrices,LAYER,(entry,consumer)->{
+                drawWireBox(entry,consumer,bounds,r,g,b);
+                if(Veyra.hitboxEyeLine && entity instanceof LivingEntity living) drawLookDirection(entry,consumer,living,cameraPos,r,g,b);
+            });
             matrices.pop();
         }
     }
@@ -86,6 +89,12 @@ public final class HitboxRenderer {
         // belong to the passive category instead of silently falling into "Other".
         if(entity instanceof LivingEntity)return Veyra.hitboxTypes[2];
         return Veyra.hitboxTypes[7];
+    }
+
+    private static void drawLookDirection(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,LivingEntity entity,Vec3d cameraPos,float r,float g,float b){
+        Vec3d start=entity.getEyePos().subtract(cameraPos);
+        Vec3d end=start.add(entity.getRotationVec(1.0F).normalize().multiply(1.35D));
+        drawSegment(m,v,start,end,r,g,b);
     }
 
     private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b){
