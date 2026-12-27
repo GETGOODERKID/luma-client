@@ -315,12 +315,13 @@ public final class HudEditorScreen extends Screen {
         }
         boolean hitElement=layout.press(mx,my);
         selected=layout.selectedId();
+        setDragging(layout.dragging());
         if(hitElement){
             syncFields();
             return true;
         }
         if(super.mouseClicked(click,doubled))return true;
-        selected=-1;layout.clearSelection();return true;
+        selected=-1;layout.clearSelection();setDragging(false);return true;
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
         if(!layout.drag(click.x(),click.y(),width,height))
@@ -331,6 +332,7 @@ public final class HudEditorScreen extends Screen {
     }
     @Override public boolean mouseReleased(Click click){
         if(layout.release()){
+            setDragging(false);
             selected=layout.selectedId();
             syncFields();
             Veyra.save();
