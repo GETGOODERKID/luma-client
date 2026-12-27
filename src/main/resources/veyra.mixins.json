@@ -19,6 +19,7 @@
     "LightingMixin",
     "WorldLightMixin",
     "WorldRendererMixin",
+    "ModelCuboidDataMixin",
     "RenderPipelinesAccessor",
     "RenderLayerInvoker"
   ],
