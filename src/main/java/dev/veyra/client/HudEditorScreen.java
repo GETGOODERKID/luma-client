@@ -282,7 +282,8 @@ public final class HudEditorScreen extends Screen {
             int proposedX=dragStartBounds.x+(int)Math.round(totalX),proposedY=dragStartBounds.y+(int)Math.round(totalY);
             int targetX=snapCoordinate(proposedX,dragStartBounds.w,true),targetY=snapCoordinate(proposedY,dragStartBounds.h,false);
             snapGuideX=targetX==proposedX?-1:targetX;snapGuideY=targetY==proposedY?-1:targetY;
-            offsetX(selected)=0;
+            offsetX(selected,Math.max(-1f,Math.min(1f,dragStartOffsetX+(float)((targetX-dragStartBounds.x)/Math.max(1,width)))));
+            offsetY(selected,Math.max(-1f,Math.min(1f,dragStartOffsetY+(float)((targetY-dragStartBounds.y)/Math.max(1,height)))));
         }else{
             snapGuideX=-1;snapGuideY=-1;
             boolean left=(resizeEdges&1)!=0,right=(resizeEdges&2)!=0,top=(resizeEdges&4)!=0,bottom=(resizeEdges&8)!=0;
