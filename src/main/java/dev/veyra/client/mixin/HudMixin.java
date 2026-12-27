@@ -34,7 +34,7 @@ public class HudMixin {
  private void veyra$chatTransform(DrawContext d,RenderTickCounter t,CallbackInfo ci){
   float sh=d.getScaledWindowHeight();
   d.getMatrices().pushMatrix();
-  d.getMatrices().translate(Veyra.chatOffsetX,sh+Veyra.chatOffsetY);
+  d.getMatrices().translate(Veyra.chatOffsetX*d.getScaledWindowWidth(),sh+Veyra.chatOffsetY*sh);
   d.getMatrices().scale(Veyra.chatScaleX,Veyra.chatScaleY);
   d.getMatrices().translate(0,-sh);
  }
