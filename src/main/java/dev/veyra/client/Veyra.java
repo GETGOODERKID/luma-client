@@ -67,13 +67,13 @@ public final class Veyra {
             .sorted(java.util.Comparator.comparingInt(net.minecraft.scoreboard.ScoreboardEntry::value).reversed()
                 .thenComparing(net.minecraft.scoreboard.ScoreboardEntry::owner))
             .limit(15).toList();
-        int nameWidth=renderer.getWidth(objective.getDisplayName()),scoreWidth=0;
+        int titleWidth=renderer.getWidth(objective.getDisplayName()),nameWidth=0,scoreWidth=0;
         for(var entry:entries){
             var name=entry.display()!=null?entry.display():entry.name();
             nameWidth=Math.max(nameWidth,renderer.getWidth(name));
             scoreWidth=Math.max(scoreWidth,renderer.getWidth(Integer.toString(entry.value())));
         }
-        scoreboardContentWidth=Math.max(32,nameWidth+scoreWidth+5);
+        scoreboardContentWidth=Math.max(32,Math.max(titleWidth,nameWidth+scoreWidth+5));
         scoreboardContentHeight=Math.max(18,(entries.size()+1)*9+8);
     }
     public static float chatOffsetX=0f,chatOffsetY=0f,chatScaleX=1f,chatScaleY=1f;
