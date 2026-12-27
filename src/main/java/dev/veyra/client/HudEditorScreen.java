@@ -165,7 +165,7 @@ public final class HudEditorScreen extends Screen {
                 d.drawText(textRenderer,selectedName(),labelX+4,labelY+5,WHITE,false);
                 d.fill(labelX+98,labelY+2,labelX+120,labelY+15,locked()?0xFF7C4545:0xFF285A78);
                 d.drawText(textRenderer,locked()?"L":"U",labelX+106,labelY+5,WHITE,false);
-                if(mx>=labelX+98&&mx<labelX+122&&my>=labelY+2&&my<labelY+17) d.drawBorder(labelX+98,labelY+2,22,13,0xFFFFFFFF);
+                if(mx>=labelX+98&&mx<labelX+122&&my>=labelY+2&&my<labelY+17){d.fill(labelX+98,labelY+2,labelX+120,labelY+3,0xFFFFFFFF);d.fill(labelX+98,labelY+14,labelX+120,labelY+15,0xFFFFFFFF);}
             }
         }
         int resetX=width-104,saveX=width-50;
