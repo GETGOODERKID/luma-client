@@ -29,7 +29,7 @@ public final class HudEditorScreen extends Screen {
     private void box(DrawContext d,int a,int b,int r,int bot,int color){d.fill(a,b,r,bot,color);}
     private void label(DrawContext d,String s,int a,int b,int color){d.drawText(textRenderer,s,a,b,color,false);}
     private boolean editorModule(int i){
-        return i>=0&&i<=32&&i!=6&&i!=13;
+        return i>=0&&i<=32&&i!=13;
     }
     private void refreshModules(){
         visibleModules.clear();
@@ -40,6 +40,7 @@ public final class HudEditorScreen extends Screen {
         int sw=MinecraftClient.getInstance().getWindow().getScaledWidth(),sh=MinecraftClient.getInstance().getWindow().getScaledHeight();
         return switch(i){
             case 3 -> sw-60;
+            case 6 -> sw/2;
             case 14 -> 10;
             case 16 -> sw-144;
             case 17 -> sw-130;
@@ -47,11 +48,12 @@ public final class HudEditorScreen extends Screen {
             case 26 -> 8;
             case 27 -> sw/2-91;
             case 30 -> sw-132;
-            default -> 8;
+            default -> i==0||isStacked(i)?8+Math.round(Veyra.hudX*Math.max(0,sw-180)):8;
         };
     }
     private int baseY(int i){
         int sh=MinecraftClient.getInstance().getWindow().getScaledHeight();
+        if(i==6)return sh/2;
         if(i==14)return 10;
         if(i==16)return sh-53;
         if(i==22||i==17||i==30)return 8;
@@ -64,15 +66,15 @@ public final class HudEditorScreen extends Screen {
             float ms=0.75f+Veyra.moduleScale[j]*1.25f;
             y0+=Math.round(18*ms*global);
         }
-        return y0;
+        return Math.round(y0+(0.75f+Veyra.hudScale)*3f);
     }
     private boolean isStacked(int i){
         return i!=3&&i!=6&&i!=13&&i!=14&&i!=16&&i!=17&&i!=22&&i!=26&&i!=27&&i!=30&&i!=33&&i!=34&&i!=35&&i!=36&&i!=37;
     }
     private int elementX(int i){return baseX(i)+Math.round(Veyra.hudElementX[i]*MinecraftClient.getInstance().getWindow().getScaledWidth());}
     private int elementY(int i){return baseY(i)+Math.round(Veyra.hudElementY[i]*MinecraftClient.getInstance().getWindow().getScaledHeight());}
-    private int elementW(int i){return Math.max(54,Math.min(190,textRenderer.getWidth(Veyra.NAMES[i])+30));}
-    private int elementH(int i){return i==14?64:i==16?45:i==22?50:i==27?18:i==30?48:i==3?48:28;}
+    private int elementW(int i){return i==6?28:Math.max(54,Math.min(190,textRenderer.getWidth(Veyra.NAMES[i])+30));}
+    private int elementH(int i){return i==6?28:i==14?64:i==16?45:i==22?50:i==27?18:i==30?48:i==3?48:28;}
     @Override public void render(DrawContext d,int mx,int my,float delta){
         layout();refreshModules();
         d.fill(0,0,width,height,0xA9000000);
