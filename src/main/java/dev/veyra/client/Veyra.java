@@ -53,7 +53,6 @@ public final class Veyra {
     public static int motionBlurPerformance=55;
     public static boolean foodSaturationOverlay=true, foodPreview=true, foodExhaustionBar=true, foodTooltips=true;
     // Optional eye ray; disabled by default so outlines remain pure hitboxes.
-    public static boolean hitboxEyeLine=false;
     public static final float[] hudElementX=new float[NAMES.length], hudElementY=new float[NAMES.length], hudElementScale=new float[NAMES.length], hudElementWidthScale=new float[NAMES.length], hudElementHeightScale=new float[NAMES.length];
     public static final boolean[] hudElementLocked=new boolean[NAMES.length];
     public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f,scoreboardScale=1f,scoreboardWidthScale=1f,scoreboardHeightScale=1f;
@@ -187,7 +186,6 @@ public final class Veyra {
             foodPreview=Boolean.parseBoolean(p.getProperty("food.preview","true"));
             foodExhaustionBar=Boolean.parseBoolean(p.getProperty("food.exhaustion.bar","true"));
             foodTooltips=Boolean.parseBoolean(p.getProperty("food.tooltips","true"));
-            hitboxEyeLine=Boolean.parseBoolean(p.getProperty("hitbox.look.mode","false"));
             String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
             for(int i=0;i<hitboxTypes.length;i++) hitboxTypes[i]=Boolean.parseBoolean(p.getProperty("hitbox."+hitboxKeys[i], "true"));
             hitboxColorIndex=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("hitbox.color","0"))));
