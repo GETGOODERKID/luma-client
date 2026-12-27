@@ -21,7 +21,7 @@ public final class VeyraScreen extends Screen {
     private static final Identifier LOGO=Identifier.of("veyra_client","icon.png");
     private static final Identifier[] ART=new Identifier[Veyra.NAMES.length];
     static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("veyra_client","textures/gui/module_"+i+".png"); ART[37]=ART[18]; }
-    private int tab,detail=-1,scroll,maxScroll,drag=-1,page;
+    private int tab,detail=-1,scroll,maxScroll,drag=-1,page=-1;
     private boolean scrollbarDragging;
     private int scrollbarTop,scrollbarHeight,scrollbarGrabOffset;
     private int x,y,w,h,cx,cy,cw,ch;
@@ -120,18 +120,22 @@ public final class VeyraScreen extends Screen {
         matrices.translate(width/2f,height/2f+12f*(1f-eased));matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
-        d.fill(x+8,y+2,x+w-8,y+3,ACCENT);
         art(d,LOGO,x+11,y+8,21,21,128,128);
         textLarge(d,"VEYRA CLIENT",x+37,y+8,TEXT);
         text(d,"CLIENT MENU",x+38,y+21,DIM);
         String[] pages={"MODS","SETTINGS","WAYPOINTS"};
         int[] pageWidths={42,56,68};
-        for(int i=0;i<pages.length;i++){
+        if(page>=0) for(int i=0;i<pages.length;i++){
             int a=navButtonX(i),b=y+7;
             boolean over=mx>=a&&mx<a+pageWidths[i]&&my>=b&&my<b+22;
             box(d,a,b,a+pageWidths[i],b+22,3,page==i?(over?ACCENT_HOVER:ACCENT):over?OVER:PANEL);
             center(d,pages[i],a+pageWidths[i]/2,b+7,page==i?WHITE:MUTED);
-            if(page==i){float pulse=0.65f+0.35f*(float)Math.sin(now/260_000_000.0);d.fill(a+7,b+20,a+pageWidths[i]-7,b+21,shade(ACCENT,WHITE,pulse*0.25f));}
+        }
+        if(page==0){
+            int ex=x+w-253,ey=y+7;
+            boolean over=mx>=ex&&mx<ex+66&&my>=ey&&my<ey+22;
+            box(d,ex,ey,ex+66,ey+22,3,over?OVER:CARD);
+            center(d,"EDIT HUD",ex+33,ey+7,WHITE);
         }
         d.fill(x+10,y+34,x+w-10,y+35,LINE);
         float pageT=Math.min(1f,Math.max(0f,(now-pageChangedAt)/190_000_000f));
@@ -139,7 +143,13 @@ public final class VeyraScreen extends Screen {
         matrices.pushMatrix();
         matrices.translate(7f*(1f-pageEase),0f);
         matrices.scale(0.992f+0.008f*pageEase,0.992f+0.008f*pageEase);
-        if(page==0){
+        if(page==-1){
+            int bw=116,bh=34,ba=x+(w-bw)/2,bb=y+(h-bh)/2;
+            boolean over=mx>=ba&&mx<ba+bw&&my>=bb&&my<bb+bh;
+            box(d,ba,bb,ba+bw,bb+bh,5,over?ACCENT_HOVER:CARD);
+            centerLarge(d,"MODS",ba+bw/2,bb+10,WHITE);
+            center(d,"OPEN MODULES",x+w/2,y+h/2+28,MUTED);
+        }else if(page==0){
             d.enableScissor(x+10,y+36,x+112,y+h-32);
             box(d,x+10,y+41,x+112,y+h-18,5,BACK);
             text(d,"CATEGORIES",x+18,y+49,DIM);
@@ -392,6 +402,7 @@ public final class VeyraScreen extends Screen {
                 heading(d,"Appearance");
                 choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
                 choiceRow(d,"Outline color",Veyra.hitboxColorName(),977);
+                toggleRow(d,"Look direction","Add a short line showing where living entities face",Veyra.hitboxEyeLine,975);
                 text(d,"Only selected categories are drawn. Entity lists refresh every 4 ticks to reduce overhead.",cx+8,optionY+4,MUTED);
                 optionY+=24;
             } else if(detail==36){
@@ -530,6 +541,7 @@ public final class VeyraScreen extends Screen {
             case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 976 -> {bindHitboxKey=true;return;}
             case 977 -> Veyra.hitboxColorIndex=(Veyra.hitboxColorIndex+1)%6;
+            case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 980,981,982,983,984,985,986,987 -> Veyra.hitboxTypes[id-980]=!Veyra.hitboxTypes[id-980];
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
@@ -540,7 +552,14 @@ public final class VeyraScreen extends Screen {
     @Override public boolean mouseClicked(Click click,boolean doubled){
         double a=click.x(),b=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
-        if(b>=y+7&&b<y+29){
+        if(page==-1){
+            int bw=116,bh=34,ba=x+(w-bw)/2,bb=y+(h-bh)/2;
+            if(a>=ba&&a<ba+bw&&b>=bb&&b<bb+bh){page=0;pageChangedAt=System.nanoTime();categoryChangedAt=pageChangedAt;VeyraSounds.navigate();return true;}
+        }
+        if(page==0 && a>=x+w-253 && a<x+w-187 && b>=y+7 && b<y+29){
+            net.minecraft.client.MinecraftClient.getInstance().setScreen(new HudEditorScreen(this));return true;
+        }
+        if(page>=0 && b>=y+7&&b<y+29){
             int[] widths={42,56,68};
             for(int i=0;i<widths.length;i++)if(a>=navButtonX(i)&&a<navButtonX(i)+widths[i]){
                 page=i;pageChangedAt=System.nanoTime();categoryChangedAt=pageChangedAt;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;bindHitboxKey=false;searchFocused=false;
