@@ -53,6 +53,8 @@ public final class Veyra {
     public static int motionBlurPerformance=55;
     public static boolean foodSaturationOverlay=true, foodPreview=true, foodExhaustionBar=true, foodTooltips=true;
     public static boolean hitboxEyeLine=true;
+    // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
+    public static final boolean[] hitboxTypes={true,true,true,true,true,true,true,true};
     public static int hitboxColorIndex=0;
     private static final int[] HITBOX_COLORS={0xFFFFFFFF,0xFF55E7FF,0xFFFF6262,0xFF55E878,0xFFFFD34E,0xFFB77CFF};
     private static final String[] HITBOX_COLOR_NAMES={"White","Cyan","Red","Green","Gold","Purple"};
@@ -149,6 +151,8 @@ public final class Veyra {
             foodExhaustionBar=Boolean.parseBoolean(p.getProperty("food.exhaustion.bar","true"));
             foodTooltips=Boolean.parseBoolean(p.getProperty("food.tooltips","true"));
             hitboxEyeLine=Boolean.parseBoolean(p.getProperty("hitbox.eye.line","true"));
+            String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
+            for(int i=0;i<hitboxTypes.length;i++) hitboxTypes[i]=Boolean.parseBoolean(p.getProperty("hitbox."+hitboxKeys[i], "true"));
             hitboxColorIndex=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("hitbox.color","0"))));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
@@ -203,6 +207,8 @@ public final class Veyra {
         p.setProperty("food.exhaustion.bar",Boolean.toString(foodExhaustionBar));
         p.setProperty("food.tooltips",Boolean.toString(foodTooltips));
         p.setProperty("hitbox.eye.line",Boolean.toString(hitboxEyeLine));
+        String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
+        for(int i=0;i<hitboxTypes.length;i++) p.setProperty("hitbox."+hitboxKeys[i],Boolean.toString(hitboxTypes[i]));
         p.setProperty("hitbox.color",Integer.toString(hitboxColorIndex));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
