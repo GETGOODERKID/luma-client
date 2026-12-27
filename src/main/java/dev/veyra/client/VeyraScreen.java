@@ -399,6 +399,7 @@ public final class VeyraScreen extends Screen {
                 toggleRow(d,"Food tooltips","Show nutrition and saturation on food items",Veyra.foodTooltips,974);
             } else if(detail==38){
                 heading(d,"3D Skin Layers");
+                toggleRow(d,"Quality mode","Per-pixel voxel geometry; turn off for the faster performance mode",Veyra.skinLayerQuality,989);
                 toggleRow(d,"Head / hat","Give the outer head layer extra depth",Veyra.skinLayerHead,990);
                 toggleRow(d,"Jacket","Give the jacket layer extra depth",Veyra.skinLayerJacket,991);
                 toggleRow(d,"Left sleeve","Give the left sleeve extra depth",Veyra.skinLayerLeftSleeve,992);
@@ -566,6 +567,7 @@ public final class VeyraScreen extends Screen {
             case 993 -> Veyra.skinLayerRightSleeve=!Veyra.skinLayerRightSleeve;
             case 994 -> Veyra.skinLayerLeftPants=!Veyra.skinLayerLeftPants;
             case 995 -> Veyra.skinLayerRightPants=!Veyra.skinLayerRightPants;
+             case 989 -> Veyra.skinLayerQuality=!Veyra.skinLayerQuality;
             case 980,981,982,983,984,985,986,987 -> Veyra.hitboxTypes[id-980]=!Veyra.hitboxTypes[id-980];
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
