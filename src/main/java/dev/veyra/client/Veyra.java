@@ -73,8 +73,8 @@ public final class Veyra {
             nameWidth=Math.max(nameWidth,renderer.getWidth(name));
             scoreWidth=Math.max(scoreWidth,renderer.getWidth(Integer.toString(entry.value())));
         }
-        scoreboardContentWidth=Math.max(32,Math.max(titleWidth,nameWidth+scoreWidth+5));
-        scoreboardContentHeight=Math.max(18,(entries.size()+1)*9+8);
+        scoreboardContentWidth=Math.max(32,Math.max(titleWidth,nameWidth+scoreWidth+5)+12);
+        scoreboardContentHeight=Math.max(22,(entries.size()+1)*9+12);
     }
     public static float chatOffsetX=0f,chatOffsetY=0f,chatScaleX=1f,chatScaleY=1f;
     public static boolean chatLocked=false;
@@ -540,7 +540,7 @@ public final class Veyra {
             matrices.popMatrix();
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 26 && i != 27 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && i != 37 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 26 && i != 27 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && i != 37 && i != 38 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
@@ -659,7 +659,12 @@ public final class Veyra {
         if(enabled[3]) { pushHudElement(d,3,d.getScaledWindowWidth()-60,26); drawDirectionCompass(d,c); d.getMatrices().popMatrix(); }
         if(enabled[14]) { pushHudElement(d,14,10,10); drawKeystrokes(d,c); d.getMatrices().popMatrix(); }
         if(enabled[16]) { pushHudElement(d,16,d.getScaledWindowWidth()-144,d.getScaledWindowHeight()-53); drawArmorDurability(d,c); d.getMatrices().popMatrix(); }
-        if(enabled[22]) { pushHudElement(d,22,d.getScaledWindowWidth()-48,8); drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0); d.getMatrices().popMatrix(); }
+        if(enabled[22]) {
+            int previewX=d.getScaledWindowWidth()-74,previewY=d.getScaledWindowHeight()-140;
+            pushHudElement(d,22,previewX,previewY);
+            drawSkin(d,c,previewX,previewY,d.getScaledWindowWidth()-14,d.getScaledWindowHeight()-60,34,0,0);
+            d.getMatrices().popMatrix();
+        }
         if(enabled[30]) { pushHudElement(d,30,d.getScaledWindowWidth()-132,8); drawFpsGraph(d,c); d.getMatrices().popMatrix(); }
         if(enabled[17]) { pushHudElement(d,17,d.getScaledWindowWidth()-130,8); drawPotionTimers(d,c); d.getMatrices().popMatrix(); }
         if(enabled[27]) { pushHudElement(d,27,d.getScaledWindowWidth()/2-91,d.getScaledWindowHeight()-39); drawFoodHud(d,c); d.getMatrices().popMatrix(); }
@@ -875,10 +880,8 @@ public final class Veyra {
             // Keep the preview synchronized with the player's live look direction.
             // InventoryScreen uses mouse offsets to rotate its render pose, so convert
             // the player's head/body yaw difference and pitch into equivalent offsets.
-            float headYaw = c.player.getHeadYaw() - c.player.getBodyYaw();
-            headYaw = ((headYaw + 180f) % 360f + 360f) % 360f - 180f;
             float pitch = c.player.getPitch();
-            float localX = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,headYaw)))) * 40f;
+            float localX = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,c.player.getYaw())))) * 40f;
             float localY = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,pitch)))) * 40f;
             InventoryScreen.drawEntity(d,x1,y1,x2,y2,size,0.0625f,localX,localY,c.player);
         }
