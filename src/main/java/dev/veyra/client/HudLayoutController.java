@@ -177,8 +177,8 @@ public final class HudLayoutController {
         for (Element other : elements) {
             if (other.id() == moving.id()) continue;
             Bounds b = other.bounds();
-            int[] xTargets = {b.x(), b.x() + b.width() / 2 - movingW / 2, b.x() + b.width()};
-            int[] yTargets = {b.y(), b.y() + b.height() / 2 - movingH / 2, b.y() + b.height()};
+            int[] xTargets = {b.x(), b.x() + b.width() - movingW, b.x() + b.width(), b.x() - movingW, b.x() + b.width() / 2 - movingW / 2};
+            int[] yTargets = {b.y(), b.y() + b.height() - movingH, b.y() + b.height(), b.y() - movingH, b.y() + b.height() / 2 - movingH / 2};
             for (int candidate : xTargets) {
                 int distance = Math.abs(candidate - snappedX);
                 if (distance <= tolerance && distance < bestX) {
@@ -215,7 +215,7 @@ public final class HudLayoutController {
                 {b.x() + b.width(), b.y() + b.height() / 2.0}
         };
         int[] masks = {5, 6, 9, 10, 4, 8, 1, 2};
-        double radiusSquared = 196.0;
+        double radiusSquared = 100.0;
         double best = radiusSquared;
         int result = 0;
         for (int i = 0; i < points.length; i++) {
