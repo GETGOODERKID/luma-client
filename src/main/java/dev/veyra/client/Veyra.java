@@ -464,7 +464,7 @@ public final class Veyra {
             d.drawText(f,text,6,3,moduleTextColor(0,-1),false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 27 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && i != 37 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 26 && i != 27 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && i != 37 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
@@ -569,7 +569,10 @@ public final class Veyra {
             };
             int w = f.getWidth(value) + 13;
             float ms=0.75f + moduleScale[i]*1.25f;
-            matrices.pushMatrix(); matrices.translate(0,y); matrices.scale(ms,ms);
+            matrices.pushMatrix();
+            matrices.translate(hudElementX[i]*d.getScaledWindowWidth()/scale,
+                    y+hudElementY[i]*d.getScaledWindowHeight()/scale);
+            matrices.scale(ms*hudElementScale[i],ms*hudElementScale[i]);
             if(moduleBackground[i]) d.fill(0,0,w,15,0xD0232323);
             int pingForColor=i==11?pingValue():-1;
             d.drawText(f,value,6,3,moduleTextColor(i,pingForColor),moduleShadow[i]);
@@ -577,13 +580,56 @@ public final class Veyra {
             y += Math.round(18*ms);
         }
         matrices.popMatrix();
-        if(enabled[3]) drawDirectionCompass(d,c);
-        if (enabled[14]) drawKeystrokes(d,c);
-        if (enabled[16]) drawArmorDurability(d,c);
-        if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
-        if (enabled[30]) drawFpsGraph(d,c);
-        if(enabled[17]) drawPotionTimers(d,c);
-        if(enabled[27]) drawFoodHud(d,c);
+        if(enabled[3]) { pushHudElement(d,3,d.getScaledWindowWidth()-60,26); drawDirectionCompass(d,c); d.getMatrices().popMatrix(); }
+        if(enabled[14]) { pushHudElement(d,14,10,10); drawKeystrokes(d,c); d.getMatrices().popMatrix(); }
+        if(enabled[16]) { pushHudElement(d,16,d.getScaledWindowWidth()-144,d.getScaledWindowHeight()-53); drawArmorDurability(d,c); d.getMatrices().popMatrix(); }
+        if(enabled[22]) { pushHudElement(d,22,d.getScaledWindowWidth()-48,8); drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0); d.getMatrices().popMatrix(); }
+        if(enabled[30]) { pushHudElement(d,30,d.getScaledWindowWidth()-132,8); drawFpsGraph(d,c); d.getMatrices().popMatrix(); }
+        if(enabled[17]) { pushHudElement(d,17,d.getScaledWindowWidth()-130,8); drawPotionTimers(d,c); d.getMatrices().popMatrix(); }
+        if(enabled[27]) { pushHudElement(d,27,d.getScaledWindowWidth()/2-91,d.getScaledWindowHeight()-39); drawFoodHud(d,c); d.getMatrices().popMatrix(); }
+        if(enabled[26]) drawBlockInfo(d,c);
+    }
+
+    private static void pushHudElement(DrawContext d,int module,int anchorX,int anchorY){
+        var m=d.getMatrices();m.pushMatrix();
+        m.translate(anchorX+hudElementX[module]*d.getScaledWindowWidth(),
+                anchorY+hudElementY[module]*d.getScaledWindowHeight());
+        m.scale(hudElementScale[module],hudElementScale[module]);
+        m.translate(-anchorX,-anchorY);
+    }
+
+    private static void drawBlockInfo(DrawContext d,MinecraftClient c){
+        if(c.crosshairTarget==null)return;
+        int x=8,y=8,w=184,h=44;
+        String title=null,detail=null;
+        net.minecraft.item.ItemStack icon=net.minecraft.item.ItemStack.EMPTY;
+        if(c.crosshairTarget instanceof BlockHitResult hit && c.world!=null){
+            var pos=hit.getBlockPos();
+            var state=c.world.getBlockState(pos);
+            title=state.getBlock().getName().getString();
+            detail="XYZ  "+pos.getX()+"  "+pos.getY()+"  "+pos.getZ();
+            icon=state.getBlock().asItem().getDefaultStack();
+        }else if(c.crosshairTarget instanceof EntityHitResult hit){
+            var entity=hit.getEntity();
+            if(entity instanceof net.minecraft.entity.ItemEntity item){
+                var stack=item.getStack();
+                title=stack.getName().getString();
+                detail="Dropped item  ×"+stack.getCount();
+                icon=stack.copy();
+            }else{
+                title=entity.getName().getString();
+                detail=entity instanceof LivingEntity living
+                        ?String.format(java.util.Locale.ROOT,"%.1f / %.1f HP",living.getHealth(),living.getMaxHealth())
+                        :"Entity";
+            }
+        }
+        if(title==null)return;
+        d.fill(x,y,x+w,y+h,0xE8141922);
+        d.fill(x,y,x+2,y+h,0xFF61B5FF);
+        if(!icon.isEmpty())d.drawItem(icon,x+7,y+8);
+        int tx=x+(icon.isEmpty()?8:30);
+        d.drawText(c.textRenderer,title,tx,y+8,0xFFF3F6FA,false);
+        d.drawText(c.textRenderer,detail,tx,y+24,0xFFB8C4D4,false);
     }
 
     private static void drawFoodHud(DrawContext d,MinecraftClient c) {
