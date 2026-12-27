@@ -229,14 +229,14 @@ public final class HudEditorScreen extends Screen {
         refresh();
         // Show the actual enabled Veyra modules beneath their editor bounds.
         Veyra.hud(d);
-        for(int id:elements){
-            Bounds b=bounds(id);
-            outline(d,b,(id==selected||id==38)?ACCENT:0x887C91A8);
-            if(id==selected){
-                handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
-                handle(d,b.x+b.w/2,b.y);handle(d,b.x+b.w/2,b.y+b.h);
-                handle(d,b.x,b.y+b.h/2);handle(d,b.x+b.w,b.y+b.h/2);
-            }
+        // Keep the editor clean: show handles only for the selected element,
+        // and hide its guide lines while it is actively being moved/resized.
+        if(selected>=0&&!dragging){
+            Bounds b=bounds(selected);
+            outline(d,b,ACCENT);
+            handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
+            handle(d,b.x+b.w/2,b.y);handle(d,b.x+b.w/2,b.y+b.h);
+            handle(d,b.x,b.y+b.h/2);handle(d,b.x+b.w,b.y+b.h/2);
         }
         if(selected>=0){
             int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
