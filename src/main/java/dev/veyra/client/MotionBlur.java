@@ -119,15 +119,17 @@ public final class MotionBlur {
 
     /** Called at the end of world rendering, before the first-person hand and HUD. */
     public static void captureWorld() {
-        if (failed) return;
-
         MinecraftClient client = MinecraftClient.getInstance();
         if (!Veyra.enabled[36] || client.player == null || client.world == null) {
+            // A transient render-target/resource failure should not permanently
+            // disable the module. Toggling it off resets the one-shot failure guard.
+            failed = false;
             cameraValid = false;
             previousFrameNanos = 0L;
             lastWorld = client.world;
             return;
         }
+        if (failed) return;
         if (lastWorld != client.world) {
             lastWorld = client.world;
             cameraValid = false;
