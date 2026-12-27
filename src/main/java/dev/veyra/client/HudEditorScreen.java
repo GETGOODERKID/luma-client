@@ -263,6 +263,14 @@ public final class HudEditorScreen extends Screen {
         // Render the actual HUD, then provide a selectable sample if no scoreboard is active.
         Veyra.hud(d);
         Veyra.drawScoreboardEditorPreview(d);
+        // Render the real ChatHud through its own renderer and mixin transform.
+        // This makes the editor outline selectable against the exact live chat
+        // content, instead of asking the user to align an invisible placeholder.
+        MinecraftClient client=MinecraftClient.getInstance();
+        if(client.player!=null&&client.inGameHud!=null){
+            client.inGameHud.getChatHud().render(d,client.textRenderer,
+                    client.inGameHud.getTicks(),mx,my,false,false);
+        }
         // Keep the editor clean: show handles only for the selected element,
         // and hide its guide lines while it is actively being moved/resized.
         if(selected>=0){
