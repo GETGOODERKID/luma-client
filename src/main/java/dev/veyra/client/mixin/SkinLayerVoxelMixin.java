@@ -52,12 +52,12 @@ public abstract class SkinLayerVoxelMixin {
         List<ModelPart.Quad> mesh=new ArrayList<>(640);
 
         // Face UV layout follows the standard 64x64 Minecraft skin cube net.
-        addFace(mesh,new Face(minX,minY,minZ-depth, 1,0,0, 0,1,0, 0,0,-1, u+d,v+d,w,h),depth,textureWidth,textureHeight);
-        addFace(mesh,new Face(maxX,minY,maxZ+depth, -1,0,0, 0,1,0, 0,0,1, u+d+w+d,v+d,w,h),depth,textureWidth,textureHeight);
-        addFace(mesh,new Face(minX,minY-depth,maxZ, 1,0,0, 0,0,-1, 0,-1,0, u+d+w,v,w,d),depth,textureWidth,textureHeight);
-        addFace(mesh,new Face(minX,maxY+depth,maxZ, 1,0,0, 0,0,-1, 0,1,0, u+d,v,w,d),depth,textureWidth,textureHeight);
-        addFace(mesh,new Face(minX-depth,minY,maxZ, 0,0,-1, 0,1,0, -1,0,0, u,v+d,d,h),depth,textureWidth,textureHeight);
-        addFace(mesh,new Face(maxX+depth,minY,minZ, 0,0,1, 0,1,0, 1,0,0, u+d+w,v+d,d,h),depth,textureWidth,textureHeight);
+        addFace(mesh,new Face(minX,minY,minZ, 1,0,0, 0,1,0, 0,0,-1, u+d,v+d,w,h),depth,textureWidth,textureHeight);
+        addFace(mesh,new Face(maxX,minY,maxZ, -1,0,0, 0,1,0, 0,0,1, u+d+w+d,v+d,w,h),depth,textureWidth,textureHeight);
+        addFace(mesh,new Face(minX,minY,maxZ, 1,0,0, 0,0,-1, 0,-1,0, u+d+w,v,w,d),depth,textureWidth,textureHeight);
+        addFace(mesh,new Face(minX,maxY,maxZ, 1,0,0, 0,0,-1, 0,1,0, u+d,v,w,d),depth,textureWidth,textureHeight);
+        addFace(mesh,new Face(minX,minY,maxZ, 0,0,-1, 0,1,0, -1,0,0, u,v+d,d,h),depth,textureWidth,textureHeight);
+        addFace(mesh,new Face(maxX,minY,minZ, 0,0,1, 0,1,0, 1,0,0, u+d+w,v+d,d,h),depth,textureWidth,textureHeight);
 
         if(!mesh.isEmpty())this.sides=mesh.toArray(ModelPart.Quad[]::new);
     }
