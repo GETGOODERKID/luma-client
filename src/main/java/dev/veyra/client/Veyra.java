@@ -267,7 +267,6 @@ public final class Veyra {
         p.setProperty("food.preview",Boolean.toString(foodPreview));
         p.setProperty("food.exhaustion.bar",Boolean.toString(foodExhaustionBar));
         p.setProperty("food.tooltips",Boolean.toString(foodTooltips));
-        p.setProperty("hitbox.look.mode",Boolean.toString(hitboxEyeLine));
         String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
         for(int i=0;i<hitboxTypes.length;i++) p.setProperty("hitbox."+hitboxKeys[i],Boolean.toString(hitboxTypes[i]));
         p.setProperty("hitbox.color",Integer.toString(hitboxColorIndex));
