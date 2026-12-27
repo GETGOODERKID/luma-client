@@ -276,10 +276,9 @@ public final class HudEditorScreen extends Screen {
             if(mx>=bx+124&&mx<bx+212&&my>=by+38&&my<by+58){resetConfirm=false;return true;}
             return true;
         }
-        // Size fields get priority over HUD elements drawn beneath the top controls.
-        if(super.mouseClicked(click,doubled))return true;
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
-        // Toolbar actions must also beat overlapping HUD hitboxes.
+        // Handle editor chrome first, but do not let generic child widgets consume
+        // a press on a HUD element. A HUD press must capture the mouse immediately.
         if(mx>=modsX&&mx<modsX+58&&my>=8&&my<25){MinecraftClient.getInstance().setScreen(new VeyraScreen(true));return true;}
         if(mx>=saveX&&mx<saveX+42&&my>=8&&my<25){Veyra.save();MinecraftClient.getInstance().setScreen(parent);return true;}
         if(mx>=resetX&&mx<resetX+55&&my>=8&&my<25){resetConfirm=true;return true;}
@@ -287,11 +286,6 @@ public final class HudEditorScreen extends Screen {
             int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
             if(mx>=lockX+2&&mx<lockX+26&&my>=toolbarY+1&&my<toolbarY+21){setLocked(!locked());Veyra.save();return true;}
             if(!locked()&&mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21){reset();return true;}
-            Bounds chosen=bounds(selected);int handle=hitResize(chosen,mx,my);
-            if(handle!=0){
-                if(locked())return true;
-                beginDrag(selected,chosen,handle);return true;
-            }
         }
         for(int n=elements.size()-1;n>=0;n--){
             int id=elements.get(n);Bounds b=bounds(id);
@@ -299,11 +293,13 @@ public final class HudEditorScreen extends Screen {
             boolean wasSelected=selected==id;
             if(!wasSelected){selected=id;syncFields();}
             if(locked()){dragging=false;return true;}
-            // Unselected elements start with a move. Resize handles become active
-            // only after selection, so edge hitboxes cannot steal normal drags.
-            beginDrag(id,b,wasSelected?hitResize(b,mx,my):0);
+            // Only the already-visible handles of the already-selected element resize.
+            // Every other HUD press selects (if needed) and begins moving immediately.
+            int handle=wasSelected?hitResize(b,mx,my):0;
+            beginDrag(id,b,handle);
             return true;
         }
+        if(super.mouseClicked(click,doubled))return true;
         selected=-1;dragging=false;return true;
     }
     private void beginDrag(int id,Bounds bounds,int handle){
