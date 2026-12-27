@@ -64,6 +64,7 @@ public abstract class SkinLayerVoxelMixin {
 
     @Unique
     private static void addFace(List<ModelPart.Quad> out,Face f,float depth,float tw,float th) {
+        if(!Veyra.skinLayerQuality){addFacePerformance(out,f,depth,tw,th);return;}
         for(int py=0;py<f.height;py++)for(int px=0;px<f.width;px++){
             float bx=f.ox+f.ux*px+f.vx*py;
             float by=f.oy+f.uy*px+f.vy*py;
@@ -89,6 +90,26 @@ public abstract class SkinLayerVoxelMixin {
                     bx+f.ux+f.vx,by+f.uy+f.vy,bz+f.uz+f.vz,
                     f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.nx,f.ny,f.nz,f.vx,f.vy,f.vz));
         }
+    }
+
+    @Unique
+    private static void addFacePerformance(List<ModelPart.Quad> out,Face f,float depth,float tw,float th) {
+        float x0=f.ox+f.nx*depth,y0=f.oy+f.ny*depth,z0=f.oz+f.nz*depth;
+        float x1=x0+f.ux*f.width,y1=y0+f.uy*f.width,z1=z0+f.uz*f.width;
+        float x2=x1+f.vx*f.height,y2=y1+f.vy*f.height,z2=z1+f.vz*f.height;
+        float x3=x0+f.vx*f.height,y3=y0+f.vy*f.height,z3=z0+f.vz*f.height;
+        float u0=f.texU/tw,v0=f.texV/th,u1=(f.texU+f.width)/tw,v1=(f.texV+f.height)/th;
+        out.add(quad(x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,u0,v0,u1,v1,f.nx,f.ny,f.nz));
+        addWall(out,f.ox,f.oy,f.oz,f.ox+f.ux*f.width,f.oy+f.uy*f.width,f.oz+f.uz*f.width,
+                f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.ux,f.uy,f.uz,-f.nx,-f.ny,-f.nz));
+        float bx=f.ox+f.vx*f.height,by=f.oy+f.vy*f.height,bz=f.oz+f.vz*f.height;
+        addWall(out,bx,by,bz,bx+f.ux*f.width,by+f.uy*f.width,bz+f.uz*f.width,
+                f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.ux,f.uy,f.uz,f.nx,f.ny,f.nz));
+        addWall(out,f.ox,f.oy,f.oz,f.ox+f.vx*f.height,f.oy+f.vy*f.height,f.oz+f.vz*f.height,
+                f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(-f.nx,-f.ny,-f.nz,f.vx,f.vy,f.vz));
+        float cx=f.ox+f.ux*f.width,cy=f.oy+f.uy*f.width,cz=f.oz+f.uz*f.width;
+        addWall(out,cx,cy,cz,cx+f.vx*f.height,cy+f.vy*f.height,cz+f.vz*f.height,
+                f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.nx,f.ny,f.nz,f.vx,f.vy,f.vz));
     }
 
     @Unique
