@@ -801,8 +801,14 @@ public final class Veyra {
 
     public static void drawSkin(DrawContext d,MinecraftClient c,int x1,int y1,int x2,int y2,int size,float mouseX,float mouseY) {
         if(c.player!=null) {
-            float localX=mouseX==0f?0f:mouseX-(x1+x2)*0.5f;
-            float localY=mouseY==0f?0f:mouseY-(y1+y2)*0.5f;
+            // Keep the preview synchronized with the player's live look direction.
+            // InventoryScreen uses mouse offsets to rotate its render pose, so convert
+            // the player's head/body yaw difference and pitch into equivalent offsets.
+            float headYaw = c.player.getHeadYaw() - c.player.getBodyYaw();
+            headYaw = ((headYaw + 180f) % 360f + 360f) % 360f - 180f;
+            float pitch = c.player.getPitch();
+            float localX = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,headYaw)))) * 40f;
+            float localY = (float)Math.tan(Math.toRadians(Math.max(-80f,Math.min(80f,pitch)))) * 40f;
             InventoryScreen.drawEntity(d,x1,y1,x2,y2,size,0.0625f,localX,localY,c.player);
         }
     }
