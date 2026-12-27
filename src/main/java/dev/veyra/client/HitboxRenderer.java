@@ -1,10 +1,10 @@
 package dev.veyra.client;
 
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
@@ -31,8 +31,13 @@ public final class HitboxRenderer {
     private HitboxRenderer() {}
 
     private static RenderLayer createLayer() {
-        var pipeline = RenderPipelinesAccessorBridge.positionColorPipeline();
-        return RenderLayerInvokerBridge.layer(
+        RenderPipeline pipeline = RenderPipeline.builder(
+                dev.veyra.client.mixin.RenderPipelinesAccessor.getPositionColorSnippet())
+                .withLocation(Identifier.of("veyra_client", "hitbox_wire"))
+                .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                .withCull(false)
+                .build();
+        return dev.veyra.client.mixin.RenderLayerInvoker.invoke(
                 "veyra_hitbox_wire",
                 RenderSetup.builder(pipeline).translucent().build()
         );
@@ -47,7 +52,7 @@ public final class HitboxRenderer {
         if (!Veyra.enabled[37]) return;
 
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.world == null || client.options.hudHidden) return;
+        if (client.player == null || client.world == null) return;
 
         var camera = client.gameRenderer.getCamera();
         if (camera == null) return;
@@ -156,15 +161,4 @@ public final class HitboxRenderer {
         consumer.vertex(matrices,x4,y4,z4).color(red,green,blue,alpha);
     }
 
-    /** Local bridges keep this renderer independent from the mixin accessor implementation. */
-    private static final class RenderPipelinesAccessorBridge {
-        static com.mojang.blaze3d.pipeline.RenderPipeline positionColorPipeline() {
-            return dev.veyra.client.mixin.RenderPipelinesAccessor.getPositionColorSnippet();
-        }
-    }
-    private static final class RenderLayerInvokerBridge {
-        static RenderLayer layer(String name, RenderSetup setup) {
-            return dev.veyra.client.mixin.RenderLayerInvoker.invoke(name,setup);
-        }
-    }
 }
