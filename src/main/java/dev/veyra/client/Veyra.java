@@ -58,6 +58,24 @@ public final class Veyra {
     public static final boolean[] hudElementLocked=new boolean[NAMES.length];
     public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f,scoreboardScale=1f,scoreboardWidthScale=1f,scoreboardHeightScale=1f;
     public static boolean scoreboardLocked=false;
+    public static int scoreboardContentWidth=128,scoreboardContentHeight=150;
+    public static void updateScoreboardBounds(net.minecraft.scoreboard.ScoreboardObjective objective){
+        if(objective==null)return;
+        var renderer=MinecraftClient.getInstance().textRenderer;
+        var entries=objective.getScoreboard().getScoreboardEntries(objective).stream()
+            .filter(entry->!entry.hidden())
+            .sorted(java.util.Comparator.comparingInt(net.minecraft.scoreboard.ScoreboardEntry::value).reversed()
+                .thenComparing(net.minecraft.scoreboard.ScoreboardEntry::owner))
+            .limit(15).toList();
+        int nameWidth=renderer.getWidth(objective.getDisplayName()),scoreWidth=0;
+        for(var entry:entries){
+            var name=entry.display()!=null?entry.display():entry.name();
+            nameWidth=Math.max(nameWidth,renderer.getWidth(name));
+            scoreWidth=Math.max(scoreWidth,renderer.getWidth(Integer.toString(entry.value())));
+        }
+        scoreboardContentWidth=Math.max(32,nameWidth+scoreWidth+5);
+        scoreboardContentHeight=Math.max(18,(entries.size()+1)*9+8);
+    }
     public static float chatOffsetX=0f,chatOffsetY=0f,chatScaleX=1f,chatScaleY=1f;
     public static boolean chatLocked=false;
     static { java.util.Arrays.fill(hudElementScale,1.0f); java.util.Arrays.fill(hudElementWidthScale,1.0f); java.util.Arrays.fill(hudElementHeightScale,1.0f); }
