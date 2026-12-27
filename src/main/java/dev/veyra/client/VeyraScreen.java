@@ -390,7 +390,6 @@ public final class VeyraScreen extends Screen {
                 String[] hitboxDescriptions={"Player hitboxes only","Zombies, skeletons and other hostile mobs","Animals and other passive mobs","Dropped item entities","Arrows, tridents and other projectiles","Boats and minecarts","Armor stand hitboxes","Entities not covered above"};
                 for(int i=0;i<hitboxLabels.length;i++) toggleRow(d,hitboxLabels[i],hitboxDescriptions[i],Veyra.hitboxTypes[i],980+i);
                 heading(d,"Appearance");
-                toggleRow(d,"Eye direction","Show the facing direction of living entities",Veyra.hitboxEyeLine,975);
                 choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
                 choiceRow(d,"Outline color",Veyra.hitboxColorName(),977);
                 text(d,"Only selected categories are drawn. Entity lists refresh every 4 ticks to reduce overhead.",cx+8,optionY+4,MUTED);
