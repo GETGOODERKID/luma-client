@@ -18,6 +18,7 @@ public final class HudEditorScreen extends Screen {
     private int selected = -1, lastSelected = -2;
     private boolean dragging;
     private int resizeEdges;
+    private int snapGuideX=-1,snapGuideY=-1;
     private double lastMouseX, lastMouseY;
     private TextFieldWidget widthField, heightField;
     private static final int PANEL=0xD910151D, LINE=0xD08091A5,
@@ -150,6 +151,27 @@ public final class HudEditorScreen extends Screen {
         else if(Math.abs(my-(b.y+b.h))<=edge)bits|=8;
         return bits;
     }
+    private int snapCoordinate(int position,int extent,boolean horizontal){
+        int screen=horizontal?width:height;
+        int best=position,bestDistance=6;
+        int[] screenLines={8,screen/2,screen-8};
+        for(int line:screenLines){
+            int[] candidates={line,line-extent,line-extent/2};
+            for(int candidate:candidates){int distance=Math.abs(candidate-position);if(distance<bestDistance){best=candidate;bestDistance=distance;}}
+        }
+        for(int id:elements){
+            if(id==selected)continue;
+            Bounds other=bounds(id);
+            int start=horizontal?other.x:other.y;
+            int size=horizontal?other.w:other.h;
+            int[] candidates={start,start+size-extent,start+size/2-extent/2,
+                    start-extent-8,start+size+8};
+            for(int candidate:candidates){int distance=Math.abs(candidate-position);if(distance<bestDistance){best=candidate;bestDistance=distance;}}
+        }
+        return best;
+    }
+    @Override public void renderBackground(DrawContext context,int mouseX,int mouseY,float delta){ /* Keep the live game fully visible: no blur or dark overlay. */ }
+
     @Override public void render(DrawContext d,int mx,int my,float delta){
         refresh();
         for(int id:elements){
@@ -168,6 +190,8 @@ public final class HudEditorScreen extends Screen {
                 if(mx>=labelX+98&&mx<labelX+122&&my>=labelY+2&&my<labelY+17){d.fill(labelX+98,labelY+2,labelX+120,labelY+3,0xFFFFFFFF);d.fill(labelX+98,labelY+14,labelX+120,labelY+15,0xFFFFFFFF);}
             }
         }
+        if(snapGuideX>=0)d.fill(snapGuideX,0,snapGuideX+1,height,0xCCB77CFF);
+        if(snapGuideY>=0)d.fill(0,snapGuideY,width,snapGuideY+1,0xCCB77CFF);
         int resetX=width-104,saveX=width-50;
         drawButton(d,resetX,8,48,"RESET",mx>=resetX&&mx<resetX+48&&my>=8&&my<25);
         drawButton(d,saveX,8,42,"SAVE",mx>=saveX&&mx<saveX+42&&my>=8&&my<25);
@@ -204,14 +228,20 @@ public final class HudEditorScreen extends Screen {
         if(!dragging||selected<0||locked())return super.mouseDragged(click,dx,dy);
         Bounds b=bounds(selected);
         if(resizeEdges==0){
+            int targetX=snapCoordinate(b.x+(int)Math.round(dx),b.w,true);
+            int targetY=snapCoordinate(b.y+(int)Math.round(dy),b.h,false);
+            snapGuideX=targetX;snapGuideY=targetY;
+            float moveX=(float)((targetX-b.x)/Math.max(1,width));
+            float moveY=(float)((targetY-b.y)/Math.max(1,height));
             if(selected==38){
-                Veyra.scoreboardOffsetX=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetX+(float)(dx/Math.max(1,width))));
-                Veyra.scoreboardOffsetY=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetY+(float)(dy/Math.max(1,height))));
+                Veyra.scoreboardOffsetX=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetX+moveX));
+                Veyra.scoreboardOffsetY=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetY+moveY));
             }else{
-                Veyra.hudElementX[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementX[selected]+(float)(dx/Math.max(1,width))));
-                Veyra.hudElementY[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementY[selected]+(float)(dy/Math.max(1,height))));
+                Veyra.hudElementX[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementX[selected]+moveX));
+                Veyra.hudElementY[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementY[selected]+moveY));
             }
         }else{
+            snapGuideX=-1;snapGuideY=-1;
             float dw=(float)(dx/Math.max(12,b.w)),dh=(float)(dy/Math.max(10,b.h));
             if((resizeEdges&1)!=0){widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)-dw)));if(selected==38)Veyra.scoreboardOffsetX+=(float)(dx/width);else Veyra.hudElementX[selected]+=(float)(dx/width);}
             if((resizeEdges&2)!=0)widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)+dw)));
@@ -221,7 +251,7 @@ public final class HudEditorScreen extends Screen {
         lastMouseX=click.x();lastMouseY=click.y();return true;
     }
     @Override public boolean mouseReleased(Click click){
-        if(dragging){dragging=false;syncFields();Veyra.save();return true;}
+        if(dragging){dragging=false;snapGuideX=-1;snapGuideY=-1;syncFields();Veyra.save();return true;}
         return super.mouseReleased(click);
     }
     @Override public boolean keyPressed(KeyInput key){
