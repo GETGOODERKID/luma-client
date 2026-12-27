@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexRendering;
 import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.entity.Entity;
@@ -23,7 +22,7 @@ import java.util.List;
 
 /** Crisp, depth-tested wireframe hitboxes with no look-direction beam. */
 public final class HitboxRenderer {
-    private static final RenderLayer LAYER=RenderLayer.getLines();
+    private static final RenderLayer LAYER=RenderLayer.LINES;
     private static final double MAX_DISTANCE=40.0D;
     private static final double SEARCH_DISTANCE=48.0D;
     private static List<Entity> cachedEntities=List.of();
@@ -61,7 +60,7 @@ public final class HitboxRenderer {
             Box bounds=entity.getBoundingBox().offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
             matrices.push();
             queue.submitCustom(matrices,LAYER,(entry,consumer)->{
-                VertexRendering.drawBox(entry,consumer,bounds,r,g,b,1.0F);
+                drawWireBox(entry,consumer,bounds,r,g,b);
                 if(Veyra.hitboxEyeLine && entity instanceof LivingEntity living) drawLookDirection(entry,consumer,living,cameraPos,r,g,b);
             });
             matrices.pop();
@@ -85,8 +84,26 @@ public final class HitboxRenderer {
     private static void drawLookDirection(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,LivingEntity entity,Vec3d cameraPos,float r,float g,float b){
         Vec3d start=entity.getEyePos().subtract(cameraPos);
         Vec3d end=start.add(entity.getRotationVec(1.0F).normalize().multiply(1.35D));
-        // Keep the optional facing indicator as a thin line rather than a filled strip.
-        v.vertex(m,(float)start.x,(float)start.y,(float)start.z).color(r,g,b,1.0F).normal(m,0.0F,1.0F,0.0F);
-        v.vertex(m,(float)end.x,(float)end.y,(float)end.z).color(r,g,b,1.0F).normal(m,0.0F,1.0F,0.0F);
+        drawSegment(m,v,start,end,r,g,b);
+    }
+
+    /** Submit twelve true line primitives: no filled side strips or double-sided rectangles. */
+    private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b){
+        Vec3d[] p={
+            new Vec3d(q.minX,q.minY,q.minZ),new Vec3d(q.maxX,q.minY,q.minZ),
+            new Vec3d(q.maxX,q.minY,q.maxZ),new Vec3d(q.minX,q.minY,q.maxZ),
+            new Vec3d(q.minX,q.maxY,q.minZ),new Vec3d(q.maxX,q.maxY,q.minZ),
+            new Vec3d(q.maxX,q.maxY,q.maxZ),new Vec3d(q.minX,q.maxY,q.maxZ)
+        };
+        int[][] edges={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
+        for(int[] edge:edges)drawSegment(m,v,p[edge[0]],p[edge[1]],r,g,b);
+    }
+
+    private static void drawSegment(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Vec3d a,Vec3d b,float r,float g,float bl){
+        Vec3d normal=b.subtract(a).normalize();
+        v.vertex(m,(float)a.x,(float)a.y,(float)a.z).color(r,g,bl,1.0F)
+                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z);
+        v.vertex(m,(float)b.x,(float)b.y,(float)b.z).color(r,g,bl,1.0F)
+                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z);
     }
 }
