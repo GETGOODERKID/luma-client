@@ -83,10 +83,10 @@ public abstract class SkinLayerVoxelMixin {
                     bx+f.ux+f.vx,by+f.uy+f.vy,bz+f.uz+f.vz,
                     f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.ux,f.uy,f.uz,f.nx,f.ny,f.nz));
             if(px==0)addWall(out,bx,by,bz,bx+f.vx,by+f.vy,bz+f.vz,
-                    f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.vx,f.vy,f.vz,-f.nx,-f.ny,-f.nz));
+                    f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(-f.nx,-f.ny,-f.nz,f.vx,f.vy,f.vz));
             if(px==f.width-1)addWall(out,bx+f.ux,by+f.uy,bz+f.uz,
                     bx+f.ux+f.vx,by+f.uy+f.vy,bz+f.uz+f.vz,
-                    f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.vx,f.vy,f.vz,f.nx,f.ny,f.nz));
+                    f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.nx,f.ny,f.nz,f.vx,f.vy,f.vz));
         }
     }
 
