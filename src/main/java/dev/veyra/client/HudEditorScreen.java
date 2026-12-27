@@ -17,11 +17,7 @@ public final class HudEditorScreen extends Screen {
     private final Screen parent;
     private final List<Integer> elements = new ArrayList<>();
     private int selected = -1;
-    private boolean dragging;
-    private int resizeEdges;
-    private double dragTotalX,dragTotalY;
-    private Bounds dragStartBounds;
-    private float dragStartOffsetX,dragStartOffsetY,dragStartWidthScale,dragStartHeightScale;
+    private final HudLayoutController layout = new HudLayoutController();
     private boolean syncingFields;
     private boolean resetConfirm;
     private TextFieldWidget widthField,heightField;
@@ -58,7 +54,33 @@ public final class HudEditorScreen extends Screen {
         }
         elements.add(38);
         elements.add(39);
-        if(selected!=-1&&!elements.contains(selected)){selected=-1;dragging=false;}
+        if(selected!=-1&&!elements.contains(selected)){selected=-1;layout.clearSelection();}
+        syncLayoutElements();
+    }
+
+    /** Build one adapter per rendered HUD item; input and geometry share this registry. */
+    private void syncLayoutElements(){
+        List<HudLayoutController.Element> items=new ArrayList<>();
+        for(int id:elements){
+            items.add(new HudLayoutController.Element(){
+                public int id(){return id;}
+                public HudLayoutController.Bounds bounds(){
+                    Bounds b=HudEditorScreen.this.bounds(id);
+                    return new HudLayoutController.Bounds(b.x,b.y,b.w,b.h);
+                }
+                public boolean locked(){return isLocked(id);}
+                public float offsetX(){return HudEditorScreen.this.offsetX(id);}
+                public float offsetY(){return HudEditorScreen.this.offsetY(id);}
+                public float widthScale(){return HudEditorScreen.this.widthScale(id);}
+                public float heightScale(){return HudEditorScreen.this.heightScale(id);}
+                public void offsetX(float value){HudEditorScreen.this.offsetX(id,value);}
+                public void offsetY(float value){HudEditorScreen.this.offsetY(id,value);}
+                public void widthScale(float value){HudEditorScreen.this.widthScale(id,value);}
+                public void heightScale(float value){HudEditorScreen.this.heightScale(id,value);}
+            });
+        }
+        layout.setElements(items);
+        selected=layout.selectedId();
     }
     private float widthScale(int id){return id==38?Veyra.scoreboardWidthScale:id==39?Veyra.chatScaleX:Veyra.hudElementWidthScale[id];}
     private float heightScale(int id){return id==38?Veyra.scoreboardHeightScale:id==39?Veyra.chatScaleY:Veyra.hudElementHeightScale[id];}
@@ -142,7 +164,8 @@ public final class HudEditorScreen extends Screen {
     private float offsetY(int id){return id==38?Veyra.scoreboardOffsetY:id==39?Veyra.chatOffsetY:Veyra.hudElementY[id];}
     private void offsetX(int id,float v){if(id==38)Veyra.scoreboardOffsetX=v;else if(id==39)Veyra.chatOffsetX=v;else Veyra.hudElementX[id]=v;}
     private void offsetY(int id,float v){if(id==38)Veyra.scoreboardOffsetY=v;else if(id==39)Veyra.chatOffsetY=v;else Veyra.hudElementY[id]=v;}
-    private boolean locked(){return selected==38?Veyra.scoreboardLocked:selected==39?Veyra.chatLocked:selected>=0&&Veyra.hudElementLocked[selected];}
+    private boolean isLocked(int id){return id==38?Veyra.scoreboardLocked:id==39?Veyra.chatLocked:id>=0&&Veyra.hudElementLocked[id];}
+    private boolean locked(){return isLocked(selected);}
     private void setLocked(boolean value){if(selected==38)Veyra.scoreboardLocked=value;else if(selected==39)Veyra.chatLocked=value;else if(selected>=0)Veyra.hudElementLocked[selected]=value;}
     private void reset(){
         if(selected==38){
@@ -228,15 +251,16 @@ public final class HudEditorScreen extends Screen {
 
     @Override public void render(DrawContext d,int mx,int my,float delta){
         refresh();
-        // Show the actual enabled Veyra modules beneath their editor bounds.
+        // Render the actual HUD, then provide a selectable sample if no scoreboard is active.
         Veyra.hud(d);
+        Veyra.drawScoreboardEditorPreview(d);
         // Keep the editor clean: show handles only for the selected element,
         // and hide its guide lines while it is actively being moved/resized.
         if(selected>=0){
             Bounds b=bounds(selected);
             // Keep the resize grips visible throughout a move; hide only the
             // rectangular guide outline while the element is being dragged.
-            if(!dragging)outline(d,b,ACCENT);
+            if(!layout.dragging())outline(d,b,ACCENT);
             handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
             handle(d,b.x+b.w/2,b.y);handle(d,b.x+b.w/2,b.y+b.h);
             handle(d,b.x,b.y+b.h/2);handle(d,b.x+b.w,b.y+b.h/2);
@@ -289,64 +313,28 @@ public final class HudEditorScreen extends Screen {
             if(mx>=lockX+2&&mx<lockX+26&&my>=toolbarY+1&&my<toolbarY+21){setLocked(!locked());Veyra.save();return true;}
             if(!locked()&&mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21){reset();return true;}
         }
-        for(int n=elements.size()-1;n>=0;n--){
-            int id=elements.get(n);Bounds b=bounds(id);
-            if(!b.contains(mx,my))continue;
-            boolean wasSelected=selected==id;
-            if(!wasSelected){selected=id;syncFields();}
-            if(locked()){dragging=false;return true;}
-            // Only the already-visible handles of the already-selected element resize.
-            // Every other HUD press selects (if needed) and begins moving immediately.
-            int handle=wasSelected?hitResize(b,mx,my):0;
-            beginDrag(id,b,handle);
+        if(layout.press(mx,my)){
+            selected=layout.selectedId();
+            syncFields();
             return true;
         }
         if(super.mouseClicked(click,doubled))return true;
-        selected=-1;dragging=false;return true;
-    }
-    private void beginDrag(int id,Bounds bounds,int handle){
-        if(selected!=id){selected=id;syncFields();}
-        resizeEdges=handle;dragging=true;setDragging(true);dragTotalX=0;dragTotalY=0;
-        dragStartBounds=bounds;dragStartOffsetX=offsetX(id);dragStartOffsetY=offsetY(id);
-        dragStartWidthScale=widthScale(id);dragStartHeightScale=heightScale(id);
+        selected=-1;layout.clearSelection();return true;
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
-        if(!dragging||selected<0||locked())return super.mouseDragged(click,dx,dy);
-        // Minecraft supplies per-frame cursor deltas. Accumulate them, then always
-        // apply the total displacement to the original press snapshot.
-        dragTotalX+=dx;dragTotalY+=dy;
-        double totalX=dragTotalX,totalY=dragTotalY;
-        if(resizeEdges==0){
-            int targetX=dragStartBounds.x+(int)Math.round(totalX),targetY=dragStartBounds.y+(int)Math.round(totalY);
-            offsetX(selected,Math.max(-1f,Math.min(1f,dragStartOffsetX+(float)((targetX-dragStartBounds.x)/Math.max(1,width)))));
-            offsetY(selected,Math.max(-1f,Math.min(1f,dragStartOffsetY+(float)((targetY-dragStartBounds.y)/Math.max(1,height)))));
-        }else{
-                boolean left=(resizeEdges&1)!=0,right=(resizeEdges&2)!=0,top=(resizeEdges&4)!=0,bottom=(resizeEdges&8)!=0;
-            if(left||right){
-                float next=Math.max(0.35f,Math.min(3f,dragStartWidthScale+(float)(totalX*(right?1:-1)/Math.max(12,dragStartBounds.w))*dragStartWidthScale));
-                widthScale(selected,next);
-            }
-            if(top||bottom){
-                float next=Math.max(0.35f,Math.min(3f,dragStartHeightScale+(float)(totalY*(bottom?1:-1)/Math.max(10,dragStartBounds.h))*dragStartHeightScale));
-                heightScale(selected,next);
-            }
-            Bounds resized=bounds(selected);
-            // Keep the opposite edge fixed: left/top handles move the origin;
-            // right/bottom handles only change the corresponding scale.
-            if(left){
-                float target=dragStartBounds.x+(float)totalX;
-                offsetX(selected,dragStartOffsetX+(target-resized.x)/Math.max(1,width));
-            }else offsetX(selected,dragStartOffsetX);
-            if(top){
-                float target=dragStartBounds.y+(float)totalY;
-                offsetY(selected,dragStartOffsetY+(target-resized.y)/Math.max(1,height));
-            }else offsetY(selected,dragStartOffsetY);
-        }
+        if(!layout.drag(click.x(),click.y(),width,height))
+            return super.mouseDragged(click,dx,dy);
+        selected=layout.selectedId();
+        syncFields();
         return true;
     }
     @Override public boolean mouseReleased(Click click){
-        if(dragging){dragging=false;setDragging(false);resizeEdges=0;syncFields();Veyra.save();return true;}
-        setDragging(false);
+        if(layout.release()){
+            selected=layout.selectedId();
+            syncFields();
+            Veyra.save();
+            return true;
+        }
         return super.mouseReleased(click);
     }
     @Override public boolean keyPressed(KeyInput key){
