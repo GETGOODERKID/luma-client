@@ -590,17 +590,17 @@ public final class Veyra {
             if(food!=null && (foodLevel<20 || food.canAlwaysEat())){
                 int nutrition=Math.max(0,Math.min(food.nutrition(),20-foodLevel));
                 for(int point=foodLevel;point<foodLevel+nutrition;point++)
-                    drawFoodPoint(d,right,foodY,point,0x8059D9A5);
+                    drawFoodPoint(d,right,foodY,point,0xC92EEA9B);
                 float predictedSaturation=Math.min(Math.min(20,foodLevel+nutrition),saturation+food.saturation());
                 for(int point=(int)Math.floor(saturation);point<(int)Math.ceil(predictedSaturation);point++)
-                    drawFoodPoint(d,right,foodY,point,0x8067D9F2);
+                    drawFoodPoint(d,right,foodY,point,0xC94ABEFF);
             }
         }
         if(foodSaturationOverlay){
             for(int point=0;point<(int)Math.floor(saturation);point++)
-                drawFoodPoint(d,right,foodY,point,0x8CFFC85A);
+                drawFoodPoint(d,right,foodY,point,0xE8FFD34A);
             if(saturation-Math.floor(saturation)>0.01f)
-                drawFoodPoint(d,right,foodY,(int)Math.floor(saturation),0x55FFC85A);
+                drawFoodPoint(d,right,foodY,(int)Math.floor(saturation),0xA8FFD34A);
         }
         if(foodExhaustionBar){
             float exhaustion=0f;
@@ -626,12 +626,11 @@ public final class Veyra {
         boolean rightHalf=(point&1)==0;
         for(int py=0;py<9;py++)for(int px=0;px<9;px++){
             if(FOOD_ICON[py][px]==0||(rightHalf?px<4:px>=5))continue;
-            boolean edge=false;
-            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
-                int nx=px+dx,ny=py+dy;
-                if(nx<0||ny<0||nx>=9||ny>=9||FOOD_ICON[ny][nx]==0)edge=true;
-            }
-            if(edge)d.fill(x+px,y+py,x+px+1,y+py+1,color);
+            boolean edge=px==0||py==0||px==8||py==8
+                    ||FOOD_ICON[py][px-1]==0||FOOD_ICON[py][px+1]==0
+                    ||FOOD_ICON[py-1][px]==0||FOOD_ICON[py+1][px]==0;
+            int pixelColor=edge?color:((color&0x00FFFFFF)|((color>>>1)&0x7F000000));
+            d.fill(x+px,y+py,x+px+1,y+py+1,pixelColor);
         }
     }
 
