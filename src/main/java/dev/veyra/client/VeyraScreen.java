@@ -48,6 +48,10 @@ public final class VeyraScreen extends Screen {
         super(Text.literal("Veyra Client 1.9"));
         for(int i=0;i<switches.length;i++) switches[i]=Veyra.enabled[i]?1:0;
     }
+    public VeyraScreen(boolean openModules){
+        this();
+        if(openModules) page=0;
+    }
     @Override public void init(){
         super.init();
         if(!openingSoundPlayed){VeyraSounds.open();openingSoundPlayed=true;}
