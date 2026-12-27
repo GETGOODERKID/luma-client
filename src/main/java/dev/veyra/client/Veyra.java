@@ -83,6 +83,7 @@ public final class Veyra {
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
     public static final boolean[] hitboxTypes={true,false,false,true,true,false,false,false};
     public static float hitboxThickness=2.0f;
+    private static boolean hitboxDefaultsMigrated;
     public static int hitboxColorIndex=0;
     // 0 keeps Minecraft's default block-selection outline color.
     public static int blockOutlineColorIndex=0;
@@ -192,6 +193,15 @@ public final class Veyra {
                 boolean enabledByDefault=i==0||i==3||i==4;
                 hitboxTypes[i]=Boolean.parseBoolean(p.getProperty("hitbox."+hitboxKeys[i],Boolean.toString(enabledByDefault)));
             }
+            hitboxDefaultsMigrated=Boolean.parseBoolean(p.getProperty("hitbox.defaults.migrated","false"));
+            if(!hitboxDefaultsMigrated) {
+                boolean legacyAllOn=true;
+                for(boolean enabled:hitboxTypes) legacyAllOn&=enabled;
+                if(legacyAllOn) {
+                    for(int i=0;i<hitboxTypes.length;i++) hitboxTypes[i]=i==0||i==3||i==4;
+                }
+                hitboxDefaultsMigrated=true;
+            }
             hitboxColorIndex=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("hitbox.color","0"))));
             hitboxThickness=Math.max(1.0f,Math.min(5.0f,Float.parseFloat(p.getProperty("hitbox.thickness","2.0"))));
             blockOutlineColorIndex=Math.max(0,Math.min(6,Integer.parseInt(p.getProperty("block.outline.color","0"))));
@@ -276,6 +286,7 @@ public final class Veyra {
         for(int i=0;i<hitboxTypes.length;i++) p.setProperty("hitbox."+hitboxKeys[i],Boolean.toString(hitboxTypes[i]));
         p.setProperty("hitbox.color",Integer.toString(hitboxColorIndex));
         p.setProperty("hitbox.thickness",Float.toString(hitboxThickness));
+        p.setProperty("hitbox.defaults.migrated",Boolean.toString(hitboxDefaultsMigrated));
         p.setProperty("block.outline.color",Integer.toString(blockOutlineColorIndex));
         p.setProperty("skinlayers.head",Boolean.toString(skinLayerHead));
         p.setProperty("skinlayers.jacket",Boolean.toString(skinLayerJacket));
