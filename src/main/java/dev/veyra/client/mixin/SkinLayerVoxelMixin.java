@@ -76,15 +76,16 @@ public abstract class SkinLayerVoxelMixin {
             float u0=tu/tw,v0=tv/th,u1=(tu+1)/tw,v1=(tv+1)/th;
             out.add(quad(x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,u0,v0,u1,v1,f.nx,f.ny,f.nz));
 
-            // Add the exposed perimeter walls so the outer layer has real thickness.
-            if(py==0)addWall(out,bx,by,bz,bx+f.ux,by+f.uy,bz+f.uz,
+            // Extrude every texel as its own tiny voxel. The wall UVs sample
+            // the same texel, preserving its color and transparency.
+            addWall(out,bx,by,bz,bx+f.ux,by+f.uy,bz+f.uz,
                     f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.ux,f.uy,f.uz,-f.nx,-f.ny,-f.nz));
-            if(py==f.height-1)addWall(out,bx+f.vx,by+f.vy,bz+f.vz,
+            addWall(out,bx+f.vx,by+f.vy,bz+f.vz,
                     bx+f.ux+f.vx,by+f.uy+f.vy,bz+f.uz+f.vz,
                     f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.ux,f.uy,f.uz,f.nx,f.ny,f.nz));
-            if(px==0)addWall(out,bx,by,bz,bx+f.vx,by+f.vy,bz+f.vz,
+            addWall(out,bx,by,bz,bx+f.vx,by+f.vy,bz+f.vz,
                     f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(-f.nx,-f.ny,-f.nz,f.vx,f.vy,f.vz));
-            if(px==f.width-1)addWall(out,bx+f.ux,by+f.uy,bz+f.uz,
+            addWall(out,bx+f.ux,by+f.uy,bz+f.uz,
                     bx+f.ux+f.vx,by+f.uy+f.vy,bz+f.uz+f.vz,
                     f.nx,f.ny,f.nz,depth,u0,v0,u1,v1,cross(f.nx,f.ny,f.nz,f.vx,f.vy,f.vz));
         }
