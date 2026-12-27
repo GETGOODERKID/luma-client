@@ -232,9 +232,11 @@ public final class HudEditorScreen extends Screen {
         Veyra.hud(d);
         // Keep the editor clean: show handles only for the selected element,
         // and hide its guide lines while it is actively being moved/resized.
-        if(selected>=0&&!dragging){
+        if(selected>=0){
             Bounds b=bounds(selected);
-            outline(d,b,ACCENT);
+            // Keep the resize grips visible throughout a move; hide only the
+            // rectangular guide outline while the element is being dragged.
+            if(!dragging)outline(d,b,ACCENT);
             handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
             handle(d,b.x+b.w/2,b.y);handle(d,b.x+b.w/2,b.y+b.h);
             handle(d,b.x,b.y+b.h/2);handle(d,b.x+b.w,b.y+b.h/2);
