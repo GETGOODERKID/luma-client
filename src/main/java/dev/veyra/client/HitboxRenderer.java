@@ -3,7 +3,11 @@ package dev.veyra.client;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderSetup;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -47,4 +51,44 @@ public final class HitboxRenderer {
  private static void line(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,double x,double y,double z,double a,double b,double c,float r,float g,float blue){
   v.vertex(m,(float)x,(float)y,(float)z).color(r,g,blue,1f); v.vertex(m,(float)a,(float)b,(float)c).color(r,g,blue,1f);
  }
+}    private HitboxRenderer() {}
+
+    private static RenderLayer createLayer() {
+        RenderPipeline pipeline = RenderPipeline.builder(
+                dev.veyra.client.mixin.RenderPipelinesAccessor.getPositionColorSnippet())
+                .withLocation(Identifier.of("veyra_client", "hitbox_wire"))
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+                .withCull(false)
+                .build();
+        return dev.veyra.client.mixin.RenderLayerInvoker.invoke(
+                "veyra_hitbox_wire", RenderSetup.builder(pipeline).translucent().build());
+    }
+
+    private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b,float a){
+        double x0=q.minX,y0=q.minY,z0=q.minZ,x1=q.maxX,y1=q.maxY,z1=q.maxZ,t=EDGE;
+        for(double y:new double[]{y0,y1})for(double z:new double[]{z0,z1})prism(v,m,x0,y-t,z-t,x1,y+t,z+t,r,g,b,a);
+        for(double x:new double[]{x0,x1})for(double z:new double[]{z0,z1})prism(v,m,x-t,y0,z-t,x+t,y1,z+t,r,g,b,a);
+        for(double x:new double[]{x0,x1})for(double y:new double[]{y0,y1})prism(v,m,x-t,y-t,z0,x+t,y+t,z1,r,g,b,a);
+    }
+
+    private static void drawLookDirection(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,LivingEntity entity,Vec3d cameraPos,float r,float g,float b){
+        Vec3d start=entity.getEyePos().subtract(cameraPos);
+        Vec3d end=start.add(entity.getRotationVec(1.0F).normalize().multiply(0.72D));
+        double t=0.006D;
+        prism(v,m,start.x-t,start.y-t,start.z-t,end.x+t,end.y+t,end.z+t,r,g,b,1.0F);
+    }
+
+    private static void prism(VertexConsumer v,net.minecraft.client.util.math.MatrixStack.Entry m,double x1,double y1,double z1,double x2,double y2,double z2,float r,float g,float b,float a){
+        quad(v,m,(float)x1,(float)y1,(float)z1,(float)x2,(float)y1,(float)z1,(float)x2,(float)y2,(float)z1,(float)x1,(float)y2,(float)z1,r,g,b,a);
+        quad(v,m,(float)x1,(float)y1,(float)z2,(float)x1,(float)y2,(float)z2,(float)x2,(float)y2,(float)z2,(float)x2,(float)y1,(float)z2,r,g,b,a);
+        quad(v,m,(float)x1,(float)y1,(float)z1,(float)x1,(float)y1,(float)z2,(float)x2,(float)y1,(float)z2,(float)x2,(float)y1,(float)z1,r,g,b,a);
+        quad(v,m,(float)x1,(float)y2,(float)z1,(float)x2,(float)y2,(float)z1,(float)x2,(float)y2,(float)z2,(float)x1,(float)y2,(float)z2,r,g,b,a);
+        quad(v,m,(float)x1,(float)y1,(float)z1,(float)x1,(float)y2,(float)z1,(float)x1,(float)y2,(float)z2,(float)x1,(float)y1,(float)z2,r,g,b,a);
+        quad(v,m,(float)x2,(float)y1,(float)z1,(float)x2,(float)y1,(float)z2,(float)x2,(float)y2,(float)z2,(float)x2,(float)y2,(float)z1,r,g,b,a);
+    }
+
+    private static void quad(VertexConsumer v,net.minecraft.client.util.math.MatrixStack.Entry m,float x1,float y1,float z1,float x2,float y2,float z2,float x3,float y3,float z3,float x4,float y4,float z4,float r,float g,float b,float a){
+        v.vertex(m,x1,y1,z1).color(r,g,b,a);v.vertex(m,x2,y2,z2).color(r,g,b,a);v.vertex(m,x3,y3,z3).color(r,g,b,a);
+        v.vertex(m,x1,y1,z1).color(r,g,b,a);v.vertex(m,x3,y3,z3).color(r,g,b,a);v.vertex(m,x4,y4,z4).color(r,g,b,a);
+    }
 }
