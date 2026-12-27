@@ -636,6 +636,47 @@ public final class Veyra {
         if(enabled[26]) { pushHudElement(d,26,8,8); drawBlockInfo(d,c); d.getMatrices().popMatrix(); }
     }
 
+    /** Exact live text used by the HUD editor to size the outline around text modules. */
+    public static String hudEditorText(int i) {
+        MinecraftClient c=MinecraftClient.getInstance();
+        if(c.player==null)return i>=0&&i<NAMES.length?NAMES[i]:"";
+        return switch(i) {
+            case 1 -> c.getCurrentFps()+" FPS";
+            case 2 -> String.format(java.util.Locale.ROOT,"XYZ %.0f / %.0f / %.0f",c.player.getX(),c.player.getY(),c.player.getZ());
+            case 4 -> java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("h:mm a"));
+            case 5 -> String.format(java.util.Locale.ROOT,"%.1f b/s",c.player.getVelocity().horizontalLength()*20);
+            case 7 -> String.format(java.util.Locale.ROOT,"HP %.1f",c.player.getHealth());
+            case 8 -> "Armor "+c.player.getArmor();
+            case 9 -> "Food "+c.player.getHungerManager().getFoodLevel();
+            case 10 -> c.world==null?"Biome —":c.world.getBiome(c.player.getBlockPos()).getKey().map(k->k.getValue().getPath()).orElse("Unknown biome");
+            case 11 -> {int ping=pingValue();yield ping<0?"Ping —":"Ping "+ping+" ms";}
+            case 12 -> {long seconds=(System.currentTimeMillis()-START)/1000;yield String.format(java.util.Locale.ROOT,"Session %02d:%02d",seconds/60,seconds%60);}
+            case 15 -> {long now=System.nanoTime();yield "CPS  L "+leftClicks.cps(now)+"  R "+rightClicks.cps(now);}
+            case 18 -> {
+                if(c.crosshairTarget instanceof EntityHitResult hit){
+                    var target=hit.getEntity();
+                    if(target instanceof LivingEntity living)yield "Target "+target.getName().getString()+"  "+String.format(java.util.Locale.ROOT,"%.1f/%.1f HP",living.getHealth(),living.getMaxHealth());
+                    yield "Target "+target.getName().getString();
+                }
+                yield "Target —";
+            }
+            case 20 -> {
+                var stack=c.player.getMainHandStack();
+                if(!stack.isDamageable()||stack.getMaxDamage()<=0)yield "Durability —";
+                int max=stack.getMaxDamage(),remaining=Math.max(0,max-stack.getDamage());
+                yield "Durability "+remaining+" / "+max+" ("+Math.round(remaining*100f/max)+"%)";
+            }
+            case 23 -> String.format(java.util.Locale.ROOT,"XP %d  %d%%",c.player.experienceLevel,Math.round(c.player.experienceProgress*100f));
+            case 24 -> "Items  T"+cachedTotems+"  P"+cachedPearls+"  A"+cachedArrows+"  R"+cachedRockets;
+            case 25 -> {var pos=c.player.getBlockPos();yield "Chunk "+Math.floorDiv(pos.getX(),16)+" / "+Math.floorDiv(pos.getZ(),16);}
+            case 28 -> "Players "+(c.world==null?0:Math.max(0,c.world.getPlayers().size()-1));
+            case 29 -> c.world==null?"Weather —":c.world.isThundering()?"Thunder":c.world.isRaining()?"Rain":"Clear";
+            case 31 -> "Light "+(c.world==null?"—":c.world.getLightLevel(c.player.getBlockPos())+"/15");
+            case 32 -> "Jumps "+jumpCount;
+            default -> i>=0&&i<NAMES.length?NAMES[i]:"";
+        };
+    }
+
     private static void pushHudElement(DrawContext d,int module,int anchorX,int anchorY){
         var m=d.getMatrices();m.pushMatrix();
         m.translate(anchorX+hudElementX[module]*d.getScaledWindowWidth(),
