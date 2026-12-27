@@ -16,7 +16,7 @@ public final class VeyraScreen extends Screen {
     private static final int BACK=0xFF0B0F14, PANEL=0xFF151A23, CARD=0xFF1E2632,
         OVER=0xFF252F3B, LINE=0xFF26313D, TEXT=0xFFF2F5FA, MUTED=0xFFB4BECC,
         DIM=0xFF8B98AA, WHITE=0xFFFFFFFF, TRACK=0xFF3A4658,
-        ACCENT=0xFF2F6FC9, ACCENT_HOVER=0xFF3475D1, OFF=0xFF353E4B;
+        ACCENT=0xFF9B6BDB, ACCENT_HOVER=0xFFB184F0, OFF=0xFF353E4B;
     private static final String[] TABS={"All","New","HUD","Srv","Mech"};
     private static final Identifier LOGO=Identifier.of("veyra_client","icon.png");
     private static final Identifier[] ART=new Identifier[Veyra.NAMES.length];
@@ -125,7 +125,7 @@ public final class VeyraScreen extends Screen {
         }
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
-        art(d,LOGO,x+11,y+8,21,21,128,128);
+        centerLarge(d,"✦",x+21,y+9,0xFFB77CFF);
         textLarge(d,"VEYRA CLIENT",x+37,y+8,TEXT);
         text(d,"CLIENT MENU",x+38,y+21,DIM);
         String[] pages={"MODS","SETTINGS","WAYPOINTS"};
@@ -400,7 +400,8 @@ public final class VeyraScreen extends Screen {
                 for(int i=0;i<hitboxLabels.length;i++) toggleRow(d,hitboxLabels[i],hitboxDescriptions[i],Veyra.hitboxTypes[i],980+i);
                 heading(d,"Appearance");
                 choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
-                choiceRow(d,"Outline color",Veyra.hitboxColorName(),977);
+                choiceRow(d,"Entity outline color",Veyra.hitboxColorName(),977);
+                choiceRow(d,"Block outline color",Veyra.blockOutlineColorName(),978);
                 toggleRow(d,"Look direction","Add a short line showing where living entities face",Veyra.hitboxEyeLine,975);
                 text(d,"Only selected categories are drawn. Entity lists refresh every 4 ticks to reduce overhead.",cx+8,optionY+4,MUTED);
                 optionY+=24;
@@ -527,7 +528,7 @@ public final class VeyraScreen extends Screen {
             case 802 -> Veyra.uiSounds=!Veyra.uiSounds;
             case 803 -> {bindMenuKey=true;return;}
             case 804 -> {bindFreeLookKey=true;return;}
-            case 38 -> Veyra.clearWaypoints();
+            // Waypoint clearing is handled by the dedicated action above.
             case 39 -> Veyra.motionBlurQuality=!Veyra.motionBlurQuality;
             case 951 -> Veyra.motionBlurPerformance = Veyra.motionBlurPerformance <= 20 ? 55
                 : Veyra.motionBlurPerformance <= 55 ? 80
@@ -540,6 +541,7 @@ public final class VeyraScreen extends Screen {
             case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 976 -> {bindHitboxKey=true;return;}
             case 977 -> Veyra.hitboxColorIndex=(Veyra.hitboxColorIndex+1)%6;
+            case 978 -> Veyra.blockOutlineColorIndex=(Veyra.blockOutlineColorIndex+1)%7;
             case 980,981,982,983,984,985,986,987 -> Veyra.hitboxTypes[id-980]=!Veyra.hitboxTypes[id-980];
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
