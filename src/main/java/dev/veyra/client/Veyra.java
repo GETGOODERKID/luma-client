@@ -674,11 +674,11 @@ public final class Veyra {
             float sx=hudElementScale[22]*hudElementWidthScale[22];
             float sy=hudElementScale[22]*hudElementHeightScale[22];
             int x=Math.round(anchorX+hudElementX[22]*sw);
-            int y=Math.round(anchorY+hudElementY[22]*sh);
+            int previewTop=Math.round(anchorY+hudElementY[22]*sh);
             int w=Math.max(1,Math.round(60*sx));
             int h=Math.max(1,Math.round(80*sy));
             int size=Math.max(8,Math.round(34*Math.min(sx,sy)));
-            drawSkin(d,c,x,y,x+w,y+h,size,0,0);
+            drawSkin(d,c,x,previewTop,x+w,previewTop+h,size,0,0);
         }
         if(enabled[30]) { pushHudElement(d,30,d.getScaledWindowWidth()-132,8); drawFpsGraph(d,c); d.getMatrices().popMatrix(); }
         if(enabled[17]) { pushHudElement(d,17,d.getScaledWindowWidth()-130,8); drawPotionTimers(d,c); d.getMatrices().popMatrix(); }
