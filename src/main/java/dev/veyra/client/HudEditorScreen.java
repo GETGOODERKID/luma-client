@@ -247,7 +247,7 @@ public final class HudEditorScreen extends Screen {
         refresh();
         for(int id:elements){
             Bounds b=bounds(id);
-            outline(d,b,id==selected?ACCENT:0x887C91A8);
+            outline(d,b,(id==selected||id==38)?ACCENT:0x887C91A8);
             if(id==selected){
                 handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
                 int lx=lockX(b),ly=lockY(b);
@@ -274,7 +274,6 @@ public final class HudEditorScreen extends Screen {
     @Override public boolean mouseClicked(Click click,boolean doubled){
         double mx=click.x(),my=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
-        if(super.mouseClicked(click,doubled))return true;
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
         if(selected>=0){
             Bounds chosen=bounds(selected);int handle=hitResize(chosen,mx,my);
