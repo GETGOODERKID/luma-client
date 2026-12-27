@@ -8,6 +8,13 @@ import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.PassiveEntity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.vehicle.VehicleEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
@@ -17,8 +24,12 @@ import java.util.List;
 /** Thin, depth-tested wireframe hitboxes. No filled faces or volumetric edge prisms. */
 public final class HitboxRenderer {
     private static final RenderLayer LAYER=createLayer();
-    private static final double MAX_DISTANCE=48.0D;
+    private static final double MAX_DISTANCE=40.0D;
+    private static final double SEARCH_DISTANCE=48.0D;
     private static final double LINE_WIDTH=0.0025D;
+    private static List<Entity> cachedEntities=List.of();
+    private static long lastScanTick=Long.MIN_VALUE;
+    private static net.minecraft.world.World cachedWorld;
     private HitboxRenderer(){}
 
     private static RenderLayer createLayer(){
@@ -39,15 +50,22 @@ public final class HitboxRenderer {
         var camera=client.gameRenderer.getCamera();
         if(camera==null)return;
         Vec3d cameraPos=camera.getCameraPos();
-        Box search=new Box(cameraPos.x-MAX_DISTANCE,cameraPos.y-MAX_DISTANCE,cameraPos.z-MAX_DISTANCE,
-                cameraPos.x+MAX_DISTANCE,cameraPos.y+MAX_DISTANCE,cameraPos.z+MAX_DISTANCE);
-        List<Entity> entities=client.world.getEntitiesByClass(Entity.class,search,Entity::isAlive);
+        // Entity lookup is the expensive part; refresh at 5 Hz instead of allocating/querying every frame.
+        long worldTick=client.world.getTime();
+        if(cachedWorld!=client.world || worldTick-lastScanTick>=4 || worldTick<lastScanTick){
+            Box search=new Box(cameraPos.x-SEARCH_DISTANCE,cameraPos.y-SEARCH_DISTANCE,cameraPos.z-SEARCH_DISTANCE,
+                    cameraPos.x+SEARCH_DISTANCE,cameraPos.y+SEARCH_DISTANCE,cameraPos.z+SEARCH_DISTANCE);
+            cachedEntities=client.world.getEntitiesByClass(Entity.class,search,Entity::isAlive);
+            cachedWorld=client.world;
+            lastScanTick=worldTick;
+        }
         var queue=context.commandQueue();
         var matrices=context.matrices();
         if(queue==null||matrices==null)return;
         int color=Veyra.hitboxColor();
         float r=((color>>>16)&255)/255.0F,g=((color>>>8)&255)/255.0F,b=(color&255)/255.0F;
-        for(Entity entity:entities){
+        for(Entity entity:cachedEntities){
+            if(!entity.isAlive() || !isCategoryEnabled(entity))continue;
             if(entity==client.player&&client.options.getPerspective().isFirstPerson())continue;
             if(entity.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
             Box bounds=entity.getBoundingBox().offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
@@ -59,6 +77,17 @@ public final class HitboxRenderer {
             });
             matrices.pop();
         }
+    }
+
+    private static boolean isCategoryEnabled(Entity entity){
+        if(entity instanceof PlayerEntity)return Veyra.hitboxTypes[0];
+        if(entity instanceof HostileEntity)return Veyra.hitboxTypes[1];
+        if(entity instanceof PassiveEntity)return Veyra.hitboxTypes[2];
+        if(entity instanceof ItemEntity)return Veyra.hitboxTypes[3];
+        if(entity instanceof ProjectileEntity)return Veyra.hitboxTypes[4];
+        if(entity instanceof VehicleEntity)return Veyra.hitboxTypes[5];
+        if(entity instanceof ArmorStandEntity)return Veyra.hitboxTypes[6];
+        return Veyra.hitboxTypes[7];
     }
 
     private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b){
