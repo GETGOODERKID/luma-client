@@ -306,7 +306,7 @@ public final class HudEditorScreen extends Screen {
     }
     private void beginDrag(int id,Bounds bounds,int handle){
         if(selected!=id){selected=id;syncFields();}
-        resizeEdges=handle;dragging=true;dragTotalX=0;dragTotalY=0;
+        resizeEdges=handle;dragging=true;setDragging(true);dragTotalX=0;dragTotalY=0;
         dragStartBounds=bounds;dragStartOffsetX=offsetX(id);dragStartOffsetY=offsetY(id);
         dragStartWidthScale=widthScale(id);dragStartHeightScale=heightScale(id);
     }
@@ -345,7 +345,8 @@ public final class HudEditorScreen extends Screen {
         return true;
     }
     @Override public boolean mouseReleased(Click click){
-        if(dragging){dragging=false;resizeEdges=0;syncFields();Veyra.save();return true;}
+        if(dragging){dragging=false;setDragging(false);resizeEdges=0;syncFields();Veyra.save();return true;}
+        setDragging(false);
         return super.mouseReleased(click);
     }
     @Override public boolean keyPressed(KeyInput key){
