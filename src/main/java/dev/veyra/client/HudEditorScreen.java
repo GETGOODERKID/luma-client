@@ -94,19 +94,24 @@ public final class HudEditorScreen extends Screen {
             int chatWidth=ChatHud.getWidth(options.getChatWidth().getValue());
             int chatHeight=ChatHud.getHeight(options.getChatHeightUnfocused().getValue());
             float sx=Veyra.chatScaleX,sy=Veyra.chatScaleY;
-            x=Math.round(Veyra.chatOffsetX*sw);
-            y=Math.round(sh-40*sy-chatHeight*sy+Veyra.chatOffsetY*sh);
-            return new Bounds(x,y,Math.max(1,Math.round(chatWidth*sx)),Math.max(1,Math.round(chatHeight*sy)));
+            // ChatHud's drawable message area begins at its 2px left inset.
+            // Include the full inset in the editor hitbox so the visible text
+            // and background are selectable, including at non-unit scales.
+            x=Math.round(Veyra.chatOffsetX*sw+2*sx);
+            y=Math.round(sh-40*sy-chatHeight*sy+Veyra.chatOffsetY*sh-2*sy);
+            return new Bounds(x,y,Math.max(1,Math.round((chatWidth+2)*sx)),Math.max(1,Math.round((chatHeight+2)*sy)));
         }
         if(id==38){
             float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
             float sy=Veyra.scoreboardScale*Veyra.scoreboardHeightScale;
             int contentW=Veyra.scoreboardContentWidth,contentH=Veyra.scoreboardContentHeight;
             // Vanilla's sidebar is right-aligned and vertically centered; mirror its real content size.
-            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+8)*sx);
-            // Scoreboard scaling is applied from the screen origin on Y (unlike chat's bottom anchor).
-            y=Math.round(Veyra.scoreboardOffsetY*sh+(sh/2f-contentH/2f)*sy);
-            return new Bounds(x,y,Math.max(1,Math.round((contentW+8)*sx)),Math.max(1,Math.round(contentH*sy)));
+            // Match the actual vanilla/sidebar background rectangle, including
+            // its two-pixel outer padding on the left and top.
+            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+10)*sx);
+            // Scoreboard scaling is applied from the screen origin on Y.
+            y=Math.round(Veyra.scoreboardOffsetY*sh+(sh/2f-contentH/2f)*sy-2*sy);
+            return new Bounds(x,y,Math.max(1,Math.round((contentW+10)*sx)),Math.max(1,Math.round((contentH+2)*sy)));
         }
         float scale=Veyra.hudElementScale[id];
         if(id==0){
