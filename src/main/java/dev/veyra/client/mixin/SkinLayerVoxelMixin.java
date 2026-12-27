@@ -96,8 +96,10 @@ public abstract class SkinLayerVoxelMixin {
             float ax,float ay,float az,float bx,float by,float bz,
             float nx,float ny,float nz,float depth,
             float u0,float v0,float u1,float v1,Vector3f normal) {
-        float cax=ax-nx*depth,cay=ay-ny*depth,caz=az-nz*depth;
-        float cbx=bx-nx*depth,cby=by-ny*depth,cbz=bz-nz*depth;
+        // The face quads are offset along +normal, so side walls must
+        // bridge from the original cuboid edge to that raised edge.
+        float cax=ax+nx*depth,cay=ay+ny*depth,caz=az+nz*depth;
+        float cbx=bx+nx*depth,cby=by+ny*depth,cbz=bz+nz*depth;
         out.add(quad(ax,ay,az,bx,by,bz,cbx,cby,cbz,cax,cay,caz,
                 u0,v0,u1,v1,normal.x,normal.y,normal.z));
     }
