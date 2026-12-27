@@ -197,20 +197,20 @@ public final class HudEditorScreen extends Screen {
         d.fill(x1,y1,x1+1,y2,color);d.fill(x2-1,y1,x2,y2,color);
     }
     private void handle(DrawContext d,int x,int y){
-        d.fill(x-HANDLE_RADIUS-1,y-HANDLE_RADIUS-1,x+HANDLE_RADIUS+2,y+HANDLE_RADIUS+2,0xFF101820);
-        d.fill(x-HANDLE_RADIUS,y-HANDLE_RADIUS,x+HANDLE_RADIUS+1,y+HANDLE_RADIUS+1,ACCENT);
+        d.fill(x-3,y-3,x+4,y+4,0xFF0A0D13);
+        d.fill(x-2,y-2,x+3,y+3,0xFFE6C8FF);
+        d.fill(x-1,y-1,x+2,y+2,ACCENT);
     }
     private int hitResize(Bounds b,double mx,double my){
-        // The visual handles are small, but their forgiving hit targets extend outside the outline.
-        int r=7;
-        boolean left=Math.abs(mx-b.x)<=r,right=Math.abs(mx-(b.x+b.w))<=r;
-        boolean top=Math.abs(my-b.y)<=r,bottom=Math.abs(my-(b.y+b.h))<=r;
-        // Only the four visible corner handles resize; edge clicks move the element.
-        if(left&&top)return 5;
-        if(right&&top)return 6;
-        if(left&&bottom)return 9;
-        if(right&&bottom)return 10;
-        return 0;
+        // Circular 15px targets; choose the closest corner to avoid ambiguous edge hits.
+        double[][] corners={{b.x,b.y},{b.x+b.w,b.y},{b.x,b.y+b.h},{b.x+b.w,b.y+b.h}};
+        int[] edges={5,6,9,10};
+        double best=15.0*15.0;int result=0;
+        for(int i=0;i<corners.length;i++){
+            double dx=mx-corners[i][0],dy=my-corners[i][1],distance=dx*dx+dy*dy;
+            if(distance<=best){best=distance;result=edges[i];}
+        }
+        return result;
     }
     private int snapCoordinate(int position,int extent,boolean horizontal){
         int screen=horizontal?width:height,best=position,bestDistance=6;
@@ -230,11 +230,16 @@ public final class HudEditorScreen extends Screen {
     private int lockX(Bounds b){return Math.max(4,Math.min(width-22,b.x));}
     private int lockY(Bounds b){return Math.max(28,b.y-19);}
     private void drawLock(DrawContext d,int x,int y,boolean isLocked){
-        int color=isLocked?0xFFFF7777:0xFFB8C4D4;
-        d.fill(x+4,y+1,x+10,y+3,color);
-        d.fill(x+3,y+3,x+5,y+7,color);d.fill(x+9,y+3,x+11,y+7,color);
-        d.fill(x+2,y+6,x+12,y+13,isLocked?0xFF653B42:0xFF344453);
-        d.fill(x+6,y+8,x+8,y+11,color);
+        int metal=0xFFE4D6F2,body=isLocked?0xFF9C5FC7:0xFF596778;
+        d.fill(x+4,y+1,x+11,y+3,metal);
+        d.fill(x+3,y+3,x+5,y+8,metal);d.fill(x+10,y+3,x+12,y+8,metal);
+        d.fill(x+5,y+3,x+10,y+5,0xFF1B202B);
+        d.fill(x+2,y+7,x+13,y+15,0xFF111722);
+        d.fill(x+3,y+7,x+12,y+14,body);
+        d.fill(x+3,y+7,x+12,y+8,0xFFDCCBEA);
+        d.fill(x+7,y+9,x+9,y+12,0xFF202633);
+        d.fill(x+7,y+12,x+9,y+13,metal);
+        if(!isLocked){d.fill(x+10,y+1,x+13,y+3,metal);d.fill(x+11,y+3,x+13,y+7,metal);}
     }
     @Override public void renderBackground(DrawContext context,int mouseX,int mouseY,float delta){}
 
@@ -246,16 +251,18 @@ public final class HudEditorScreen extends Screen {
             if(id==selected){
                 handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
                 int lx=lockX(b),ly=lockY(b);
-                d.fill(lx,ly,lx+20,ly+16,PANEL);
+                d.fill(lx,ly,lx+20,ly+18,PANEL);
                 drawLock(d,lx+3,ly+1,locked());
-                d.drawText(textRenderer,selectedName(),lx+23,ly+4,WHITE,false);
+                d.drawText(textRenderer,selectedName(),lx+23,ly+5,WHITE,false);
+                int homeX=lx+25+textRenderer.getWidth(selectedName());
+                button(d,homeX,ly,35,18,"HOME",mx>=homeX&&mx<homeX+35&&my>=ly&&my<ly+18);
             }
         }
         if(snapGuideX>=0)d.fill(snapGuideX,0,snapGuideX+1,height,0xCCB77CFF);
         if(snapGuideY>=0)d.fill(0,snapGuideY,width,snapGuideY+1,0xCCB77CFF);
-        int resetX=width-105,saveX=width-51,modsX=width/2-29;
+        int resetX=width-112,saveX=width-51,modsX=width/2-29;
         button(d,modsX,8,58,17,"MODS",mx>=modsX&&mx<modsX+58&&my>=8&&my<25);
-        button(d,resetX,8,48,17,"RESET",mx>=resetX&&mx<resetX+48&&my>=8&&my<25);
+        button(d,resetX,8,55,17,"RESET ALL",mx>=resetX&&mx<resetX+55&&my>=8&&my<25);
         button(d,saveX,8,42,17,"SAVE",mx>=saveX&&mx<saveX+42&&my>=8&&my<25);
         if(selected>=0){
             d.drawText(textRenderer,"W",width/2-79,13,MUTED,false);
@@ -268,29 +275,40 @@ public final class HudEditorScreen extends Screen {
         double mx=click.x(),my=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
         if(super.mouseClicked(click,doubled))return true;
-        int resetX=width-105,saveX=width-51,modsX=width/2-29;
+        int resetX=width-112,saveX=width-51,modsX=width/2-29;
+        if(selected>=0){
+            Bounds chosen=bounds(selected);int handle=hitResize(chosen,mx,my);
+            if(handle!=0){
+                if(locked())return true;
+                beginDrag(selected,chosen,handle);return true;
+            }
+        }
+        if(super.mouseClicked(click,doubled))return true;
         if(mx>=modsX&&mx<modsX+58&&my>=8&&my<25){MinecraftClient.getInstance().setScreen(new VeyraScreen(true));return true;}
         if(mx>=saveX&&mx<saveX+42&&my>=8&&my<25){Veyra.save();MinecraftClient.getInstance().setScreen(parent);return true;}
-        if(mx>=resetX&&mx<resetX+48&&my>=8&&my<25){if(selected>=0)reset();return true;}
+        if(mx>=resetX&&mx<resetX+55&&my>=8&&my<25){resetAll();return true;}
         if(selected>=0){
             Bounds current=bounds(selected);int lx=lockX(current),ly=lockY(current);
-            if(mx>=lx&&mx<lx+20&&my>=ly&&my<ly+16){setLocked(!locked());Veyra.save();return true;}
+            if(mx>=lx&&mx<lx+20&&my>=ly&&my<ly+18){setLocked(!locked());Veyra.save();return true;}
+            int homeX=lx+25+textRenderer.getWidth(selectedName());
+            if(mx>=homeX&&mx<homeX+35&&my>=ly&&my<ly+18){reset();return true;}
         }
         for(int n=elements.size()-1;n>=0;n--){
             int id=elements.get(n);Bounds b=bounds(id);
-            int handle=hitResize(b,mx,my);
-            if(handle!=0 || b.contains(mx,my)){
-                if(selected!=id){selected=id;syncFields();}
-                if(locked()){dragging=false;return true;}
-                resizeEdges=handle;
-                dragging=true;
-                dragTotalX=0;dragTotalY=0;dragStartBounds=b;
-                dragStartOffsetX=offsetX(id);dragStartOffsetY=offsetY(id);
-                dragStartWidthScale=widthScale(id);dragStartHeightScale=heightScale(id);
-                return true;
-            }
+            if(!b.contains(mx,my))continue;
+            if(selected!=id){selected=id;syncFields();}
+            if(locked()){dragging=false;return true;}
+            beginDrag(id,b,hitResize(b,mx,my));
+            return true;
         }
         selected=-1;dragging=false;return true;
+    }
+    private void beginDrag(int id,Bounds bounds,int handle){
+        if(selected!=id){selected=id;syncFields();}
+        resizeEdges=handle;dragging=true;dragTotalX=0;dragTotalY=0;
+        dragStartBounds=bounds;dragStartOffsetX=offsetX(id);dragStartOffsetY=offsetY(id);
+        dragStartWidthScale=widthScale(id);dragStartHeightScale=heightScale(id);
+        snapGuideX=-1;snapGuideY=-1;
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
         if(!dragging||selected<0||locked())return super.mouseDragged(click,dx,dy);
