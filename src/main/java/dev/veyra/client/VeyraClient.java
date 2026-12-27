@@ -21,6 +21,7 @@ public final class VeyraClient implements ClientModInitializer {
         WaypointRenderer.register();
         HitboxRenderer.register();
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+            Veyra.load();
             if (!Veyra.enabled[27] || !Veyra.foodTooltips) return;
             FoodComponent food = stack.get(DataComponentTypes.FOOD);
             if (food == null) return;
