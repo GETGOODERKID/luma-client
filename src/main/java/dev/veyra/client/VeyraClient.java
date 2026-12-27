@@ -34,7 +34,7 @@ public final class VeyraClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen || screen instanceof OptionsScreen) {
                 Screens.getButtons(screen).add(
-                    ButtonWidget.builder(Text.literal("✦").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD), button ->
+                    ButtonWidget.builder(Text.literal("✦").styled(style -> style.withColor(0xFFC47DFF).withBold(true)), button ->
                         client.setScreen(new VeyraScreen())
                     ).dimensions(scaledWidth - 31, 8, 23, 23).build()
                 );
