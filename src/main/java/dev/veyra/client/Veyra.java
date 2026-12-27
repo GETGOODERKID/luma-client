@@ -587,7 +587,7 @@ public final class Veyra {
         if(enabled[30]) { pushHudElement(d,30,d.getScaledWindowWidth()-132,8); drawFpsGraph(d,c); d.getMatrices().popMatrix(); }
         if(enabled[17]) { pushHudElement(d,17,d.getScaledWindowWidth()-130,8); drawPotionTimers(d,c); d.getMatrices().popMatrix(); }
         if(enabled[27]) { pushHudElement(d,27,d.getScaledWindowWidth()/2-91,d.getScaledWindowHeight()-39); drawFoodHud(d,c); d.getMatrices().popMatrix(); }
-        if(enabled[26]) drawBlockInfo(d,c);
+        if(enabled[26]) { pushHudElement(d,26,8,8); drawBlockInfo(d,c); d.getMatrices().popMatrix(); }
     }
 
     private static void pushHudElement(DrawContext d,int module,int anchorX,int anchorY){
