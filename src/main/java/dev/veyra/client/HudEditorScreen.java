@@ -212,7 +212,11 @@ public final class HudEditorScreen extends Screen {
             int actual=widthDimension?b.w:b.h;
             float base=actual/Math.max(0.01f,current);
             float next=Math.max(0.35f,Math.min(3f,target/Math.max(1f,base)));
+            float oldX=offsetX(selected),oldY=offsetY(selected);
             if(widthDimension)widthScale(selected,next);else heightScale(selected,next);
+            Bounds resized=bounds(selected);
+            offsetX(selected,Math.max(-1f,Math.min(1f,oldX+(b.x-resized.x)/(float)Math.max(1,width))));
+            offsetY(selected,Math.max(-1f,Math.min(1f,oldY+(b.y-resized.y)/(float)Math.max(1,height))));
             Veyra.save();
         }catch(NumberFormatException ignored){}
     }
