@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
 /** Compact, three-column module browser. */
 public final class VeyraScreen extends Screen {
     private static final int BACK=0xFF0B0F14, PANEL=0xFF151A23, CARD=0xFF1E2632,
-        OVER=0xFF2A3545, LINE=0xFF354153, TEXT=0xFFF2F5FA, MUTED=0xFFB4BECC,
+        OVER=0xFF252F3B, LINE=0xFF26313D, TEXT=0xFFF2F5FA, MUTED=0xFFB4BECC,
         DIM=0xFF8B98AA, WHITE=0xFFFFFFFF, TRACK=0xFF3A4658,
         ACCENT=0xFF2F6FC9, ACCENT_HOVER=0xFF3475D1, OFF=0xFF353E4B;
     private static final String[] TABS={"All","New","HUD","Srv","Mech"};
@@ -118,6 +118,14 @@ public final class VeyraScreen extends Screen {
         var matrices=d.getMatrices();matrices.pushMatrix();
         float uiScale=0.88f+0.12f*eased;
         matrices.translate(width/2f,height/2f+12f*(1f-eased));matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
+        if(page==-1){
+            int bw=190,bh=20,ba=(width-bw)/2,bb=height/2-10;
+            center(d,"Game Paused",width/2,bb-34,TEXT);
+            box(d,ba,bb,ba+bw,bb+bh,2,mx>=ba&&mx<ba+bw&&my>=bb&&my<bb+bh?OVER:CARD);
+            center(d,"Open Modules",width/2,bb+6,WHITE);
+            matrices.popMatrix();
+            return;
+        }
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
         art(d,LOGO,x+11,y+8,21,21,128,128);
@@ -131,10 +139,10 @@ public final class VeyraScreen extends Screen {
             box(d,a,b,a+pageWidths[i],b+22,3,page==i?(over?ACCENT_HOVER:ACCENT):over?OVER:PANEL);
             center(d,pages[i],a+pageWidths[i]/2,b+7,page==i?WHITE:MUTED);
         }
-        if(page==0){
+        if(page>=0){
             int ex=x+w-253,ey=y+7;
             boolean over=mx>=ex&&mx<ex+66&&my>=ey&&my<ey+22;
-            box(d,ex,ey,ex+66,ey+22,3,over?OVER:CARD);
+            box(d,ex,ey,ex+66,ey+22,2,over?OVER:CARD);
             center(d,"EDIT HUD",ex+33,ey+7,WHITE);
         }
         d.fill(x+10,y+34,x+w-10,y+35,LINE);
@@ -143,13 +151,7 @@ public final class VeyraScreen extends Screen {
         matrices.pushMatrix();
         matrices.translate(7f*(1f-pageEase),0f);
         matrices.scale(0.992f+0.008f*pageEase,0.992f+0.008f*pageEase);
-        if(page==-1){
-            int bw=116,bh=34,ba=x+(w-bw)/2,bb=y+(h-bh)/2;
-            boolean over=mx>=ba&&mx<ba+bw&&my>=bb&&my<bb+bh;
-            box(d,ba,bb,ba+bw,bb+bh,5,over?ACCENT_HOVER:CARD);
-            centerLarge(d,"MODS",ba+bw/2,bb+10,WHITE);
-            center(d,"OPEN MODULES",x+w/2,y+h/2+28,MUTED);
-        }else if(page==0){
+        if(page==0){
             d.enableScissor(x+10,y+36,x+112,y+h-32);
             box(d,x+10,y+41,x+112,y+h-18,5,BACK);
             text(d,"CATEGORIES",x+18,y+49,DIM);
@@ -552,10 +554,10 @@ public final class VeyraScreen extends Screen {
         double a=click.x(),b=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
         if(page==-1){
-            int bw=116,bh=34,ba=x+(w-bw)/2,bb=y+(h-bh)/2;
+            int bw=190,bh=20,ba=(width-bw)/2,bb=height/2-10;
             if(a>=ba&&a<ba+bw&&b>=bb&&b<bb+bh){page=0;pageChangedAt=System.nanoTime();categoryChangedAt=pageChangedAt;VeyraSounds.navigate();return true;}
         }
-        if(page==0 && a>=x+w-253 && a<x+w-187 && b>=y+7 && b<y+29){
+        if(page>=0 && a>=x+w-253 && a<x+w-187 && b>=y+7 && b<y+29){
             net.minecraft.client.MinecraftClient.getInstance().setScreen(new HudEditorScreen(this));return true;
         }
         if(page>=0 && b>=y+7&&b<y+29){
