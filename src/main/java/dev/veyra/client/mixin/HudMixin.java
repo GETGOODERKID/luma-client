@@ -17,7 +17,10 @@ public class HudMixin {
  @Inject(method="method_1757",at=@At("HEAD"),remap=false)
  private void veyra$scoreboardPosition(DrawContext d,net.minecraft.scoreboard.ScoreboardObjective objective,CallbackInfo ci){
   d.getMatrices().pushMatrix();
-  d.getMatrices().translate(Veyra.scoreboardOffsetX*d.getScaledWindowWidth(),Veyra.scoreboardOffsetY*d.getScaledWindowHeight());
+  float sw=d.getScaledWindowWidth();
+  d.getMatrices().translate(sw+Veyra.scoreboardOffsetX*sw,Veyra.scoreboardOffsetY*d.getScaledWindowHeight());
+  d.getMatrices().scale(Veyra.scoreboardScale,Veyra.scoreboardScale);
+  d.getMatrices().translate(-sw,0);
  }
  @Inject(method="method_1757",at=@At("TAIL"),remap=false)
  private void veyra$scoreboardPositionEnd(DrawContext d,net.minecraft.scoreboard.ScoreboardObjective objective,CallbackInfo ci){
