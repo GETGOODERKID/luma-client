@@ -212,8 +212,6 @@ public final class HudEditorScreen extends Screen {
         }
         return result;
     }
-    private int lockX(Bounds b){return Math.max(4,Math.min(width-22,b.x));}
-    private int lockY(Bounds b){return Math.max(28,b.y-19);}
     private void drawLock(DrawContext d,int x,int y,boolean isLocked){
         int metal=0xFFE7EAF0,body=isLocked?0xFF9B62D0:0xFF68788C;
         if(isLocked){d.fill(x+4,y+1,x+12,y+9,metal);d.fill(x+6,y+3,x+10,y+9,0xFF17202B);}
@@ -238,7 +236,6 @@ public final class HudEditorScreen extends Screen {
             drawLock(d,lockX+5,toolbarY+1,locked());
             d.drawText(textRenderer,selectedName(),lockX+29,toolbarY+6,WHITE,false);
             if(!locked()) button(d,homeX,toolbarY,35,20,"HOME",mx>=homeX&&mx<homeX+35&&my>=toolbarY&&my<toolbarY+20);
-            }
         }
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
         button(d,modsX,8,58,17,"MODS",mx>=modsX&&mx<modsX+58&&my>=8&&my<25);
