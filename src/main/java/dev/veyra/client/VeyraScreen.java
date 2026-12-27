@@ -129,7 +129,7 @@ public final class VeyraScreen extends Screen {
         }
         box(d,x-1,y-1,x+w+1,y+h+1,7,0xFF07090D);
         box(d,x,y,x+w,y+h,6,PANEL);
-        centerLarge(d,"✦",x+21,y+9,0xFFB77CFF);
+        centerLarge(d,"✦",x+21,y+9,0xFFC47DFF);
         textLarge(d,"VEYRA CLIENT",x+37,y+8,TEXT);
         text(d,"CLIENT MENU",x+38,y+21,DIM);
         String[] pages={"MODS","SETTINGS","WAYPOINTS"};
