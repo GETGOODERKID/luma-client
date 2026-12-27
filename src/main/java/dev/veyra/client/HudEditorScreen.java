@@ -86,10 +86,10 @@ public final class HudEditorScreen extends Screen {
             float module=0.75f+Veyra.moduleScale[id]*1.25f;
             float total=global*module*scale;
             x=Math.round(8+Veyra.hudX*Math.max(0,sw-180)+Veyra.hudElementX[id]*sw);
-            y=Math.round(9+(Veyra.enabled[14]?65:0)+Veyra.hudY*Math.max(0,sh-220)+(row+Veyra.hudElementY[id]*sh)*global);
-            String label=Veyra.NAMES[id];
-            w=Math.round(Math.min(220,textRenderer.getWidth(label)+34)*total*widthScale(id));
-            h=Math.round(17*total*heightScale(id));
+            y=Math.round(9+(Veyra.enabled[14]?65:0)+Veyra.hudY*Math.max(0,sh-220)+row*global+Veyra.hudElementY[id]*sh);
+            String label=Veyra.hudEditorText(id);
+            w=Math.round((textRenderer.getWidth(label)+13)*total*widthScale(id));
+            h=Math.round(15*total*heightScale(id));
             return new Bounds(x,y,Math.max(12,w),Math.max(10,h));
         }
         switch(id){
