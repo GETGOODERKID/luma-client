@@ -20,12 +20,12 @@ public final class VeyraScreen extends Screen {
     private static final String[] TABS={"All","New","HUD","Srv","Mech"};
     private static final Identifier LOGO=Identifier.of("veyra_client","icon.png");
     private static final Identifier[] ART=new Identifier[Veyra.NAMES.length];
-    static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("veyra_client","textures/gui/module_"+i+".png"); }
+    static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("veyra_client","textures/gui/module_"+i+".png"); ART[37]=ART[18]; }
     private int tab,detail=-1,scroll,maxScroll,drag=-1,page;
     private boolean scrollbarDragging;
     private int scrollbarTop,scrollbarHeight,scrollbarGrabOffset;
     private int x,y,w,h,cx,cy,cw,ch;
-    private boolean bindKey,bindMenuKey,bindFreeLookKey,searchFocused;
+    private boolean bindKey,bindMenuKey,bindFreeLookKey,bindHitboxKey,searchFocused;
     private String search="";
     private final List<Hit> hits=new ArrayList<>();
     private final List<Slider> sliders=new ArrayList<>();
@@ -159,7 +159,7 @@ public final class VeyraScreen extends Screen {
         else renderWaypoints(d);
         matrices.popMatrix();
         d.fill(x+10,y+h-30,x+w-10,y+h-29,LINE);
-        if(bindMenuKey||bindKey||bindFreeLookKey){
+        if(bindMenuKey||bindKey||bindFreeLookKey||bindHitboxKey){
             text(d,"Press a key to bind · Esc cancels",x+14,y+h-19,MUTED);
         }else if(detail>=0){
             text(d,"‹  Back to modules",x+14,y+h-19,MUTED);
@@ -182,7 +182,7 @@ public final class VeyraScreen extends Screen {
             case 1 -> i>=14 && i<=20;
             case 2 -> i<=6 || (i>=14 && i<=20) || (i>=22 && i<=32);
             case 3 -> i==11 || i==21 || i==25 || i==26 || i==29;
-            case 4 -> i==3 || i==4 || i==5 || i==33 || i==34 || i==35;
+            case 4 -> i==3 || i==4 || i==5 || i==33 || i==34 || i==35 || i==37;
             default -> true;
         };
     }
@@ -366,7 +366,7 @@ public final class VeyraScreen extends Screen {
             text(d,fit(Veyra.DESCRIPTIONS[detail],cw-60),cx+54,b+19,MUTED);
             optionY+=43;
             toggleRow(d,"Enabled","Module visibility",Veyra.enabled[detail],710);
-            if(detail>=0 && detail<=32 && detail!=13 && detail!=22)
+            if(detail>=0 && detail<=32 && detail!=13 && detail!=22 && detail!=27)
                 choiceRow(d,"Text color",Veyra.moduleTextColorName(detail),960);
             if(detail==0){
                 heading(d,"Fullbright settings");
@@ -378,6 +378,18 @@ public final class VeyraScreen extends Screen {
                 toggleRow(d,"Suppress darkness","Ignore lightmap darkness effect",Veyra.hideDarkness,203);
                 toggleRow(d,"Status indicator","Show Fullbright on HUD",Veyra.brightStatus,204);
                 choiceRow(d,"Toggle key",bindKey?"Press a key…":keyName(),206);
+            } else if(detail==27){
+                heading(d,"AppleSkin-style food HUD");
+                toggleRow(d,"Saturation overlay","Show stored saturation over the hunger bar",Veyra.foodSaturationOverlay,971);
+                toggleRow(d,"Food preview","Preview hunger and saturation from held food",Veyra.foodPreview,972);
+                toggleRow(d,"Exhaustion meter","Show progress toward the next exhaustion tick",Veyra.foodExhaustionBar,973);
+                toggleRow(d,"Food tooltips","Show nutrition and saturation on food items",Veyra.foodTooltips,974);
+            } else if(detail==37){
+                heading(d,"Clean hitbox renderer");
+                toggleRow(d,"Eye direction","Show the facing direction of living entities",Veyra.hitboxEyeLine,975);
+                choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
+                text(d,"Custom Veyra outlines · players cyan · hostile red · passive green · target gold.",cx+8,optionY+4,MUTED);
+                optionY+=24;
             } else if(detail==36){
                 heading(d,"Motion Blur");
                 slider(d,"Blur strength",String.format(java.util.Locale.ROOT,"%.2f",Veyra.motionBlurStrength),(Veyra.motionBlurStrength-0.05f)/0.8f,37);
@@ -507,6 +519,12 @@ public final class VeyraScreen extends Screen {
                 : Veyra.motionBlurPerformance <= 55 ? 80
                 : Veyra.motionBlurPerformance <= 80 ? 100 : 20;
             case 960 -> {if(detail>=0 && detail<Veyra.moduleTextColors.length)Veyra.moduleTextColors[detail]=(Veyra.moduleTextColors[detail]+1)%7;}
+            case 971 -> Veyra.foodSaturationOverlay=!Veyra.foodSaturationOverlay;
+            case 972 -> Veyra.foodPreview=!Veyra.foodPreview;
+            case 973 -> Veyra.foodExhaustionBar=!Veyra.foodExhaustionBar;
+            case 974 -> Veyra.foodTooltips=!Veyra.foodTooltips;
+            case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
+            case 976 -> {bindHitboxKey=true;return;}
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
             default -> {if(id>=0 && id<ART.length){Veyra.enabled[id]=!Veyra.enabled[id];if(Veyra.enabled[id])VeyraSounds.enable();else VeyraSounds.disable();}else VeyraSounds.click();}
@@ -519,7 +537,7 @@ public final class VeyraScreen extends Screen {
         if(b>=y+7&&b<y+29){
             int[] widths={42,56,68};
             for(int i=0;i<widths.length;i++)if(a>=navButtonX(i)&&a<navButtonX(i)+widths[i]){
-                page=i;pageChangedAt=System.nanoTime();categoryChangedAt=pageChangedAt;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;searchFocused=false;
+                page=i;pageChangedAt=System.nanoTime();categoryChangedAt=pageChangedAt;detail=-1;scroll=0;scrollPos=scrollGoal=0;bindKey=false;bindMenuKey=false;bindFreeLookKey=false;bindHitboxKey=false;searchFocused=false;
                 VeyraSounds.navigate();return true;
             }
         }
@@ -571,6 +589,14 @@ public final class VeyraScreen extends Screen {
     @Override public boolean keyPressed(KeyInput key){
         if(searchFocused && key.getKeycode()==GLFW.GLFW_KEY_BACKSPACE){if(!search.isEmpty())search=search.substring(0,search.length()-1);return true;}
         if(searchFocused && key.getKeycode()==GLFW.GLFW_KEY_ESCAPE){searchFocused=false;return true;}
+        if(bindHitboxKey){
+            bindHitboxKey=false;
+            if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE)return true;
+            int code=key.getKeycode();
+            if(code!=GLFW.GLFW_KEY_BACKSPACE && (code<32 || code>348))return true;
+            Veyra.moduleKeys[37]=code==GLFW.GLFW_KEY_BACKSPACE?GLFW.GLFW_KEY_UNKNOWN:code;
+            Veyra.save();return true;
+        }
         if(bindKey){
             bindKey=false;
             if(key.getKeycode()==GLFW.GLFW_KEY_ESCAPE)return true;
