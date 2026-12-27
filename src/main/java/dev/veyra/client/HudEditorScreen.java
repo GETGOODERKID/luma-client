@@ -313,8 +313,9 @@ public final class HudEditorScreen extends Screen {
             if(mx>=lockX+2&&mx<lockX+26&&my>=toolbarY+1&&my<toolbarY+21){setLocked(!locked());Veyra.save();return true;}
             if(!locked()&&mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21){reset();return true;}
         }
-        if(layout.press(mx,my)){
-            selected=layout.selectedId();
+        boolean hitElement=layout.press(mx,my);
+        selected=layout.selectedId();
+        if(hitElement){
             syncFields();
             return true;
         }
