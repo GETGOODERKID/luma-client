@@ -73,7 +73,7 @@ public final class Veyra {
             nameWidth=Math.max(nameWidth,renderer.getWidth(name));
             scoreWidth=Math.max(scoreWidth,renderer.getWidth(Integer.toString(entry.value())));
         }
-        scoreboardContentWidth=Math.max(32,Math.max(titleWidth,nameWidth+scoreWidth+5)+12);
+        scoreboardContentWidth=Math.max(32,Math.max(titleWidth,nameWidth+scoreWidth+5));
         scoreboardContentHeight=Math.max(22,(entries.size()+1)*9+12);
     }
     public static float chatOffsetX=0f,chatOffsetY=0f,chatScaleX=1f,chatScaleY=1f;
