@@ -388,7 +388,8 @@ public final class VeyraScreen extends Screen {
                 heading(d,"Clean hitbox renderer");
                 toggleRow(d,"Eye direction","Show the facing direction of living entities",Veyra.hitboxEyeLine,975);
                 choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
-                text(d,"Custom Veyra outlines · players cyan · hostile red · passive green · target gold.",cx+8,optionY+4,MUTED);
+                choiceRow(d,"Outline color",Veyra.hitboxColorName(),977);
+                text(d,"Thin white wireframe by default, with no filled faces or skin overlay.",cx+8,optionY+4,MUTED);
                 optionY+=24;
             } else if(detail==36){
                 heading(d,"Motion Blur");
@@ -525,6 +526,7 @@ public final class VeyraScreen extends Screen {
             case 974 -> Veyra.foodTooltips=!Veyra.foodTooltips;
             case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 976 -> {bindHitboxKey=true;return;}
+            case 977 -> Veyra.hitboxColorIndex=(Veyra.hitboxColorIndex+1)%6;
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
             default -> {if(id>=0 && id<ART.length){Veyra.enabled[id]=!Veyra.enabled[id];if(Veyra.enabled[id])VeyraSounds.enable();else VeyraSounds.disable();}else VeyraSounds.click();}
