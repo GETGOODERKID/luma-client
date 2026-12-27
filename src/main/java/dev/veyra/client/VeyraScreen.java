@@ -111,18 +111,15 @@ public final class VeyraScreen extends Screen {
         // Slight overshoot gives the panel a deliberate, weighty arrival.
         float eased=open<0.82f ? 1f-(float)Math.pow(1f-open/0.82f,3f)
             : 1f+0.035f*(float)Math.sin((open-0.82f)/0.18f*Math.PI)*(1f-open);
-        // Do not call renderBackground(): Minecraft 1.21.11 may already have
-        // applied the frame's single blur pass before this screen is rendered.
-        // A translucent overlay keeps the world subdued without requesting blur again.
-        d.fill(0,0,width,height,0x99060A10);
+        // Keep the live game and HUD fully visible behind the client menu; no dim overlay.
         var matrices=d.getMatrices();matrices.pushMatrix();
         float uiScale=0.88f+0.12f*eased;
         matrices.translate(width/2f,height/2f+12f*(1f-eased));matrices.scale(uiScale,uiScale);matrices.translate(-width/2f,-height/2f);
         if(page==-1){
             int bw=190,bh=20,ba=(width-bw)/2,bb=height/2-10;
-            center(d,"Game Paused",width/2,bb-34,TEXT);
+
             box(d,ba,bb,ba+bw,bb+bh,2,mx>=ba&&mx<ba+bw&&my>=bb&&my<bb+bh?OVER:CARD);
-            center(d,"Open Modules",width/2,bb+6,WHITE);
+            center(d,"Mods",width/2,bb+6,WHITE);
             matrices.popMatrix();
             return;
         }
