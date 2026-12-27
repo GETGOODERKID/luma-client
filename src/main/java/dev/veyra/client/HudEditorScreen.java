@@ -53,15 +53,22 @@ public final class HudEditorScreen extends Screen {
             elements.add(i);
         }
         elements.add(38);
+        elements.add(39);
         if(selected!=-1&&!elements.contains(selected)){selected=-1;dragging=false;}
     }
-    private float widthScale(int id){return id==38?Veyra.scoreboardWidthScale:Veyra.hudElementWidthScale[id];}
-    private float heightScale(int id){return id==38?Veyra.scoreboardHeightScale:Veyra.hudElementHeightScale[id];}
-    private void widthScale(int id,float v){if(id==38)Veyra.scoreboardWidthScale=v;else Veyra.hudElementWidthScale[id]=v;}
-    private void heightScale(int id,float v){if(id==38)Veyra.scoreboardHeightScale=v;else Veyra.hudElementHeightScale[id]=v;}
+    private float widthScale(int id){return id==38?Veyra.scoreboardWidthScale:id==39?Veyra.chatScaleX:Veyra.hudElementWidthScale[id];}
+    private float heightScale(int id){return id==38?Veyra.scoreboardHeightScale:id==39?Veyra.chatScaleY:Veyra.hudElementHeightScale[id];}
+    private void widthScale(int id,float v){if(id==38)Veyra.scoreboardWidthScale=v;else if(id==39)Veyra.chatScaleX=v;else Veyra.hudElementWidthScale[id]=v;}
+    private void heightScale(int id,float v){if(id==38)Veyra.scoreboardHeightScale=v;else if(id==39)Veyra.chatScaleY=v;else Veyra.hudElementHeightScale[id]=v;}
 
     private Bounds bounds(int id){
         int sw=width,sh=height,x,y,w,h;
+        if(id==39){
+            float sx=Veyra.chatScaleX,sy=Veyra.chatScaleY;
+            x=Math.round(4*sx+Veyra.chatOffsetX*sw);
+            y=Math.round(sh-120*sy+Veyra.chatOffsetY*sh);
+            return new Bounds(x,y,Math.max(1,Math.round(320*sx)),Math.max(1,Math.round(90*sy)));
+        }
         if(id==38){
             float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
             float sy=Veyra.scoreboardScale*Veyra.scoreboardHeightScale;
@@ -111,14 +118,15 @@ public final class HudEditorScreen extends Screen {
         return new Bounds(x,y,Math.max(1,Math.round(w*sx)),Math.max(1,Math.round(h*sy)));
     }
 
-    private boolean locked(){return selected==38?Veyra.scoreboardLocked:selected>=0&&Veyra.hudElementLocked[selected];}
-    private void setLocked(boolean value){if(selected==38)Veyra.scoreboardLocked=value;else if(selected>=0)Veyra.hudElementLocked[selected]=value;}
+    private boolean locked(){return selected==38?Veyra.scoreboardLocked:selected==39?Veyra.chatLocked:selected>=0&&Veyra.hudElementLocked[selected];}
+    private void setLocked(boolean value){if(selected==38)Veyra.scoreboardLocked=value;else if(selected==39)Veyra.chatLocked=value;else if(selected>=0)Veyra.hudElementLocked[selected]=value;}
     private void reset(){
         if(selected==38){Veyra.scoreboardOffsetX=0;Veyra.scoreboardOffsetY=0;Veyra.scoreboardScale=1f;Veyra.scoreboardWidthScale=1f;Veyra.scoreboardHeightScale=1f;}
+        else if(selected==39){Veyra.chatOffsetX=0;Veyra.chatOffsetY=0;Veyra.chatScaleX=1f;Veyra.chatScaleY=1f;}
         else if(selected>=0){Veyra.hudElementX[selected]=0;Veyra.hudElementY[selected]=0;Veyra.hudElementScale[selected]=1f;Veyra.hudElementWidthScale[selected]=1f;Veyra.hudElementHeightScale[selected]=1f;}
         syncFields();Veyra.save();
     }
-    private String selectedName(){return selected==38?"Scoreboard":selected>=0?Veyra.NAMES[selected]:"HUD element";}
+    private String selectedName(){return selected==38?"Scoreboard":selected==39?"Chat":selected>=0?Veyra.NAMES[selected]:"HUD element";}
     private void syncFields(){
         if(selected<0)return;
         Bounds b=bounds(selected);
@@ -248,13 +256,14 @@ public final class HudEditorScreen extends Screen {
             snapGuideX=targetX==proposedX?-1:targetX;snapGuideY=targetY==proposedY?-1:targetY;
             float moveX=(float)((targetX-b.x)/Math.max(1,width)),moveY=(float)((targetY-b.y)/Math.max(1,height));
             if(selected==38){Veyra.scoreboardOffsetX=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetX+moveX));Veyra.scoreboardOffsetY=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetY+moveY));}
+            else if(selected==39){Veyra.chatOffsetX=Math.max(-1f,Math.min(1f,Veyra.chatOffsetX+moveX));Veyra.chatOffsetY=Math.max(-1f,Math.min(1f,Veyra.chatOffsetY+moveY));}
             else{Veyra.hudElementX[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementX[selected]+moveX));Veyra.hudElementY[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementY[selected]+moveY));}
         }else{
             snapGuideX=-1;snapGuideY=-1;
             boolean left=(resizeEdges&1)!=0,right=(resizeEdges&2)!=0,top=(resizeEdges&4)!=0,bottom=(resizeEdges&8)!=0;
             float dw=(float)(dx/Math.max(12,b.w)),dh=(float)(dy/Math.max(10,b.h));
-            if(left||right){widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)+(right?dw:-dw))));if(left){if(selected==38)Veyra.scoreboardOffsetX+=dx/width;else Veyra.hudElementX[selected]+=dx/width;}}
-            if(top||bottom){heightScale(selected,Math.max(0.35f,Math.min(3f,heightScale(selected)+(bottom?dh:-dh))));if(top){if(selected==38)Veyra.scoreboardOffsetY+=dy/height;else Veyra.hudElementY[selected]+=dy/height;}}
+            if(left||right){widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)+(right?dw:-dw))));if(left){if(selected==38)Veyra.scoreboardOffsetX+=dx/width;else if(selected==39)Veyra.chatOffsetX+=dx/width;else Veyra.hudElementX[selected]+=dx/width;}}
+            if(top||bottom){heightScale(selected,Math.max(0.35f,Math.min(3f,heightScale(selected)+(bottom?dh:-dh))));if(top){if(selected==38)Veyra.scoreboardOffsetY+=dy/height;else if(selected==39)Veyra.chatOffsetY+=dy/height;else Veyra.hudElementY[selected]+=dy/height;}}
         }
         return true;
     }
