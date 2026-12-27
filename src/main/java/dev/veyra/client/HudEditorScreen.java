@@ -127,7 +127,7 @@ public final class HudEditorScreen extends Screen {
         }
         // pushHudElement scales around each module's original anchor point.
         int anchorX=switch(id){case 3->sw-60;case 14->10;case 16->sw-144;case 22->sw-74;case 30->sw-132;case 17->sw-130;case 26->8;default->x;};
-        int anchorY=switch(id){case 3->26;case 14->10;case 16->sh-53;case 22,17,30,26->8;default->y;};
+        int anchorY=switch(id){case 3->26;case 14->10;case 16->sh-53;case 22->sh-140;case 17,30,26->8;default->y;};
         float sx=scale*widthScale(id),sy=scale*heightScale(id);
         x=Math.round(anchorX+Veyra.hudElementX[id]*sw+(x-anchorX)*sx);
         y=Math.round(anchorY+Veyra.hudElementY[id]*sh+(y-anchorY)*sy);
