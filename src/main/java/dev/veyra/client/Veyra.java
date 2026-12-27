@@ -53,6 +53,11 @@ public final class Veyra {
     public static int motionBlurPerformance=55;
     public static boolean foodSaturationOverlay=true, foodPreview=true, foodExhaustionBar=true, foodTooltips=true;
     public static boolean hitboxEyeLine=true;
+    public static int hitboxColorIndex=0;
+    private static final int[] HITBOX_COLORS={0xFFFFFFFF,0xFF55E7FF,0xFFFF6262,0xFF55E878,0xFFFFD34E,0xFFB77CFF};
+    private static final String[] HITBOX_COLOR_NAMES={"White","Cyan","Red","Green","Gold","Purple"};
+    public static int hitboxColor(){return HITBOX_COLORS[Math.max(0,Math.min(5,hitboxColorIndex))];}
+    public static String hitboxColorName(){return HITBOX_COLOR_NAMES[Math.max(0,Math.min(5,hitboxColorIndex))];}
     private static boolean freeLookWasActive;
     private static final java.util.List<Waypoint> WAYPOINTS=new java.util.ArrayList<>();
     private static boolean waypointsLoaded;
@@ -144,6 +149,7 @@ public final class Veyra {
             foodExhaustionBar=Boolean.parseBoolean(p.getProperty("food.exhaustion.bar","true"));
             foodTooltips=Boolean.parseBoolean(p.getProperty("food.tooltips","true"));
             hitboxEyeLine=Boolean.parseBoolean(p.getProperty("hitbox.eye.line","true"));
+            hitboxColorIndex=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("hitbox.color","0"))));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
             skyLight=Boolean.parseBoolean(p.getProperty("bright.sky","true"));
@@ -197,6 +203,7 @@ public final class Veyra {
         p.setProperty("food.exhaustion.bar",Boolean.toString(foodExhaustionBar));
         p.setProperty("food.tooltips",Boolean.toString(foodTooltips));
         p.setProperty("hitbox.eye.line",Boolean.toString(hitboxEyeLine));
+        p.setProperty("hitbox.color",Integer.toString(hitboxColorIndex));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));
@@ -600,12 +607,19 @@ public final class Veyra {
         }
     }
 
+    private static final int[][] FOOD_ICON={
+        {0,0,0,0,1,1,0,0,0},{0,0,0,1,1,1,1,0,0},{0,0,1,1,1,1,1,1,0},
+        {0,1,1,1,1,1,1,1,0},{1,1,1,1,1,1,1,0,0},{1,1,1,1,1,0,0,0,0},
+        {0,1,1,1,0,0,0,0,0},{0,0,1,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0}
+    };
     private static void drawFoodPoint(DrawContext d,int right,int y,int point,int color){
-        if(point<0 || point>=20)return;
-        int icon=point/2;
-        int x=right-9-icon*8;
-        if((point&1)==0)d.fill(x+1,y+1,x+5,y+8,color);
-        else d.fill(x+5,y+1,x+8,y+8,color);
+        if(point<0||point>=20)return; int icon=point/2,x=right-9-icon*8; boolean left=(point&1)==0;
+        for(int py=0;py<9;py++)for(int px=0;px<9;px++){
+            if(FOOD_ICON[py][px]==0||(left?px>=4:px<4))continue; boolean edge=false;
+            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){int nx=px+dx,ny=py+dy;
+                if(nx<0||ny<0||nx>=9||ny>=9||FOOD_ICON[ny][nx]==0)edge=true;}
+            if(edge)d.fill(x+px,y+py,x+px+1,y+py+1,color);
+        }
     }
 
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
