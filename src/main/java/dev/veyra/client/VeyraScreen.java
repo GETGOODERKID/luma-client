@@ -20,7 +20,7 @@ public final class VeyraScreen extends Screen {
     private static final String[] TABS={"All","New","HUD","Srv","Mech"};
     private static final Identifier LOGO=Identifier.of("veyra_client","icon.png");
     private static final Identifier[] ART=new Identifier[Veyra.NAMES.length];
-    static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("veyra_client","textures/gui/module_"+i+".png"); ART[37]=ART[18]; }
+    static { for(int i=0;i<ART.length;i++) ART[i]=Identifier.of("veyra_client","textures/gui/module_"+i+".png"); ART[37]=ART[18]; ART[38]=ART[22]; }
     private int tab,detail=-1,scroll,maxScroll,drag=-1,page=-1;
     private boolean scrollbarDragging;
     private int scrollbarTop,scrollbarHeight,scrollbarGrabOffset;
@@ -393,6 +393,18 @@ public final class VeyraScreen extends Screen {
                 toggleRow(d,"Food preview","Preview hunger and saturation from held food",Veyra.foodPreview,972);
                 toggleRow(d,"Exhaustion meter","Show progress toward the next exhaustion tick",Veyra.foodExhaustionBar,973);
                 toggleRow(d,"Food tooltips","Show nutrition and saturation on food items",Veyra.foodTooltips,974);
+            } else if(detail==38){
+                heading(d,"3D Skin Layers");
+                toggleRow(d,"Head / hat","Give the outer head layer extra depth",Veyra.skinLayerHead,990);
+                toggleRow(d,"Jacket","Give the jacket layer extra depth",Veyra.skinLayerJacket,991);
+                toggleRow(d,"Left sleeve","Give the left sleeve extra depth",Veyra.skinLayerLeftSleeve,992);
+                toggleRow(d,"Right sleeve","Give the right sleeve extra depth",Veyra.skinLayerRightSleeve,993);
+                toggleRow(d,"Left pants","Give the left pants layer extra depth",Veyra.skinLayerLeftPants,994);
+                toggleRow(d,"Right pants","Give the right pants layer extra depth",Veyra.skinLayerRightPants,995);
+                slider(d,"Layer depth",String.format(java.util.Locale.ROOT,"%.2f",Veyra.skinLayerDepth), (Veyra.skinLayerDepth-0.05f)/0.95f,43);
+                choiceRow(d,"Apply changes","Rebuild player models",979);
+                text(d,"Apply after changing depth or individual layers. This adjusts the thickness of each selected outer skin part.",cx+8,optionY+4,MUTED);
+                optionY+=28;
             } else if(detail==37){
                 heading(d,"Entity categories");
                 String[] hitboxLabels={"Players","Hostile mobs","Passive mobs","Dropped items","Projectiles","Vehicles / boats","Armor stands","Other entities"};
@@ -496,6 +508,7 @@ public final class VeyraScreen extends Screen {
             case 13 -> Veyra.crossThickness=1+Math.round(v*3);
             case 37 -> Veyra.motionBlurStrength=0.05f+v*0.8f;
             case 42 -> Veyra.motionBlurPerformance=Math.round(v*100f);
+            case 43 -> Veyra.skinLayerDepth=0.05f+v*0.95f;
             case 33 -> Veyra.zoomFactor=1.25f+v*28.75f;
             case 41 -> Veyra.zoomScrollStep=0.05f+v*0.45f;
             case 34 -> Veyra.zoomSmooth=v;
@@ -542,6 +555,13 @@ public final class VeyraScreen extends Screen {
             case 976 -> {bindHitboxKey=true;return;}
             case 977 -> Veyra.hitboxColorIndex=(Veyra.hitboxColorIndex+1)%6;
             case 978 -> Veyra.blockOutlineColorIndex=(Veyra.blockOutlineColorIndex+1)%7;
+            case 979 -> net.minecraft.client.MinecraftClient.getInstance().reloadResources();
+            case 990 -> Veyra.skinLayerHead=!Veyra.skinLayerHead;
+            case 991 -> Veyra.skinLayerJacket=!Veyra.skinLayerJacket;
+            case 992 -> Veyra.skinLayerLeftSleeve=!Veyra.skinLayerLeftSleeve;
+            case 993 -> Veyra.skinLayerRightSleeve=!Veyra.skinLayerRightSleeve;
+            case 994 -> Veyra.skinLayerLeftPants=!Veyra.skinLayerLeftPants;
+            case 995 -> Veyra.skinLayerRightPants=!Veyra.skinLayerRightPants;
             case 980,981,982,983,984,985,986,987 -> Veyra.hitboxTypes[id-980]=!Veyra.hitboxTypes[id-980];
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
