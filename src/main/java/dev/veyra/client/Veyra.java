@@ -52,7 +52,11 @@ public final class Veyra {
     // 0 = lowest GPU cost, 100 = maximum blur sampling quality.
     public static int motionBlurPerformance=55;
     public static boolean foodSaturationOverlay=true, foodPreview=true, foodExhaustionBar=true, foodTooltips=true;
-    public static boolean hitboxEyeLine=true;
+    // Optional eye ray; disabled by default so outlines remain pure hitboxes.
+    public static boolean hitboxEyeLine=false;
+    public static final float[] hudElementX=new float[NAMES.length], hudElementY=new float[NAMES.length], hudElementScale=new float[NAMES.length];
+    public static final boolean[] hudElementLocked=new boolean[NAMES.length];
+    static { java.util.Arrays.fill(hudElementScale,1.0f); }
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
     public static final boolean[] hitboxTypes={true,true,true,true,true,true,true,true};
     public static int hitboxColorIndex=0;
@@ -150,7 +154,7 @@ public final class Veyra {
             foodPreview=Boolean.parseBoolean(p.getProperty("food.preview","true"));
             foodExhaustionBar=Boolean.parseBoolean(p.getProperty("food.exhaustion.bar","true"));
             foodTooltips=Boolean.parseBoolean(p.getProperty("food.tooltips","true"));
-            hitboxEyeLine=Boolean.parseBoolean(p.getProperty("hitbox.eye.line","true"));
+            hitboxEyeLine=Boolean.parseBoolean(p.getProperty("hitbox.look.mode","false"));
             String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
             for(int i=0;i<hitboxTypes.length;i++) hitboxTypes[i]=Boolean.parseBoolean(p.getProperty("hitbox."+hitboxKeys[i], "true"));
             hitboxColorIndex=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("hitbox.color","0"))));
@@ -176,6 +180,10 @@ public final class Veyra {
             for(int i=0;i<moduleScale.length;i++) {
                 try { int key=Integer.parseInt(p.getProperty("module."+i+".key",i==37?""+GLFW.GLFW_KEY_H:"-1")); moduleKeys[i]=(key==-1 || (key>=32 && key<=348))?key:GLFW.GLFW_KEY_UNKNOWN; } catch(NumberFormatException ignored) { moduleKeys[i]=i==37?GLFW.GLFW_KEY_H:GLFW.GLFW_KEY_UNKNOWN; }
                 moduleScale[i]=readUnit(p,"module."+i+".scale",moduleScale[i]);
+                try { hudElementX[i]=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("hud.element."+i+".x","0")))); } catch(NumberFormatException ignored) { hudElementX[i]=0f; }
+                try { hudElementY[i]=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("hud.element."+i+".y","0")))); } catch(NumberFormatException ignored) { hudElementY[i]=0f; }
+                try { hudElementScale[i]=Math.max(0.5f,Math.min(2.5f,Float.parseFloat(p.getProperty("hud.element."+i+".scale","1")))); } catch(NumberFormatException ignored) { hudElementScale[i]=1f; }
+                hudElementLocked[i]=Boolean.parseBoolean(p.getProperty("hud.element."+i+".locked","false"));
                 moduleBackground[i]=Boolean.parseBoolean(p.getProperty("module."+i+".background","true"));
                 moduleAccent[i]=Boolean.parseBoolean(p.getProperty("module."+i+".accent","true"));
                 moduleShadow[i]=Boolean.parseBoolean(p.getProperty("module."+i+".shadow","false"));
@@ -206,7 +214,7 @@ public final class Veyra {
         p.setProperty("food.preview",Boolean.toString(foodPreview));
         p.setProperty("food.exhaustion.bar",Boolean.toString(foodExhaustionBar));
         p.setProperty("food.tooltips",Boolean.toString(foodTooltips));
-        p.setProperty("hitbox.eye.line",Boolean.toString(hitboxEyeLine));
+        p.setProperty("hitbox.look.mode",Boolean.toString(hitboxEyeLine));
         String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
         for(int i=0;i<hitboxTypes.length;i++) p.setProperty("hitbox."+hitboxKeys[i],Boolean.toString(hitboxTypes[i]));
         p.setProperty("hitbox.color",Integer.toString(hitboxColorIndex));
@@ -223,6 +231,10 @@ public final class Veyra {
         for(int i=0;i<moduleScale.length;i++) {
             p.setProperty("module."+i+".key",""+(moduleKeys[i]==GLFW.GLFW_KEY_UNKNOWN?-1:moduleKeys[i]));
             p.setProperty("module."+i+".scale",""+moduleScale[i]);
+            p.setProperty("hud.element."+i+".x",Float.toString(hudElementX[i]));
+            p.setProperty("hud.element."+i+".y",Float.toString(hudElementY[i]));
+            p.setProperty("hud.element."+i+".scale",Float.toString(hudElementScale[i]));
+            p.setProperty("hud.element."+i+".locked",Boolean.toString(hudElementLocked[i]));
             p.setProperty("module."+i+".background",""+moduleBackground[i]);
             p.setProperty("module."+i+".accent",""+moduleAccent[i]);
             p.setProperty("module."+i+".shadow",""+moduleShadow[i]);
