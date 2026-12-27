@@ -419,7 +419,6 @@ public final class VeyraScreen extends Screen {
                 choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
                 choiceRow(d,"Entity outline color",Veyra.hitboxColorName(),977);
                 choiceRow(d,"Block outline color",Veyra.blockOutlineColorName(),978);
-                toggleRow(d,"Look direction","Add a short line showing where living entities face",Veyra.hitboxEyeLine,975);
                 text(d,"Only selected categories are drawn. Entity lists refresh every 4 ticks to reduce overhead.",cx+8,optionY+4,MUTED);
                 optionY+=24;
             } else if(detail==36){
@@ -556,7 +555,6 @@ public final class VeyraScreen extends Screen {
             case 972 -> Veyra.foodPreview=!Veyra.foodPreview;
             case 973 -> Veyra.foodExhaustionBar=!Veyra.foodExhaustionBar;
             case 974 -> Veyra.foodTooltips=!Veyra.foodTooltips;
-            case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 976 -> {bindHitboxKey=true;return;}
             case 977 -> Veyra.hitboxColorIndex=(Veyra.hitboxColorIndex+1)%6;
             case 978 -> Veyra.blockOutlineColorIndex=(Veyra.blockOutlineColorIndex+1)%7;
