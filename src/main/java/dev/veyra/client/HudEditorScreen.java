@@ -18,6 +18,10 @@ public final class HudEditorScreen extends Screen {
     private int selected = -1;
     private boolean dragging;
     private int resizeEdges;
+    private double dragStartMouseX,dragStartMouseY;
+    private Bounds dragStartBounds;
+    private float dragStartOffsetX,dragStartOffsetY,dragStartWidthScale,dragStartHeightScale;
+    private boolean syncingFields;
     private int snapGuideX=-1,snapGuideY=-1;
     private TextFieldWidget widthField,heightField;
     private static final int PANEL=0xD910151D, LINE=0xD08091A5,
@@ -35,8 +39,8 @@ public final class HudEditorScreen extends Screen {
         widthField.setMaxLength(4);heightField.setMaxLength(4);
         widthField.setTextPredicate(s->s.isEmpty()||s.chars().allMatch(Character::isDigit));
         heightField.setTextPredicate(s->s.isEmpty()||s.chars().allMatch(Character::isDigit));
-        widthField.setChangedListener(s->applyDimension(true,s));
-        heightField.setChangedListener(s->applyDimension(false,s));
+        widthField.setChangedListener(s->{if(!syncingFields)applyDimension(true,s);});
+        heightField.setChangedListener(s->{if(!syncingFields)applyDimension(false,s);});
         addDrawableChild(widthField);addDrawableChild(heightField);
         refresh();syncFields();
     }
@@ -130,6 +134,10 @@ public final class HudEditorScreen extends Screen {
         return new Bounds(x,y,Math.max(1,Math.round(w*sx)),Math.max(1,Math.round(h*sy)));
     }
 
+    private float offsetX(int id){return id==38?Veyra.scoreboardOffsetX:id==39?Veyra.chatOffsetX:Veyra.hudElementX[id];}
+    private float offsetY(int id){return id==38?Veyra.scoreboardOffsetY:id==39?Veyra.chatOffsetY:Veyra.hudElementY[id];}
+    private void offsetX(int id,float v){if(id==38)Veyra.scoreboardOffsetX=v;else if(id==39)Veyra.chatOffsetX=v;else Veyra.hudElementX[id]=v;}
+    private void offsetY(int id,float v){if(id==38)Veyra.scoreboardOffsetY=v;else if(id==39)Veyra.chatOffsetY=v;else Veyra.hudElementY[id]=v;}
     private boolean locked(){return selected==38?Veyra.scoreboardLocked:selected==39?Veyra.chatLocked:selected>=0&&Veyra.hudElementLocked[selected];}
     private void setLocked(boolean value){if(selected==38)Veyra.scoreboardLocked=value;else if(selected==39)Veyra.chatLocked=value;else if(selected>=0)Veyra.hudElementLocked[selected]=value;}
     private void reset(){
@@ -142,7 +150,7 @@ public final class HudEditorScreen extends Screen {
     private void syncFields(){
         if(selected<0)return;
         Bounds b=bounds(selected);
-        if(widthField!=null){widthField.setText(Integer.toString(b.w));heightField.setText(Integer.toString(b.h));}
+        if(widthField!=null){syncingFields=true;widthField.setText(Integer.toString(b.w));heightField.setText(Integer.toString(b.h));syncingFields=false;}
     }
     private void applyDimension(boolean widthDimension,String value){
         if(selected<0||value==null||value.isEmpty())return;
@@ -174,7 +182,8 @@ public final class HudEditorScreen extends Screen {
         d.fill(x-HANDLE_RADIUS,y-HANDLE_RADIUS,x+HANDLE_RADIUS+1,y+HANDLE_RADIUS+1,ACCENT);
     }
     private int hitResize(Bounds b,double mx,double my){
-        int r=HANDLE_RADIUS+2;
+        // The visual handles are small, but their forgiving hit targets extend outside the outline.
+        int r=7;
         boolean left=Math.abs(mx-b.x)<=r,right=Math.abs(mx-(b.x+b.w))<=r;
         boolean top=Math.abs(my-b.y)<=r,bottom=Math.abs(my-(b.y+b.h))<=r;
         // Only the four visible corner handles resize; edge clicks move the element.
@@ -250,32 +259,46 @@ public final class HudEditorScreen extends Screen {
         }
         for(int n=elements.size()-1;n>=0;n--){
             int id=elements.get(n);Bounds b=bounds(id);
-            if(b.contains(mx,my)){
+            int handle=hitResize(b,mx,my);
+            if(handle!=0 || b.contains(mx,my)){
                 if(selected!=id){selected=id;syncFields();}
                 if(locked()){dragging=false;return true;}
-                resizeEdges=hitResize(b,mx,my);
-                dragging=true;return true;
+                resizeEdges=handle;
+                dragging=true;
+                dragStartMouseX=mx;dragStartMouseY=my;dragStartBounds=b;
+                dragStartOffsetX=offsetX(id);dragStartOffsetY=offsetY(id);
+                dragStartWidthScale=widthScale(id);dragStartHeightScale=heightScale(id);
+                return true;
             }
         }
         selected=-1;dragging=false;return true;
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
         if(!dragging||selected<0||locked())return super.mouseDragged(click,dx,dy);
-        Bounds b=bounds(selected);
+        // In 1.21.11 the drag deltas are measured from the original click, not the previous frame.
+        // Always calculate from the press snapshot; accumulating them causes runaway movement.
+        double totalX=dx,totalY=dy;
         if(resizeEdges==0){
-            int proposedX=b.x+(int)Math.round(dx),proposedY=b.y+(int)Math.round(dy);
-            int targetX=snapCoordinate(proposedX,b.w,true),targetY=snapCoordinate(proposedY,b.h,false);
+            int proposedX=dragStartBounds.x+(int)Math.round(totalX),proposedY=dragStartBounds.y+(int)Math.round(totalY);
+            int targetX=snapCoordinate(proposedX,dragStartBounds.w,true),targetY=snapCoordinate(proposedY,dragStartBounds.h,false);
             snapGuideX=targetX==proposedX?-1:targetX;snapGuideY=targetY==proposedY?-1:targetY;
-            float moveX=(float)((targetX-b.x)/Math.max(1,width)),moveY=(float)((targetY-b.y)/Math.max(1,height));
-            if(selected==38){Veyra.scoreboardOffsetX=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetX+moveX));Veyra.scoreboardOffsetY=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetY+moveY));}
-            else if(selected==39){Veyra.chatOffsetX=Math.max(-1f,Math.min(1f,Veyra.chatOffsetX+moveX));Veyra.chatOffsetY=Math.max(-1f,Math.min(1f,Veyra.chatOffsetY+moveY));}
-            else{Veyra.hudElementX[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementX[selected]+moveX));Veyra.hudElementY[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementY[selected]+moveY));}
+            offsetX(selected)=0;
         }else{
             snapGuideX=-1;snapGuideY=-1;
             boolean left=(resizeEdges&1)!=0,right=(resizeEdges&2)!=0,top=(resizeEdges&4)!=0,bottom=(resizeEdges&8)!=0;
-            float dw=(float)(dx/Math.max(12,b.w)),dh=(float)(dy/Math.max(10,b.h));
-            if(left||right){widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)+(right?dw:-dw))));if(left){if(selected==38)Veyra.scoreboardOffsetX+=dx/width;else if(selected==39)Veyra.chatOffsetX+=dx/width;else Veyra.hudElementX[selected]+=dx/width;}}
-            if(top||bottom){heightScale(selected,Math.max(0.35f,Math.min(3f,heightScale(selected)+(bottom?dh:-dh))));if(top){if(selected==38)Veyra.scoreboardOffsetY+=dy/height;else if(selected==39)Veyra.chatOffsetY+=dy/height;else Veyra.hudElementY[selected]+=dy/height;}}
+            if(left||right){
+                float next=Math.max(0.35f,Math.min(3f,dragStartWidthScale+(float)(totalX*(right?1:-1)/Math.max(12,dragStartBounds.w))*dragStartWidthScale));
+                widthScale(selected,next);
+            }
+            if(top||bottom){
+                float next=Math.max(0.35f,Math.min(3f,dragStartHeightScale+(float)(totalY*(bottom?1:-1)/Math.max(10,dragStartBounds.h))*dragStartHeightScale));
+                heightScale(selected,next);
+            }
+            Bounds resized=bounds(selected);
+            if(left)offsetX(selected,dragStartOffsetX+(float)((dragStartBounds.x+totalX-resized.x)/Math.max(1,width)));
+            else offsetX(selected,dragStartOffsetX);
+            if(top)offsetY(selected,dragStartOffsetY+(float)((dragStartBounds.y+totalY-resized.y)/Math.max(1,height)));
+            else offsetY(selected,dragStartOffsetY);
         }
         return true;
     }
