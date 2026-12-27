@@ -227,6 +227,8 @@ public final class HudEditorScreen extends Screen {
 
     @Override public void render(DrawContext d,int mx,int my,float delta){
         refresh();
+        // Show the actual enabled Veyra modules beneath their editor bounds.
+        Veyra.hud(d);
         for(int id:elements){
             Bounds b=bounds(id);
             outline(d,b,(id==selected||id==38)?ACCENT:0x887C91A8);
@@ -273,6 +275,8 @@ public final class HudEditorScreen extends Screen {
             if(mx>=bx+124&&mx<bx+212&&my>=by+38&&my<by+58){resetConfirm=false;return true;}
             return true;
         }
+        // Size fields get priority over HUD elements drawn beneath the top controls.
+        if(super.mouseClicked(click,doubled))return true;
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
         if(selected>=0){
             int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
@@ -284,7 +288,6 @@ public final class HudEditorScreen extends Screen {
                 beginDrag(selected,chosen,handle);return true;
             }
         }
-        if(super.mouseClicked(click,doubled))return true;
         if(mx>=modsX&&mx<modsX+58&&my>=8&&my<25){MinecraftClient.getInstance().setScreen(new VeyraScreen(true));return true;}
         if(mx>=saveX&&mx<saveX+42&&my>=8&&my<25){Veyra.save();MinecraftClient.getInstance().setScreen(parent);return true;}
         if(mx>=resetX&&mx<resetX+55&&my>=8&&my<25){resetConfirm=true;return true;}
