@@ -16,7 +16,7 @@ public final class VeyraScreen extends Screen {
     private static final int BACK=0xFF0B0F14, PANEL=0xFF151A23, CARD=0xFF1E2632,
         OVER=0xFF252F3B, LINE=0xFF26313D, TEXT=0xFFF2F5FA, MUTED=0xFFB4BECC,
         DIM=0xFF8B98AA, WHITE=0xFFFFFFFF, TRACK=0xFF3A4658,
-        ACCENT=0xFF9B6BDB, ACCENT_HOVER=0xFFB184F0, OFF=0xFF353E4B;
+        ACCENT=0xFFB66BEA, ACCENT_HOVER=0xFFD18CFF, OFF=0xFF353E4B;
     private static final String[] TABS={"All","New","HUD","Srv","Mech"};
     private static final Identifier LOGO=Identifier.of("veyra_client","icon.png");
     private static final Identifier[] ART=new Identifier[Veyra.NAMES.length];
