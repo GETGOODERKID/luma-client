@@ -11,34 +11,34 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
-/** Live HUD editor with direct move/resize handles. The vanilla hotbar and inventory stay fixed. */
+/** Live editor for movable Veyra HUD elements. Fixed-position vanilla overlays are intentionally excluded. */
 public final class HudEditorScreen extends Screen {
     private final Screen parent;
     private final List<Integer> elements = new ArrayList<>();
-    private int selected = -1, lastSelected = -2;
+    private int selected = -1;
     private boolean dragging;
     private int resizeEdges;
     private int snapGuideX=-1,snapGuideY=-1;
-    private double lastMouseX, lastMouseY;
-    private TextFieldWidget widthField, heightField;
+    private TextFieldWidget widthField,heightField;
     private static final int PANEL=0xD910151D, LINE=0xD08091A5,
-            ACCENT=0xFF62B7F5, WHITE=0xFFF3F6FA, MUTED=0xFFB8C4D4;
+            ACCENT=0xFFB77CFF, WHITE=0xFFF3F6FA, MUTED=0xFFB8C4D4;
+    private static final int HANDLE_RADIUS=2;
     private record Bounds(int x,int y,int w,int h) {
         boolean contains(double px,double py){return px>=x&&py>=y&&px<=x+w&&py<=y+h;}
     }
+
     public HudEditorScreen(Screen parent){super(Text.literal("Veyra HUD Editor"));this.parent=parent;}
 
-    @Override protected void init() {
-        widthField = new TextFieldWidget(textRenderer, width/2-47, 8, 48, 17, Text.literal("Width"));
-        heightField = new TextFieldWidget(textRenderer, width/2+5, 8, 48, 17, Text.literal("Height"));
-        widthField.setMaxLength(4); heightField.setMaxLength(4);
-        widthField.setTextPredicate(s -> s.isEmpty() || s.chars().allMatch(Character::isDigit));
-        heightField.setTextPredicate(s -> s.isEmpty() || s.chars().allMatch(Character::isDigit));
-        widthField.setChangedListener(s -> applyDimension(true,s));
-        heightField.setChangedListener(s -> applyDimension(false,s));
-        addDrawableChild(widthField); addDrawableChild(heightField);
-        refresh();
-        syncFields();
+    @Override protected void init(){
+        widthField=new TextFieldWidget(textRenderer,width/2-75,8,42,16,Text.literal("Width"));
+        heightField=new TextFieldWidget(textRenderer,width/2+33,8,42,16,Text.literal("Height"));
+        widthField.setMaxLength(4);heightField.setMaxLength(4);
+        widthField.setTextPredicate(s->s.isEmpty()||s.chars().allMatch(Character::isDigit));
+        heightField.setTextPredicate(s->s.isEmpty()||s.chars().allMatch(Character::isDigit));
+        widthField.setChangedListener(s->applyDimension(true,s));
+        heightField.setChangedListener(s->applyDimension(false,s));
+        addDrawableChild(widthField);addDrawableChild(heightField);
+        refresh();syncFields();
     }
 
     private boolean stacked(int i){
@@ -47,26 +47,30 @@ public final class HudEditorScreen extends Screen {
     private void refresh(){
         elements.clear();
         for(int i=0;i<=32;i++){
-            if(i==13||!Veyra.enabled[i])continue;
+            // Crosshair and food/saturation overlays are anchored to vanilla HUD positions.
+            if(i==6||i==13||i==27||!Veyra.enabled[i])continue;
             if(i==0&&!Veyra.brightStatus)continue;
             elements.add(i);
         }
         elements.add(38);
-        if(selected!=-1&&!elements.contains(selected))selected=-1;
+        if(selected!=-1&&!elements.contains(selected)){selected=-1;dragging=false;}
     }
     private float widthScale(int id){return id==38?Veyra.scoreboardWidthScale:Veyra.hudElementWidthScale[id];}
     private float heightScale(int id){return id==38?Veyra.scoreboardHeightScale:Veyra.hudElementHeightScale[id];}
     private void widthScale(int id,float v){if(id==38)Veyra.scoreboardWidthScale=v;else Veyra.hudElementWidthScale[id]=v;}
     private void heightScale(int id,float v){if(id==38)Veyra.scoreboardHeightScale=v;else Veyra.hudElementHeightScale[id]=v;}
+
     private Bounds bounds(int id){
         int sw=width,sh=height,x,y,w,h;
-        float scale=id==38?Veyra.scoreboardScale:Veyra.hudElementScale[id];
         if(id==38){
-            w=Math.round(128*scale*widthScale(id));h=Math.round(150*scale*heightScale(id));
-            x=Math.round(sw-130*scale+Veyra.scoreboardOffsetX*sw);
-            y=Math.round(8+Veyra.scoreboardOffsetY*sh);
-            return new Bounds(x,y,w,h);
+            float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
+            float sy=Veyra.scoreboardScale*Veyra.scoreboardHeightScale;
+            // Matches HudMixin's translate -> scale -> translate(-screenWidth, 0) transform.
+            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-130*sx);
+            y=Math.round(8*sy+Veyra.scoreboardOffsetY*sh);
+            return new Bounds(x,y,Math.max(1,Math.round(128*sx)),Math.max(1,Math.round(150*sy)));
         }
+        float scale=Veyra.hudElementScale[id];
         if(id==0){
             float global=0.75f+Veyra.hudScale;
             x=Math.round(8+Veyra.hudX*Math.max(0,sw-180)+Veyra.hudElementX[id]*sw);
@@ -82,32 +86,37 @@ public final class HudEditorScreen extends Screen {
             float module=0.75f+Veyra.moduleScale[id]*1.25f;
             float total=global*module*scale;
             x=Math.round(8+Veyra.hudX*Math.max(0,sw-180)+Veyra.hudElementX[id]*sw);
-            y=Math.round(9+(Veyra.enabled[14]?65:0)+Veyra.hudY*Math.max(0,sh-220)+row*global+Veyra.hudElementY[id]*sh);
-            w=Math.round(Math.min(220,textRenderer.getWidth(Veyra.NAMES[id])+34)*total*widthScale(id));
+            y=Math.round(9+(Veyra.enabled[14]?65:0)+Veyra.hudY*Math.max(0,sh-220)+(row+Veyra.hudElementY[id]*sh)*global);
+            String label=Veyra.NAMES[id];
+            w=Math.round(Math.min(220,textRenderer.getWidth(label)+34)*total*widthScale(id));
             h=Math.round(17*total*heightScale(id));
             return new Bounds(x,y,Math.max(12,w),Math.max(10,h));
         }
         switch(id){
-            case 3 -> {x=sw-60;y=26;w=44;h=28;}
-            case 6 -> {x=sw/2-16;y=sh/2-16;w=32;h=32;}
+            case 3 -> {x=sw-62;y=18;w=54;h=66;}
             case 14 -> {x=10;y=10;w=64;h=58;}
-            case 16 -> {x=sw-144;y=sh-53;w=144;h=45;}
+            case 16 -> {x=sw-152;y=sh-53;w=144;h=45;}
             case 17 -> {x=sw-130;y=8;w=122;h=136;}
             case 22 -> {x=sw-48;y=8;w=40;h=50;}
             case 26 -> {x=8;y=8;w=136;h=32;}
-            case 27 -> {x=sw/2+10;y=sh-43;w=81;h=12;}
             case 30 -> {x=sw-132;y=8;w=124;h=48;}
             default -> {x=8;y=8;w=80;h=20;}
         }
-        x+=Math.round(Veyra.hudElementX[id]*sw); y+=Math.round(Veyra.hudElementY[id]*sh);
-        return new Bounds(x,y,Math.max(1,Math.round(w*scale*widthScale(id))),Math.max(1,Math.round(h*scale*heightScale(id))));
+        // pushHudElement scales around each module's original anchor point.
+        int anchorX=switch(id){case 3->sw-60;case 14->10;case 16->sw-144;case 22->sw-48;case 30->sw-132;case 17->sw-130;case 26->8;default->x;};
+        int anchorY=switch(id){case 3->26;case 14->10;case 16->sh-53;case 22,17,30,26->8;default->y;};
+        float sx=scale*widthScale(id),sy=scale*heightScale(id);
+        x=Math.round(anchorX+Veyra.hudElementX[id]*sw+(x-anchorX)*sx);
+        y=Math.round(anchorY+Veyra.hudElementY[id]*sh+(y-anchorY)*sy);
+        return new Bounds(x,y,Math.max(1,Math.round(w*sx)),Math.max(1,Math.round(h*sy)));
     }
+
     private boolean locked(){return selected==38?Veyra.scoreboardLocked:selected>=0&&Veyra.hudElementLocked[selected];}
     private void setLocked(boolean value){if(selected==38)Veyra.scoreboardLocked=value;else if(selected>=0)Veyra.hudElementLocked[selected]=value;}
     private void reset(){
         if(selected==38){Veyra.scoreboardOffsetX=0;Veyra.scoreboardOffsetY=0;Veyra.scoreboardScale=1f;Veyra.scoreboardWidthScale=1f;Veyra.scoreboardHeightScale=1f;}
         else if(selected>=0){Veyra.hudElementX[selected]=0;Veyra.hudElementY[selected]=0;Veyra.hudElementScale[selected]=1f;Veyra.hudElementWidthScale[selected]=1f;Veyra.hudElementHeightScale[selected]=1f;}
-        syncFields(); Veyra.save();
+        syncFields();Veyra.save();
     }
     private String selectedName(){return selected==38?"Scoreboard":selected>=0?Veyra.NAMES[selected]:"HUD element";}
     private void syncFields(){
@@ -128,10 +137,11 @@ public final class HudEditorScreen extends Screen {
             Veyra.save();
         }catch(NumberFormatException ignored){}
     }
-    private void drawButton(DrawContext d,int x,int y,int w,String label,boolean hover){
-        d.fill(x,y,x+w,y+17,hover?0xE02B3B4D:PANEL);
+    private void button(DrawContext d,int x,int y,int w,int h,String label,boolean hover){
+        d.fill(x,y,x+w,y+h,hover?0xE02B3B4D:PANEL);
         d.fill(x,y,x+w,y+1,LINE);
-        d.drawText(textRenderer,label,x+5,y+5,WHITE,false);
+        int tx=x+(w-textRenderer.getWidth(label))/2;
+        d.drawText(textRenderer,label,tx,y+(h-8)/2,WHITE,false);
     }
     private void outline(DrawContext d,Bounds b,int color){
         int x1=Math.max(0,b.x),y1=Math.max(0,b.y),x2=Math.min(width,b.x+b.w),y2=Math.min(height,b.y+b.h);
@@ -139,38 +149,46 @@ public final class HudEditorScreen extends Screen {
         d.fill(x1,y1,x2,y1+1,color);d.fill(x1,y2-1,x2,y2,color);
         d.fill(x1,y1,x1+1,y2,color);d.fill(x2-1,y1,x2,y2,color);
     }
-    private void handle(DrawContext d,int x,int y,int mx,int my){
-        d.fill(x-3,y-3,x+4,y+4,0xFF101820);
-        d.fill(x-2,y-2,x+3,y+3,ACCENT);
+    private void handle(DrawContext d,int x,int y){
+        d.fill(x-HANDLE_RADIUS-1,y-HANDLE_RADIUS-1,x+HANDLE_RADIUS+2,y+HANDLE_RADIUS+2,0xFF101820);
+        d.fill(x-HANDLE_RADIUS,y-HANDLE_RADIUS,x+HANDLE_RADIUS+1,y+HANDLE_RADIUS+1,ACCENT);
     }
     private int hitResize(Bounds b,double mx,double my){
-        int edge=6, bits=0;
-        if(Math.abs(mx-b.x)<=edge)bits|=1;
-        else if(Math.abs(mx-(b.x+b.w))<=edge)bits|=2;
-        if(Math.abs(my-b.y)<=edge)bits|=4;
-        else if(Math.abs(my-(b.y+b.h))<=edge)bits|=8;
-        return bits;
+        int r=HANDLE_RADIUS+2;
+        boolean left=Math.abs(mx-b.x)<=r,right=Math.abs(mx-(b.x+b.w))<=r;
+        boolean top=Math.abs(my-b.y)<=r,bottom=Math.abs(my-(b.y+b.h))<=r;
+        // Only the four visible corner handles resize; edge clicks move the element.
+        if(left&&top)return 5;
+        if(right&&top)return 6;
+        if(left&&bottom)return 9;
+        if(right&&bottom)return 10;
+        return 0;
     }
     private int snapCoordinate(int position,int extent,boolean horizontal){
-        int screen=horizontal?width:height;
-        int best=position,bestDistance=6;
-        int[] screenLines={8,screen/2,screen-8};
-        for(int line:screenLines){
-            int[] candidates={line,line-extent,line-extent/2};
-            for(int candidate:candidates){int distance=Math.abs(candidate-position);if(distance<bestDistance){best=candidate;bestDistance=distance;}}
+        int screen=horizontal?width:height,best=position,bestDistance=6;
+        int[] lines={8,screen/2,screen-8};
+        for(int line:lines)for(int candidate:new int[]{line,line-extent,line-extent/2}){
+            int distance=Math.abs(candidate-position);if(distance<bestDistance){best=candidate;bestDistance=distance;}
         }
         for(int id:elements){
             if(id==selected)continue;
-            Bounds other=bounds(id);
-            int start=horizontal?other.x:other.y;
-            int size=horizontal?other.w:other.h;
-            int[] candidates={start,start+size-extent,start+size/2-extent/2,
-                    start-extent-8,start+size+8};
-            for(int candidate:candidates){int distance=Math.abs(candidate-position);if(distance<bestDistance){best=candidate;bestDistance=distance;}}
+            Bounds other=bounds(id);int start=horizontal?other.x:other.y,size=horizontal?other.w:other.h;
+            for(int candidate:new int[]{start,start+size-extent,start+size/2-extent/2,start-extent-8,start+size+8}){
+                int distance=Math.abs(candidate-position);if(distance<bestDistance){best=candidate;bestDistance=distance;}
+            }
         }
         return best;
     }
-    @Override public void renderBackground(DrawContext context,int mouseX,int mouseY,float delta){ /* Keep the live game fully visible: no blur or dark overlay. */ }
+    private int lockX(Bounds b){return Math.max(4,Math.min(width-22,b.x));}
+    private int lockY(Bounds b){return Math.max(28,b.y-19);}
+    private void drawLock(DrawContext d,int x,int y,boolean isLocked){
+        int color=isLocked?0xFFFF7777:0xFFB8C4D4;
+        d.fill(x+4,y+1,x+10,y+3,color);
+        d.fill(x+3,y+3,x+5,y+7,color);d.fill(x+9,y+3,x+11,y+7,color);
+        d.fill(x+2,y+6,x+12,y+13,isLocked?0xFF653B42:0xFF344453);
+        d.fill(x+6,y+8,x+8,y+11,color);
+    }
+    @Override public void renderBackground(DrawContext context,int mouseX,int mouseY,float delta){}
 
     @Override public void render(DrawContext d,int mx,int my,float delta){
         refresh();
@@ -178,27 +196,23 @@ public final class HudEditorScreen extends Screen {
             Bounds b=bounds(id);
             outline(d,b,id==selected?ACCENT:0x887C91A8);
             if(id==selected){
-                handle(d,b.x,b.y,mx,my);handle(d,b.x+b.w/2,b.y,mx,my);handle(d,b.x+b.w,b.y,mx,my);
-                handle(d,b.x,b.y+b.h/2,mx,my);handle(d,b.x+b.w,b.y+b.h/2,mx,my);
-                handle(d,b.x,b.y+b.h,mx,my);handle(d,b.x+b.w/2,b.y+b.h,mx,my);handle(d,b.x+b.w,b.y+b.h,mx,my);
-                int labelX=Math.max(4,Math.min(width-126,b.x));
-                int labelY=Math.max(30,b.y-20);
-                d.fill(labelX,labelY,labelX+122,labelY+17,PANEL);
-                d.drawText(textRenderer,selectedName(),labelX+4,labelY+5,WHITE,false);
-                d.fill(labelX+98,labelY+2,labelX+120,labelY+15,locked()?0xFF7C4545:0xFF285A78);
-                d.drawText(textRenderer,locked()?"L":"U",labelX+106,labelY+5,WHITE,false);
-                if(mx>=labelX+98&&mx<labelX+122&&my>=labelY+2&&my<labelY+17){d.fill(labelX+98,labelY+2,labelX+120,labelY+3,0xFFFFFFFF);d.fill(labelX+98,labelY+14,labelX+120,labelY+15,0xFFFFFFFF);}
+                handle(d,b.x,b.y);handle(d,b.x+b.w,b.y);handle(d,b.x,b.y+b.h);handle(d,b.x+b.w,b.y+b.h);
+                int lx=lockX(b),ly=lockY(b);
+                d.fill(lx,ly,lx+20,ly+16,PANEL);
+                drawLock(d,lx+3,ly+1,locked());
+                d.drawText(textRenderer,selectedName(),lx+23,ly+4,WHITE,false);
             }
         }
         if(snapGuideX>=0)d.fill(snapGuideX,0,snapGuideX+1,height,0xCCB77CFF);
         if(snapGuideY>=0)d.fill(0,snapGuideY,width,snapGuideY+1,0xCCB77CFF);
-        int resetX=width-104,saveX=width-50;
-        drawButton(d,resetX,8,48,"RESET",mx>=resetX&&mx<resetX+48&&my>=8&&my<25);
-        drawButton(d,saveX,8,42,"SAVE",mx>=saveX&&mx<saveX+42&&my>=8&&my<25);
+        int resetX=width-105,saveX=width-51,modsX=width/2-29;
+        button(d,modsX,8,58,17,"MODS",mx>=modsX&&mx<modsX+58&&my>=8&&my<25);
+        button(d,resetX,8,48,17,"RESET",mx>=resetX&&mx<resetX+48&&my>=8&&my<25);
+        button(d,saveX,8,42,17,"SAVE",mx>=saveX&&mx<saveX+42&&my>=8&&my<25);
         if(selected>=0){
-            d.drawText(textRenderer,"W",width/2-57,13,MUTED,false);
-            d.drawText(textRenderer,"H",width/2-5,13,MUTED,false);
-            d.drawText(textRenderer,bounds(selected).w+" × "+bounds(selected).h,width/2+62,13,MUTED,false);
+            d.drawText(textRenderer,"W",width/2-79,13,MUTED,false);
+            d.drawText(textRenderer,"H",width/2+29,13,MUTED,false);
+            d.drawText(textRenderer,bounds(selected).w+" × "+bounds(selected).h,width/2+80,13,MUTED,false);
         }
         super.render(d,mx,my,delta);
     }
@@ -206,12 +220,13 @@ public final class HudEditorScreen extends Screen {
         double mx=click.x(),my=click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
         if(super.mouseClicked(click,doubled))return true;
-        int resetX=width-104,saveX=width-50;
+        int resetX=width-105,saveX=width-51,modsX=width/2-29;
+        if(mx>=modsX&&mx<modsX+58&&my>=8&&my<25){MinecraftClient.getInstance().setScreen(new VeyraScreen(true));return true;}
         if(mx>=saveX&&mx<saveX+42&&my>=8&&my<25){Veyra.save();MinecraftClient.getInstance().setScreen(parent);return true;}
         if(mx>=resetX&&mx<resetX+48&&my>=8&&my<25){if(selected>=0)reset();return true;}
         if(selected>=0){
-            Bounds current=bounds(selected);int labelX=Math.max(4,Math.min(width-126,current.x)),labelY=Math.max(30,current.y-20);
-            if(mx>=labelX+98&&mx<labelX+122&&my>=labelY+2&&my<labelY+17){setLocked(!locked());Veyra.save();return true;}
+            Bounds current=bounds(selected);int lx=lockX(current),ly=lockY(current);
+            if(mx>=lx&&mx<lx+20&&my>=ly&&my<ly+16){setLocked(!locked());Veyra.save();return true;}
         }
         for(int n=elements.size()-1;n>=0;n--){
             int id=elements.get(n);Bounds b=bounds(id);
@@ -219,41 +234,32 @@ public final class HudEditorScreen extends Screen {
                 if(selected!=id){selected=id;syncFields();}
                 if(locked()){dragging=false;return true;}
                 resizeEdges=hitResize(b,mx,my);
-                dragging=true;lastMouseX=mx;lastMouseY=my;return true;
+                dragging=true;return true;
             }
         }
-        selected=-1;return true;
+        selected=-1;dragging=false;return true;
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
         if(!dragging||selected<0||locked())return super.mouseDragged(click,dx,dy);
         Bounds b=bounds(selected);
         if(resizeEdges==0){
             int proposedX=b.x+(int)Math.round(dx),proposedY=b.y+(int)Math.round(dy);
-            int targetX=snapCoordinate(proposedX,b.w,true);
-            int targetY=snapCoordinate(proposedY,b.h,false);
-            snapGuideX=targetX==proposedX?-1:targetX;
-            snapGuideY=targetY==proposedY?-1:targetY;
-            float moveX=(float)((targetX-b.x)/Math.max(1,width));
-            float moveY=(float)((targetY-b.y)/Math.max(1,height));
-            if(selected==38){
-                Veyra.scoreboardOffsetX=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetX+moveX));
-                Veyra.scoreboardOffsetY=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetY+moveY));
-            }else{
-                Veyra.hudElementX[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementX[selected]+moveX));
-                Veyra.hudElementY[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementY[selected]+moveY));
-            }
+            int targetX=snapCoordinate(proposedX,b.w,true),targetY=snapCoordinate(proposedY,b.h,false);
+            snapGuideX=targetX==proposedX?-1:targetX;snapGuideY=targetY==proposedY?-1:targetY;
+            float moveX=(float)((targetX-b.x)/Math.max(1,width)),moveY=(float)((targetY-b.y)/Math.max(1,height));
+            if(selected==38){Veyra.scoreboardOffsetX=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetX+moveX));Veyra.scoreboardOffsetY=Math.max(-1f,Math.min(1f,Veyra.scoreboardOffsetY+moveY));}
+            else{Veyra.hudElementX[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementX[selected]+moveX));Veyra.hudElementY[selected]=Math.max(-1f,Math.min(1f,Veyra.hudElementY[selected]+moveY));}
         }else{
             snapGuideX=-1;snapGuideY=-1;
+            boolean left=(resizeEdges&1)!=0,right=(resizeEdges&2)!=0,top=(resizeEdges&4)!=0,bottom=(resizeEdges&8)!=0;
             float dw=(float)(dx/Math.max(12,b.w)),dh=(float)(dy/Math.max(10,b.h));
-            if((resizeEdges&1)!=0){widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)-dw)));if(selected==38)Veyra.scoreboardOffsetX+=(float)(dx/width);else Veyra.hudElementX[selected]+=(float)(dx/width);}
-            if((resizeEdges&2)!=0)widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)+dw)));
-            if((resizeEdges&4)!=0){heightScale(selected,Math.max(0.35f,Math.min(3f,heightScale(selected)-dh)));if(selected==38)Veyra.scoreboardOffsetY+=(float)(dy/height);else Veyra.hudElementY[selected]+=(float)(dy/height);}
-            if((resizeEdges&8)!=0)heightScale(selected,Math.max(0.35f,Math.min(3f,heightScale(selected)+dh)));
+            if(left||right){widthScale(selected,Math.max(0.35f,Math.min(3f,widthScale(selected)+(right?dw:-dw))));if(left){if(selected==38)Veyra.scoreboardOffsetX+=dx/width;else Veyra.hudElementX[selected]+=dx/width;}}
+            if(top||bottom){heightScale(selected,Math.max(0.35f,Math.min(3f,heightScale(selected)+(bottom?dh:-dh))));if(top){if(selected==38)Veyra.scoreboardOffsetY+=dy/height;else Veyra.hudElementY[selected]+=dy/height;}}
         }
-        lastMouseX=click.x();lastMouseY=click.y();return true;
+        return true;
     }
     @Override public boolean mouseReleased(Click click){
-        if(dragging){dragging=false;snapGuideX=-1;snapGuideY=-1;syncFields();Veyra.save();return true;}
+        if(dragging){dragging=false;resizeEdges=0;snapGuideX=-1;snapGuideY=-1;syncFields();Veyra.save();return true;}
         return super.mouseReleased(click);
     }
     @Override public boolean keyPressed(KeyInput key){
