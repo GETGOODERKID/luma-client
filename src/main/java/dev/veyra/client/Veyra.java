@@ -74,14 +74,15 @@ public final class Veyra {
             nameWidth=Math.max(nameWidth,renderer.getWidth(name));
             scoreWidth=Math.max(scoreWidth,renderer.getWidth(Integer.toString(entry.value())));
         }
-        scoreboardContentWidth=Math.max(32,Math.max(titleWidth,nameWidth+scoreWidth+5));
+        scoreboardContentWidth=Math.max(32,Math.max(titleWidth,nameWidth+scoreWidth+12));
         scoreboardContentHeight=Math.max(22,(entries.size()+1)*9+12);
     }
     public static float chatOffsetX=0f,chatOffsetY=0f,chatScaleX=1f,chatScaleY=1f;
     public static boolean chatLocked=false;
     static { java.util.Arrays.fill(hudElementScale,1.0f); java.util.Arrays.fill(hudElementWidthScale,1.0f); java.util.Arrays.fill(hudElementHeightScale,1.0f); }
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
-    public static final boolean[] hitboxTypes={true,true,true,true,true,true,true,true};
+    public static final boolean[] hitboxTypes={true,false,false,true,true,false,false,false};
+    public static float hitboxThickness=2.0f;
     public static int hitboxColorIndex=0;
     // 0 keeps Minecraft's default block-selection outline color.
     public static int blockOutlineColorIndex=0;
@@ -187,8 +188,12 @@ public final class Veyra {
             foodExhaustionBar=Boolean.parseBoolean(p.getProperty("food.exhaustion.bar","true"));
             foodTooltips=Boolean.parseBoolean(p.getProperty("food.tooltips","true"));
             String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
-            for(int i=0;i<hitboxTypes.length;i++) hitboxTypes[i]=Boolean.parseBoolean(p.getProperty("hitbox."+hitboxKeys[i], "true"));
+            for(int i=0;i<hitboxTypes.length;i++) {
+                boolean enabledByDefault=i==0||i==3||i==4;
+                hitboxTypes[i]=Boolean.parseBoolean(p.getProperty("hitbox."+hitboxKeys[i],Boolean.toString(enabledByDefault)));
+            }
             hitboxColorIndex=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("hitbox.color","0"))));
+            hitboxThickness=Math.max(1.0f,Math.min(5.0f,Float.parseFloat(p.getProperty("hitbox.thickness","2.0"))));
             blockOutlineColorIndex=Math.max(0,Math.min(6,Integer.parseInt(p.getProperty("block.outline.color","0"))));
             skinLayerHead=Boolean.parseBoolean(p.getProperty("skinlayers.head","true"));
             skinLayerJacket=Boolean.parseBoolean(p.getProperty("skinlayers.jacket","true"));
@@ -270,6 +275,7 @@ public final class Veyra {
         String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
         for(int i=0;i<hitboxTypes.length;i++) p.setProperty("hitbox."+hitboxKeys[i],Boolean.toString(hitboxTypes[i]));
         p.setProperty("hitbox.color",Integer.toString(hitboxColorIndex));
+        p.setProperty("hitbox.thickness",Float.toString(hitboxThickness));
         p.setProperty("block.outline.color",Integer.toString(blockOutlineColorIndex));
         p.setProperty("skinlayers.head",Boolean.toString(skinLayerHead));
         p.setProperty("skinlayers.jacket",Boolean.toString(skinLayerJacket));
