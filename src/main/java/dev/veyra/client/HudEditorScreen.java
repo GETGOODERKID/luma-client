@@ -325,19 +325,15 @@ public final class HudEditorScreen extends Screen {
                 heightScale(selected,next);
             }
             Bounds resized=bounds(selected);
+            // Keep the opposite edge fixed: left/top handles move the origin;
+            // right/bottom handles only change the corresponding scale.
             if(left){
                 float target=dragStartBounds.x+(float)totalX;
                 offsetX(selected,dragStartOffsetX+(target-resized.x)/Math.max(1,width));
-            }else if(right){
-                float target=dragStartBounds.x+dragStartBounds.w+(float)totalX;
-                offsetX(selected,dragStartOffsetX+(target-(resized.x+resized.w))/Math.max(1,width));
             }else offsetX(selected,dragStartOffsetX);
             if(top){
                 float target=dragStartBounds.y+(float)totalY;
                 offsetY(selected,dragStartOffsetY+(target-resized.y)/Math.max(1,height));
-            }else if(bottom){
-                float target=dragStartBounds.y+dragStartBounds.h+(float)totalY;
-                offsetY(selected,dragStartOffsetY+(target-(resized.y+resized.h))/Math.max(1,height));
             }else offsetY(selected,dragStartOffsetY);
         }
         return true;
