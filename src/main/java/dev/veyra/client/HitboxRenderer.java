@@ -95,8 +95,8 @@ public final class HitboxRenderer {
     private static void drawSegment(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Vec3d a,Vec3d b,float r,float g,float bl){
         Vec3d normal=b.subtract(a).normalize();
         v.vertex(m,(float)a.x,(float)a.y,(float)a.z).color(r,g,bl,1.0F)
-                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(1.0F);
+                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(Veyra.hitboxThickness);
         v.vertex(m,(float)b.x,(float)b.y,(float)b.z).color(r,g,bl,1.0F)
-                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(1.0F);
+                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(Veyra.hitboxThickness);
     }
 }
