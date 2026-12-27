@@ -21,7 +21,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import java.util.List;
 
-/** Crisp, depth-tested wireframe hitboxes with no look-direction beam. */
+/** Thin, depth-tested wireframe entity bounds using Fabric's shared world buffer. */
 public final class HitboxRenderer {
     private static final RenderLayer LAYER=RenderLayers.lines();
     private static final double MAX_DISTANCE=40.0D;
@@ -31,7 +31,7 @@ public final class HitboxRenderer {
     private static net.minecraft.world.World cachedWorld;
     private HitboxRenderer(){}
 
-    public static void register(){WorldRenderEvents.END_MAIN.register(HitboxRenderer::render);}
+    public static void register(){WorldRenderEvents.AFTER_ENTITIES.register(HitboxRenderer::render);}
 
     private static void render(WorldRenderContext context){
         Veyra.load();
@@ -49,9 +49,14 @@ public final class HitboxRenderer {
             cachedWorld=client.world;
             lastScanTick=worldTick;
         }
-        var queue=context.commandQueue();
+        // Use Fabric's shared world consumer buffer rather than a deferred
+        // custom render command. This keeps line rendering in the normal
+        // entity pass and avoids custom render-state handling.
+        var consumers=context.consumers();
         var matrices=context.matrices();
-        if(queue==null||matrices==null)return;
+        if(consumers==null||matrices==null)return;
+        VertexConsumer consumer=consumers.getBuffer(LAYER);
+        var matrix=matrices.peek();
         int color=Veyra.hitboxColor();
         float r=((color>>>16)&255)/255.0F,g=((color>>>8)&255)/255.0F,b=(color&255)/255.0F;
         for(Entity entity:cachedEntities){
@@ -59,12 +64,7 @@ public final class HitboxRenderer {
             if(entity==client.player&&client.options.getPerspective().isFirstPerson())continue;
             if(entity.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
             Box bounds=entity.getBoundingBox().offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
-            matrices.push();
-            queue.submitCustom(matrices,LAYER,(entry,consumer)->{
-                drawWireBox(entry,consumer,bounds,r,g,b);
-                if(Veyra.hitboxEyeLine && entity instanceof LivingEntity living) drawLookDirection(entry,consumer,living,cameraPos,r,g,b);
-            });
-            matrices.pop();
+            drawWireBox(matrix,consumer,bounds,r,g,b);
         }
     }
 
@@ -80,12 +80,6 @@ public final class HitboxRenderer {
         // belong to the passive category instead of silently falling into "Other".
         if(entity instanceof LivingEntity)return Veyra.hitboxTypes[2];
         return Veyra.hitboxTypes[7];
-    }
-
-    private static void drawLookDirection(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,LivingEntity entity,Vec3d cameraPos,float r,float g,float b){
-        Vec3d start=entity.getEyePos().subtract(cameraPos);
-        Vec3d end=start.add(entity.getRotationVec(1.0F).normalize().multiply(1.35D));
-        drawSegment(m,v,start,end,r,g,b);
     }
 
     /** Submit twelve true line primitives: no filled side strips or double-sided rectangles. */
