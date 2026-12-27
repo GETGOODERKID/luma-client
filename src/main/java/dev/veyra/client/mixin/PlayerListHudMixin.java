@@ -33,7 +33,8 @@ public abstract class PlayerListHudMixin {
         if (currentName == null) return;
 
         var displayName = currentName.copy();
-        if (client.player.getUuid().equals(entry.getProfile().id())) {
+        if (entry.getProfile().id().equals(client.player.getUuid())
+                && !currentName.getString().contains("✦")) {
             displayName.append(VEYRA_BADGE);
         }
 
