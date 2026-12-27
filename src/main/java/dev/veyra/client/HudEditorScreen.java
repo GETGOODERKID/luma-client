@@ -278,6 +278,10 @@ public final class HudEditorScreen extends Screen {
         // Size fields get priority over HUD elements drawn beneath the top controls.
         if(super.mouseClicked(click,doubled))return true;
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
+        // Toolbar actions must also beat overlapping HUD hitboxes.
+        if(mx>=modsX&&mx<modsX+58&&my>=8&&my<25){MinecraftClient.getInstance().setScreen(new VeyraScreen(true));return true;}
+        if(mx>=saveX&&mx<saveX+42&&my>=8&&my<25){Veyra.save();MinecraftClient.getInstance().setScreen(parent);return true;}
+        if(mx>=resetX&&mx<resetX+55&&my>=8&&my<25){resetConfirm=true;return true;}
         if(selected>=0){
             int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
             if(mx>=lockX+2&&mx<lockX+26&&my>=toolbarY+1&&my<toolbarY+21){setLocked(!locked());Veyra.save();return true;}
@@ -288,9 +292,6 @@ public final class HudEditorScreen extends Screen {
                 beginDrag(selected,chosen,handle);return true;
             }
         }
-        if(mx>=modsX&&mx<modsX+58&&my>=8&&my<25){MinecraftClient.getInstance().setScreen(new VeyraScreen(true));return true;}
-        if(mx>=saveX&&mx<saveX+42&&my>=8&&my<25){Veyra.save();MinecraftClient.getInstance().setScreen(parent);return true;}
-        if(mx>=resetX&&mx<resetX+55&&my>=8&&my<25){resetConfirm=true;return true;}
         for(int n=elements.size()-1;n>=0;n--){
             int id=elements.get(n);Bounds b=bounds(id);
             if(!b.contains(mx,my))continue;
