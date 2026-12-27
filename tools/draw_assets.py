@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw, ImageFilter
 from pathlib import Path
 import math
-ROOT=Path(__file__).resolve().parents[1]/'src/main/resources/assets/luma_client'
+ROOT=Path(__file__).resolve().parents[1]/'src/main/resources/assets/veyra_client'
 OUT=ROOT/'textures/gui'
 OUT.mkdir(parents=True,exist_ok=True)
 S=4

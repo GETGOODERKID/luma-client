@@ -1,4 +1,4 @@
-# Building Luma Client
+# Building Veyra Client
 
 ## Requirements
 
