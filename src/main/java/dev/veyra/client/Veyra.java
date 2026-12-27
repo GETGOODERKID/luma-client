@@ -774,7 +774,9 @@ public final class Veyra {
                 int nutrition=Math.max(0,Math.min(food.nutrition(),20-foodLevel));
                 for(int point=foodLevel;point<foodLevel+nutrition;point++)
                     drawFoodPoint(d,right,foodY,point,0xA89FC9A8);
-                float saturationGain=nutrition*food.saturation()*2.0f;
+                // Saturation can still increase at a full hunger bar for foods
+                // that are always edible, so use the food's full nutrition here.
+                float saturationGain=food.nutrition()*food.saturation()*2.0f;
                 float predictedSaturation=Math.min(Math.min(20,foodLevel+nutrition),saturation+saturationGain);
                 for(int point=(int)Math.floor(saturation);point<(int)Math.ceil(predictedSaturation);point++)
                     drawFoodPoint(d,right,foodY,point,0xA8A8BFD0);
