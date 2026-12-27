@@ -10,7 +10,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.mob.PassiveEntity;
+import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.vehicle.VehicleEntity;
@@ -82,7 +82,7 @@ public final class HitboxRenderer {
     private static boolean isCategoryEnabled(Entity entity){
         if(entity instanceof PlayerEntity)return Veyra.hitboxTypes[0];
         if(entity instanceof HostileEntity)return Veyra.hitboxTypes[1];
-        if(entity instanceof PassiveEntity)return Veyra.hitboxTypes[2];
+        if(entity instanceof AnimalEntity)return Veyra.hitboxTypes[2];
         if(entity instanceof ItemEntity)return Veyra.hitboxTypes[3];
         if(entity instanceof ProjectileEntity)return Veyra.hitboxTypes[4];
         if(entity instanceof VehicleEntity)return Veyra.hitboxTypes[5];
