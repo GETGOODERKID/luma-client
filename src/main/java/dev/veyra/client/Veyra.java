@@ -58,6 +58,8 @@ public final class Veyra {
     public static final boolean[] hudElementLocked=new boolean[NAMES.length];
     public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f,scoreboardScale=1f,scoreboardWidthScale=1f,scoreboardHeightScale=1f;
     public static boolean scoreboardLocked=false;
+    public static float chatOffsetX=0f,chatOffsetY=0f,chatScaleX=1f,chatScaleY=1f;
+    public static boolean chatLocked=false;
     static { java.util.Arrays.fill(hudElementScale,1.0f); java.util.Arrays.fill(hudElementWidthScale,1.0f); java.util.Arrays.fill(hudElementHeightScale,1.0f); }
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
     public static final boolean[] hitboxTypes={true,true,true,true,true,true,true,true};
@@ -199,6 +201,11 @@ public final class Veyra {
             try { scoreboardScale=Math.max(0.5f,Math.min(2.5f,Float.parseFloat(p.getProperty("scoreboard.scale","1")))); } catch(NumberFormatException ignored) { scoreboardScale=1f; }
             try { scoreboardWidthScale=Math.max(0.35f,Math.min(3f,Float.parseFloat(p.getProperty("scoreboard.width","1")))); } catch(NumberFormatException ignored) { scoreboardWidthScale=1f; }
             try { scoreboardHeightScale=Math.max(0.35f,Math.min(3f,Float.parseFloat(p.getProperty("scoreboard.height","1")))); } catch(NumberFormatException ignored) { scoreboardHeightScale=1f; }
+            chatOffsetX=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("chat.x","0"))));
+            chatOffsetY=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("chat.y","0"))));
+            chatScaleX=Math.max(0.5f,Math.min(2.5f,Float.parseFloat(p.getProperty("chat.width","1"))));
+            chatScaleY=Math.max(0.5f,Math.min(2.5f,Float.parseFloat(p.getProperty("chat.height","1"))));
+            chatLocked=Boolean.parseBoolean(p.getProperty("chat.locked","false"));
             hudScale=readUnit(p,"hud.scale",hudScale);
             hudX=readUnit(p,"hud.x",hudX); hudY=readUnit(p,"hud.y",hudY);
             for(int i=0;i<moduleScale.length;i++) {
@@ -262,6 +269,11 @@ public final class Veyra {
         p.setProperty("scoreboard.scale",Float.toString(scoreboardScale));
         p.setProperty("scoreboard.width",Float.toString(scoreboardWidthScale));
         p.setProperty("scoreboard.height",Float.toString(scoreboardHeightScale));
+        p.setProperty("chat.x",Float.toString(chatOffsetX));
+        p.setProperty("chat.y",Float.toString(chatOffsetY));
+        p.setProperty("chat.width",Float.toString(chatScaleX));
+        p.setProperty("chat.height",Float.toString(chatScaleY));
+        p.setProperty("chat.locked",Boolean.toString(chatLocked));
         p.setProperty("hud.scale",""+hudScale); p.setProperty("hud.x",""+hudX); p.setProperty("hud.y",""+hudY);
         p.setProperty("cross.size",""+((crossSize-1)/7f)); p.setProperty("cross.gap",""+(crossGap/6f));
         p.setProperty("cross.thickness",""+((crossThickness-1)/3f));
