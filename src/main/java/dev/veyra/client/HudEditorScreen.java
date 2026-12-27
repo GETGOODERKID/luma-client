@@ -18,7 +18,7 @@ public final class HudEditorScreen extends Screen {
     private int selected = -1;
     private boolean dragging;
     private int resizeEdges;
-    private double dragStartMouseX,dragStartMouseY;
+    private double dragTotalX,dragTotalY;
     private Bounds dragStartBounds;
     private float dragStartOffsetX,dragStartOffsetY,dragStartWidthScale,dragStartHeightScale;
     private boolean syncingFields;
@@ -265,7 +265,7 @@ public final class HudEditorScreen extends Screen {
                 if(locked()){dragging=false;return true;}
                 resizeEdges=handle;
                 dragging=true;
-                dragStartMouseX=mx;dragStartMouseY=my;dragStartBounds=b;
+                dragTotalX=0;dragTotalY=0;dragStartBounds=b;
                 dragStartOffsetX=offsetX(id);dragStartOffsetY=offsetY(id);
                 dragStartWidthScale=widthScale(id);dragStartHeightScale=heightScale(id);
                 return true;
@@ -275,9 +275,10 @@ public final class HudEditorScreen extends Screen {
     }
     @Override public boolean mouseDragged(Click click,double dx,double dy){
         if(!dragging||selected<0||locked())return super.mouseDragged(click,dx,dy);
-        // In 1.21.11 the drag deltas are measured from the original click, not the previous frame.
-        // Always calculate from the press snapshot; accumulating them causes runaway movement.
-        double totalX=dx,totalY=dy;
+        // Minecraft supplies per-frame cursor deltas. Accumulate them, then always
+        // apply the total displacement to the original press snapshot.
+        dragTotalX+=dx;dragTotalY+=dy;
+        double totalX=dragTotalX,totalY=dragTotalY;
         if(resizeEdges==0){
             int proposedX=dragStartBounds.x+(int)Math.round(totalX),proposedY=dragStartBounds.y+(int)Math.round(totalY);
             int targetX=snapCoordinate(proposedX,dragStartBounds.w,true),targetY=snapCoordinate(proposedY,dragStartBounds.h,false);
