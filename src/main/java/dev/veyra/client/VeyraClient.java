@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 public final class VeyraClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        Veyra.load();
         VeyraSounds.register();
         VeyraKeys.register();
         WaypointRenderer.register();
