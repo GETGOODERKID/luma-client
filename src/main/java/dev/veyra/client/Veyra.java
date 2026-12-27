@@ -86,6 +86,7 @@ public final class Veyra {
     public static int blockOutlineColorIndex=0;
     public static boolean skinLayerHead=true,skinLayerJacket=true,skinLayerLeftSleeve=true,skinLayerRightSleeve=true,skinLayerLeftPants=true,skinLayerRightPants=true;
     public static float skinLayerDepth=0.35f;
+    public static boolean skinLayerQuality=false;
     private static final int[] BLOCK_OUTLINE_COLORS={0xFFFFFFFF,0xFFB77CFF,0xFF55E7FF,0xFFFF6262,0xFF55E878,0xFFFFD34E};
     private static final String[] BLOCK_OUTLINE_COLOR_NAMES={"Vanilla","White","Purple","Cyan","Red","Green","Gold"};
     public static int blockOutlineColor(){return BLOCK_OUTLINE_COLORS[Math.max(0,Math.min(BLOCK_OUTLINE_COLORS.length-1,blockOutlineColorIndex-1))];}
@@ -196,6 +197,7 @@ public final class Veyra {
             skinLayerLeftPants=Boolean.parseBoolean(p.getProperty("skinlayers.left_pants","true"));
             skinLayerRightPants=Boolean.parseBoolean(p.getProperty("skinlayers.right_pants","true"));
             skinLayerDepth=Math.max(0.05f,Math.min(1f,Float.parseFloat(p.getProperty("skinlayers.depth","0.35"))));
+            skinLayerQuality=Boolean.parseBoolean(p.getProperty("skinlayers.quality","false"));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
             skyLight=Boolean.parseBoolean(p.getProperty("bright.sky","true"));
@@ -277,6 +279,7 @@ public final class Veyra {
         p.setProperty("skinlayers.left_pants",Boolean.toString(skinLayerLeftPants));
         p.setProperty("skinlayers.right_pants",Boolean.toString(skinLayerRightPants));
         p.setProperty("skinlayers.depth",Float.toString(skinLayerDepth));
+        p.setProperty("skinlayers.quality",Boolean.toString(skinLayerQuality));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));
