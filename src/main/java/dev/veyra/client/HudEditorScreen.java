@@ -317,10 +317,20 @@ public final class HudEditorScreen extends Screen {
                 heightScale(selected,next);
             }
             Bounds resized=bounds(selected);
-            if(left)offsetX(selected,dragStartOffsetX+(float)((dragStartBounds.x+totalX-resized.x)/Math.max(1,width)));
-            else offsetX(selected,dragStartOffsetX);
-            if(top)offsetY(selected,dragStartOffsetY+(float)((dragStartBounds.y+totalY-resized.y)/Math.max(1,height)));
-            else offsetY(selected,dragStartOffsetY);
+            if(left){
+                float target=dragStartBounds.x+(float)totalX;
+                offsetX(selected,dragStartOffsetX+(target-resized.x)/Math.max(1,width));
+            }else if(right){
+                float target=dragStartBounds.x+dragStartBounds.w+(float)totalX;
+                offsetX(selected,dragStartOffsetX+(target-(resized.x+resized.w))/Math.max(1,width));
+            }else offsetX(selected,dragStartOffsetX);
+            if(top){
+                float target=dragStartBounds.y+(float)totalY;
+                offsetY(selected,dragStartOffsetY+(target-resized.y)/Math.max(1,height));
+            }else if(bottom){
+                float target=dragStartBounds.y+dragStartBounds.h+(float)totalY;
+                offsetY(selected,dragStartOffsetY+(target-(resized.y+resized.h))/Math.max(1,height));
+            }else offsetY(selected,dragStartOffsetY);
         }
         return true;
     }
