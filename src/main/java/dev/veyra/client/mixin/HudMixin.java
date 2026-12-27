@@ -30,19 +30,7 @@ public class HudMixin {
   d.getMatrices().popMatrix();
  }
 
- // Chat has its own transform, independent of the custom HUD modules.
- @Inject(method="method_55802",at=@At("HEAD"),remap=false)
- private void veyra$chatTransform(DrawContext d,RenderTickCounter t,CallbackInfo ci){
-  float sh=d.getScaledWindowHeight();
-  d.getMatrices().pushMatrix();
-  d.getMatrices().translate(Veyra.chatOffsetX*d.getScaledWindowWidth(),sh+Veyra.chatOffsetY*sh);
-  d.getMatrices().scale(Veyra.chatScaleX,Veyra.chatScaleY);
-  d.getMatrices().translate(0,-sh);
- }
- @Inject(method="method_55802",at=@At("TAIL"),remap=false)
- private void veyra$chatTransformEnd(DrawContext d,RenderTickCounter t,CallbackInfo ci){
-  d.getMatrices().popMatrix();
- }
+ // Chat is transformed once by ChatHudMixin, including while the chat screen is open.
 
  @Inject(method="method_1736",at=@At("HEAD"),cancellable=true,remap=false)
  private void veyra$crosshair(DrawContext d,RenderTickCounter t,CallbackInfo ci){
