@@ -16,8 +16,8 @@ import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Veyra {
-    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Timers", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter", "Zoom", "Freelook", "Waypoints", "Motion Blur", "Hitboxes"};
-    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Permanent Veyra badge on your nametag and player-list name", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "Show remaining time for active effects", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show a Jade-style block or dropped-item information panel", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Camera-motion directional blur with adjustable strength and sample quality", "Thin entity bounding boxes with optional look-direction rays"};
+    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Timers", "Target Info", "Held Item", "Item Durability", "World Info", "Player Preview", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter", "Zoom", "Freelook", "Waypoints", "Motion Blur", "Hitboxes"};
+    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Permanent Veyra badge on your nametag and player-list name", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "Show remaining time for active effects", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Show a live 3D preview of your player skin on the HUD", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show a Jade-style block or dropped-item information panel", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Camera-motion directional blur with adjustable strength and sample quality", "Thin entity bounding boxes with optional look-direction rays"};
     public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
@@ -62,6 +62,12 @@ public final class Veyra {
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
     public static final boolean[] hitboxTypes={true,true,true,true,true,true,true,true};
     public static int hitboxColorIndex=0;
+    // 0 keeps Minecraft's default block-selection outline color.
+    public static int blockOutlineColorIndex=0;
+    private static final int[] BLOCK_OUTLINE_COLORS={0xFFFFFFFF,0xFFB77CFF,0xFF55E7FF,0xFFFF6262,0xFF55E878,0xFFFFD34E};
+    private static final String[] BLOCK_OUTLINE_COLOR_NAMES={"Vanilla","White","Purple","Cyan","Red","Green","Gold"};
+    public static int blockOutlineColor(){return BLOCK_OUTLINE_COLORS[Math.max(0,Math.min(BLOCK_OUTLINE_COLORS.length-1,blockOutlineColorIndex-1))];}
+    public static String blockOutlineColorName(){return BLOCK_OUTLINE_COLOR_NAMES[Math.max(0,Math.min(BLOCK_OUTLINE_COLOR_NAMES.length-1,blockOutlineColorIndex))];}
     private static final int[] HITBOX_COLORS={0xFFFFFFFF,0xFF55E7FF,0xFFFF6262,0xFF55E878,0xFFFFD34E,0xFFB77CFF};
     private static final String[] HITBOX_COLOR_NAMES={"White","Cyan","Red","Green","Gold","Purple"};
     public static int hitboxColor(){return HITBOX_COLORS[Math.max(0,Math.min(5,hitboxColorIndex))];}
@@ -160,6 +166,7 @@ public final class Veyra {
             String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
             for(int i=0;i<hitboxTypes.length;i++) hitboxTypes[i]=Boolean.parseBoolean(p.getProperty("hitbox."+hitboxKeys[i], "true"));
             hitboxColorIndex=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("hitbox.color","0"))));
+            blockOutlineColorIndex=Math.max(0,Math.min(6,Integer.parseInt(p.getProperty("block.outline.color","0"))));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
             skyLight=Boolean.parseBoolean(p.getProperty("bright.sky","true"));
@@ -228,6 +235,7 @@ public final class Veyra {
         String[] hitboxKeys={"players","hostile","passive","items","projectiles","vehicles","armorstands","other"};
         for(int i=0;i<hitboxTypes.length;i++) p.setProperty("hitbox."+hitboxKeys[i],Boolean.toString(hitboxTypes[i]));
         p.setProperty("hitbox.color",Integer.toString(hitboxColorIndex));
+        p.setProperty("block.outline.color",Integer.toString(blockOutlineColorIndex));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));
@@ -276,7 +284,7 @@ public final class Veyra {
     public static void tick(MinecraftClient c) {
         load();
         boolean down = menuKey >= 32 && GLFW.glfwGetKey(c.getWindow().getHandle(), menuKey) == GLFW.GLFW_PRESS;
-        if (down && !held && c.currentScreen == null && c.player != null && c.world != null) c.setScreen(new VeyraScreen());
+        if (down && !held && c.currentScreen == null && c.player != null && c.world != null) c.setScreen(new HudEditorScreen(null));
         held = down;
         updateFreeLook(c);
         if (c.player != null) {
