@@ -385,11 +385,15 @@ public final class VeyraScreen extends Screen {
                 toggleRow(d,"Exhaustion meter","Show progress toward the next exhaustion tick",Veyra.foodExhaustionBar,973);
                 toggleRow(d,"Food tooltips","Show nutrition and saturation on food items",Veyra.foodTooltips,974);
             } else if(detail==37){
-                heading(d,"Clean hitbox renderer");
+                heading(d,"Entity categories");
+                String[] hitboxLabels={"Players","Hostile mobs","Passive mobs","Dropped items","Projectiles","Vehicles / boats","Armor stands","Other entities"};
+                String[] hitboxDescriptions={"Player hitboxes only","Zombies, skeletons and other hostile mobs","Animals and other passive mobs","Dropped item entities","Arrows, tridents and other projectiles","Boats and minecarts","Armor stand hitboxes","Entities not covered above"};
+                for(int i=0;i<hitboxLabels.length;i++) toggleRow(d,hitboxLabels[i],hitboxDescriptions[i],Veyra.hitboxTypes[i],980+i);
+                heading(d,"Appearance");
                 toggleRow(d,"Eye direction","Show the facing direction of living entities",Veyra.hitboxEyeLine,975);
                 choiceRow(d,"Toggle key",bindHitboxKey?"Press a key…":keyName(Veyra.moduleKeys[37]),976);
                 choiceRow(d,"Outline color",Veyra.hitboxColorName(),977);
-                text(d,"Thin white wireframe by default, with no filled faces or skin overlay.",cx+8,optionY+4,MUTED);
+                text(d,"Only selected categories are drawn. Entity lists refresh every 4 ticks to reduce overhead.",cx+8,optionY+4,MUTED);
                 optionY+=24;
             } else if(detail==36){
                 heading(d,"Motion Blur");
@@ -527,6 +531,7 @@ public final class VeyraScreen extends Screen {
             case 975 -> Veyra.hitboxEyeLine=!Veyra.hitboxEyeLine;
             case 976 -> {bindHitboxKey=true;return;}
             case 977 -> Veyra.hitboxColorIndex=(Veyra.hitboxColorIndex+1)%6;
+            case 980,981,982,983,984,985,986,987 -> Veyra.hitboxTypes[id-980]=!Veyra.hitboxTypes[id-980];
             case 700 -> {detail=-1;detailOpenedAt=System.nanoTime();scroll=0;scrollPos=scrollGoal=0;return;}
             case 710 -> {Veyra.enabled[detail]=!Veyra.enabled[detail];if(Veyra.enabled[detail])VeyraSounds.enable();else VeyraSounds.disable();}
             default -> {if(id>=0 && id<ART.length){Veyra.enabled[id]=!Veyra.enabled[id];if(Veyra.enabled[id])VeyraSounds.enable();else VeyraSounds.disable();}else VeyraSounds.click();}
