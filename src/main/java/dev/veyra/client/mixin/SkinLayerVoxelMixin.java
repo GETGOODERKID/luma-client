@@ -46,7 +46,7 @@ public abstract class SkinLayerVoxelMixin {
         boolean rightPants=u==0&&v==32&&w==4&&h==12&&d==4&&Veyra.skinLayerRightPants;
         if(!(head||jacket||leftSleeve||rightSleeve||leftPants||rightPants))return;
 
-        float depth=Math.max(0.05f,Math.min(1f,Veyra.skinLayerDepth));
+        float depth=Math.max(0.05f,Math.min(1f,Veyra.skinLayerDepth*1.8f));
         float minX=x-extraX,minY=y-extraY,minZ=z-extraZ;
         float maxX=x+sizeX+extraX,maxY=y+sizeY+extraY,maxZ=z+sizeZ+extraZ;
         List<ModelPart.Quad> mesh=new ArrayList<>(640);
