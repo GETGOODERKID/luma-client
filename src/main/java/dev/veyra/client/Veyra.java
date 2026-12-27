@@ -171,7 +171,7 @@ public final class Veyra {
                 int key=Integer.parseInt(p.getProperty("menu.key.code",""+GLFW.GLFW_KEY_RIGHT_SHIFT));
                 menuKey=(key==-1 || (key>=32 && key<=348))?key:GLFW.GLFW_KEY_RIGHT_SHIFT;
             } catch(NumberFormatException ignored) { menuKey=GLFW.GLFW_KEY_RIGHT_SHIFT; }
-            zoomFactor=Math.max(2f,Math.min(20f,Float.parseFloat(p.getProperty("zoom.factor","4.0"))));
+            zoomFactor=Math.max(1.25f,Math.min(30f,Float.parseFloat(p.getProperty("zoom.factor","4.0"))));
             zoomSmooth=Math.max(0f,Math.min(1f,Float.parseFloat(p.getProperty("zoom.smooth","0.35"))));
             boolean zoomModeMigrated=Boolean.parseBoolean(p.getProperty("zoom.mode.migrated","false"));
             zoomToggleMode=zoomModeMigrated && Boolean.parseBoolean(p.getProperty("zoom.toggle","false"));
