@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.entity.Entity;
@@ -22,7 +23,7 @@ import java.util.List;
 
 /** Crisp, depth-tested wireframe hitboxes with no look-direction beam. */
 public final class HitboxRenderer {
-    private static final RenderLayer LAYER=RenderLayer.LINES;
+    private static final RenderLayer LAYER=RenderLayers.lines();
     private static final double MAX_DISTANCE=40.0D;
     private static final double SEARCH_DISTANCE=48.0D;
     private static List<Entity> cachedEntities=List.of();
