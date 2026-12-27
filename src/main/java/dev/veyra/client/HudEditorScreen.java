@@ -295,9 +295,12 @@ public final class HudEditorScreen extends Screen {
         for(int n=elements.size()-1;n>=0;n--){
             int id=elements.get(n);Bounds b=bounds(id);
             if(!b.contains(mx,my))continue;
-            if(selected!=id){selected=id;syncFields();}
+            boolean wasSelected=selected==id;
+            if(!wasSelected){selected=id;syncFields();}
             if(locked()){dragging=false;return true;}
-            beginDrag(id,b,hitResize(b,mx,my));
+            // Unselected elements start with a move. Resize handles become active
+            // only after selection, so edge hitboxes cannot steal normal drags.
+            beginDrag(id,b,wasSelected?hitResize(b,mx,my):0);
             return true;
         }
         selected=-1;dragging=false;return true;
