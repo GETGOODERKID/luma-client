@@ -62,6 +62,16 @@ public final class HudLayoutController {
     }
 
     public boolean press(double mouseX, double mouseY) {
+        // Resize grips extend beyond the visible rectangle. Test the selected
+        // element's grips first so an edge press can never fall through to move.
+        if (selected != null && !selected.locked()) {
+            Bounds selectedBounds = selected.bounds();
+            int selectedEdges = hitResize(selectedBounds, mouseX, mouseY);
+            if (selectedEdges != 0) {
+                beginDrag(selected, selectedBounds, mouseX, mouseY, selectedEdges);
+                return true;
+            }
+        }
         for (int i = elements.size() - 1; i >= 0; i--) {
             Element element = elements.get(i);
             Bounds bounds = element.bounds();
@@ -72,23 +82,29 @@ public final class HudLayoutController {
             clearDrag();
             if (element.locked()) return true;
 
-            resizeEdges = wasSelected ? hitResize(bounds, mouseX, mouseY) : 0;
-            dragging = element;
-            startBounds = bounds;
-            pressX = mouseX;
-            pressY = mouseY;
-            grabX = mouseX - bounds.x();
-            grabY = mouseY - bounds.y();
-            startOffsetX = element.offsetX();
-            startOffsetY = element.offsetY();
-            startWidthScale = element.widthScale();
-            startHeightScale = element.heightScale();
+            int edges = wasSelected ? hitResize(bounds, mouseX, mouseY) : 0;
+            beginDrag(element, bounds, mouseX, mouseY, edges);
             return true;
         }
 
         selected = null;
         clearDrag();
         return false;
+    }
+
+    private void beginDrag(Element element, Bounds bounds, double mouseX, double mouseY, int edges) {
+        clearDrag();
+        dragging = element;
+        startBounds = bounds;
+        pressX = mouseX;
+        pressY = mouseY;
+        grabX = mouseX - bounds.x();
+        grabY = mouseY - bounds.y();
+        startOffsetX = element.offsetX();
+        startOffsetY = element.offsetY();
+        startWidthScale = element.widthScale();
+        startHeightScale = element.heightScale();
+        resizeEdges = edges;
     }
 
     public boolean drag(double mouseX, double mouseY, int screenWidth, int screenHeight) {
@@ -102,8 +118,9 @@ public final class HudLayoutController {
         if (resizeEdges == 0) {
             int targetX = (int) Math.round(mouseX - grabX);
             int targetY = (int) Math.round(mouseY - grabY);
-            element.offsetX(clampOffset(startOffsetX + (targetX - startBounds.x()) / sw));
-            element.offsetY(clampOffset(startOffsetY + (targetY - startBounds.y()) / sh));
+            int[] aligned = snapPosition(element, targetX, targetY, screenWidth, screenHeight);
+            element.offsetX(clampOffset(startOffsetX + (aligned[0] - startBounds.x()) / sw));
+            element.offsetY(clampOffset(startOffsetY + (aligned[1] - startBounds.y()) / sh));
             return true;
         }
 
@@ -145,6 +162,41 @@ public final class HudLayoutController {
         resizeEdges = 0;
     }
 
+    /**
+     * Soft alignment: snap the dragged rectangle to a 2px grid and to nearby
+     * edges/centres of other HUD rectangles. The 7px tolerance makes placement
+     * forgiving without making the pointer feel magnetically locked.
+     */
+    private int[] snapPosition(Element moving, int x, int y, int screenWidth, int screenHeight) {
+        int snappedX = Math.round(x / 2f) * 2;
+        int snappedY = Math.round(y / 2f) * 2;
+        int tolerance = 7;
+        int movingW = moving.bounds().width();
+        int movingH = moving.bounds().height();
+        int bestX = tolerance + 1, bestY = tolerance + 1;
+        for (Element other : elements) {
+            if (other.id() == moving.id()) continue;
+            Bounds b = other.bounds();
+            int[] xTargets = {b.x(), b.x() + b.width() / 2 - movingW / 2, b.x() + b.width()};
+            int[] yTargets = {b.y(), b.y() + b.height() / 2 - movingH / 2, b.y() + b.height()};
+            for (int candidate : xTargets) {
+                int distance = Math.abs(candidate - snappedX);
+                if (distance <= tolerance && distance < bestX) {
+                    snappedX = candidate;
+                    bestX = distance;
+                }
+            }
+            for (int candidate : yTargets) {
+                int distance = Math.abs(candidate - snappedY);
+                if (distance <= tolerance && distance < bestY) {
+                    snappedY = candidate;
+                    bestY = distance;
+                }
+            }
+        }
+        return new int[]{snappedX, snappedY};
+    }
+
     private static float clampOffset(float value) {
         return Math.max(-1f, Math.min(1f, value));
     }
@@ -163,7 +215,7 @@ public final class HudLayoutController {
                 {b.x() + b.width(), b.y() + b.height() / 2.0}
         };
         int[] masks = {5, 6, 9, 10, 4, 8, 1, 2};
-        double radiusSquared = 64.0;
+        double radiusSquared = 196.0;
         double best = radiusSquared;
         int result = 0;
         for (int i = 0; i < points.length; i++) {
