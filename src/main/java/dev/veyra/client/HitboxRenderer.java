@@ -16,17 +16,17 @@ import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.entity.vehicle.VehicleEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import java.util.List;
 
-/** Thin, depth-tested wireframe hitboxes. No filled faces or volumetric edge prisms. */
+/** Crisp, depth-tested wireframe hitboxes with no look-direction beam. */
 public final class HitboxRenderer {
     private static final RenderLayer LAYER=createLayer();
     private static final double MAX_DISTANCE=40.0D;
     private static final double SEARCH_DISTANCE=48.0D;
-    private static final double LINE_WIDTH=0.0025D;
+    // Slightly wider than a sub-pixel strip so the outline remains visible at normal render distances.
+    private static final double LINE_WIDTH=0.006D;
     private static List<Entity> cachedEntities=List.of();
     private static long lastScanTick=Long.MIN_VALUE;
     private static net.minecraft.world.World cachedWorld;
@@ -50,7 +50,6 @@ public final class HitboxRenderer {
         var camera=client.gameRenderer.getCamera();
         if(camera==null)return;
         Vec3d cameraPos=camera.getCameraPos();
-        // Entity lookup is the expensive part; refresh at 5 Hz instead of allocating/querying every frame.
         long worldTick=client.world.getTime();
         if(cachedWorld!=client.world || worldTick-lastScanTick>=4 || worldTick<lastScanTick){
             Box search=new Box(cameraPos.x-SEARCH_DISTANCE,cameraPos.y-SEARCH_DISTANCE,cameraPos.z-SEARCH_DISTANCE,
@@ -70,11 +69,7 @@ public final class HitboxRenderer {
             if(entity.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
             Box bounds=entity.getBoundingBox().offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
             matrices.push();
-            queue.submitCustom(matrices,LAYER,(entry,consumer)->{
-                drawWireBox(entry,consumer,bounds,r,g,b);
-                if(Veyra.hitboxEyeLine&&entity instanceof LivingEntity living)
-                    drawLookDirection(entry,consumer,living,cameraPos,r,g,b);
-            });
+            queue.submitCustom(matrices,LAYER,(entry,consumer)->drawWireBox(entry,consumer,bounds,r,g,b));
             matrices.pop();
         }
     }
@@ -87,28 +82,24 @@ public final class HitboxRenderer {
         if(entity instanceof ProjectileEntity)return Veyra.hitboxTypes[4];
         if(entity instanceof VehicleEntity)return Veyra.hitboxTypes[5];
         if(entity instanceof ArmorStandEntity)return Veyra.hitboxTypes[6];
+        // Villagers, golems, fish, bats, and other non-hostile living entities
+        // belong to the passive category instead of silently falling into "Other".
+        if(entity instanceof LivingEntity)return Veyra.hitboxTypes[2];
         return Veyra.hitboxTypes[7];
     }
 
     private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b){
-        Vec3d a=new Vec3d(q.minX,q.minY,q.minZ), c=new Vec3d(q.maxX,q.minY,q.maxZ);
         Vec3d[] p={
-            new Vec3d(a.x,a.y,a.z),new Vec3d(c.x,a.y,a.z),
-            new Vec3d(c.x,a.y,c.z),new Vec3d(a.x,a.y,c.z),
-            new Vec3d(a.x,c.y,a.z),new Vec3d(c.x,c.y,a.z),
-            new Vec3d(c.x,c.y,c.z),new Vec3d(a.x,c.y,c.z)
+            new Vec3d(q.minX,q.minY,q.minZ),new Vec3d(q.maxX,q.minY,q.minZ),
+            new Vec3d(q.maxX,q.minY,q.maxZ),new Vec3d(q.minX,q.minY,q.maxZ),
+            new Vec3d(q.minX,q.maxY,q.minZ),new Vec3d(q.maxX,q.maxY,q.minZ),
+            new Vec3d(q.maxX,q.maxY,q.maxZ),new Vec3d(q.minX,q.maxY,q.maxZ)
         };
         int[][] edges={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
         for(int[] edge:edges)drawSegment(m,v,p[edge[0]],p[edge[1]],r,g,b);
     }
 
-    private static void drawLookDirection(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,LivingEntity e,Vec3d cameraPos,float r,float g,float b){
-        Vec3d start=e.getEyePos().subtract(cameraPos);
-        Vec3d end=start.add(e.getRotationVec(1.0F).normalize().multiply(0.72D));
-        drawSegment(m,v,start,end,r,g,b);
-    }
-
-    /** A single flat strip per edge prevents the thick, box-like artifacts of cuboid prisms. */
+    /** A narrow, flat strip per AABB edge avoids the bulky rectangular prisms from the earlier renderer. */
     private static void drawSegment(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Vec3d a,Vec3d b,float r,float g,float bl){
         Vec3d direction=b.subtract(a);
         if(direction.lengthSquared()<1.0E-8D)return;
