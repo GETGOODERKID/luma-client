@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin<T extends Entity> {
     private static final Text VEYRA_NAMETAG_BADGE =
-            Text.literal("  ✦").styled(style -> style.withColor(0xFFC47DFF).withBold(true));
+            Text.literal("  ✧✦").styled(style -> style.withColor(0xFFC47DFF).withBold(true));
 
     @Inject(method="getDisplayName", at=@At("RETURN"), cancellable=true)
     private void veyra$appendNametagBadge(T entity, CallbackInfoReturnable<Text> cir) {
