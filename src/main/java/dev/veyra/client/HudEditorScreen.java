@@ -228,9 +228,11 @@ public final class HudEditorScreen extends Screen {
         if(!dragging||selected<0||locked())return super.mouseDragged(click,dx,dy);
         Bounds b=bounds(selected);
         if(resizeEdges==0){
-            int targetX=snapCoordinate(b.x+(int)Math.round(dx),b.w,true);
-            int targetY=snapCoordinate(b.y+(int)Math.round(dy),b.h,false);
-            snapGuideX=targetX;snapGuideY=targetY;
+            int proposedX=b.x+(int)Math.round(dx),proposedY=b.y+(int)Math.round(dy);
+            int targetX=snapCoordinate(proposedX,b.w,true);
+            int targetY=snapCoordinate(proposedY,b.h,false);
+            snapGuideX=targetX==proposedX?-1:targetX;
+            snapGuideY=targetY==proposedY?-1:targetY;
             float moveX=(float)((targetX-b.x)/Math.max(1,width));
             float moveY=(float)((targetY-b.y)/Math.max(1,height));
             if(selected==38){
