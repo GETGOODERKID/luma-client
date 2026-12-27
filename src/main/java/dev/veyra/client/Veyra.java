@@ -56,6 +56,8 @@ public final class Veyra {
     public static boolean hitboxEyeLine=false;
     public static final float[] hudElementX=new float[NAMES.length], hudElementY=new float[NAMES.length], hudElementScale=new float[NAMES.length];
     public static final boolean[] hudElementLocked=new boolean[NAMES.length];
+    public static float scoreboardOffsetX=0f,scoreboardOffsetY=0f;
+    public static boolean scoreboardLocked=false;
     static { java.util.Arrays.fill(hudElementScale,1.0f); }
     // Players, hostile mobs, passive mobs, dropped items, projectiles, vehicles, armor stands, and other entities.
     public static final boolean[] hitboxTypes={true,true,true,true,true,true,true,true};
@@ -175,6 +177,9 @@ public final class Veyra {
             crosshairPreset=Math.max(0,Math.min(5,Integer.parseInt(p.getProperty("cross.preset","0"))));
             crosshairColor=Math.max(0,Math.min(7,Integer.parseInt(p.getProperty("cross.color","0"))));
             crosshairPlayerCorners=Boolean.parseBoolean(p.getProperty("cross.player.corners","true"));
+            scoreboardOffsetX=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("scoreboard.x","0"))));
+            scoreboardOffsetY=Math.max(-1f,Math.min(1f,Float.parseFloat(p.getProperty("scoreboard.y","0"))));
+            scoreboardLocked=Boolean.parseBoolean(p.getProperty("scoreboard.locked","false"));
             hudScale=readUnit(p,"hud.scale",hudScale);
             hudX=readUnit(p,"hud.x",hudX); hudY=readUnit(p,"hud.y",hudY);
             for(int i=0;i<moduleScale.length;i++) {
@@ -222,6 +227,9 @@ public final class Veyra {
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));
         p.setProperty("bright.tint",""+(tint/2f)); p.setProperty("bright.key.code",""+brightKey);
+        p.setProperty("scoreboard.x",Float.toString(scoreboardOffsetX));
+        p.setProperty("scoreboard.y",Float.toString(scoreboardOffsetY));
+        p.setProperty("scoreboard.locked",Boolean.toString(scoreboardLocked));
         p.setProperty("hud.scale",""+hudScale); p.setProperty("hud.x",""+hudX); p.setProperty("hud.y",""+hudY);
         p.setProperty("cross.size",""+((crossSize-1)/7f)); p.setProperty("cross.gap",""+(crossGap/6f));
         p.setProperty("cross.thickness",""+((crossThickness-1)/3f));
@@ -629,7 +637,7 @@ public final class Veyra {
         }
         if(title==null)return;
         d.fill(x,y,x+w,y+h,0xE8141922);
-        d.fill(x,y,x+2,y+h,0xFF61B5FF);
+        d.fill(x,y,x+1,y+h,0xFF61B5FF);
         if(!icon.isEmpty())d.drawItem(icon,x+7,y+8);
         int tx=x+(icon.isEmpty()?8:30);
         d.drawText(c.textRenderer,title,tx,y+8,0xFFF3F6FA,false);
@@ -652,17 +660,17 @@ public final class Veyra {
             if(food!=null && (foodLevel<20 || food.canAlwaysEat())){
                 int nutrition=Math.max(0,Math.min(food.nutrition(),20-foodLevel));
                 for(int point=foodLevel;point<foodLevel+nutrition;point++)
-                    drawFoodPoint(d,right,foodY,point,0xC92EEA9B);
+                    drawFoodPoint(d,right,foodY,point,0xA89FC9A8);
                 float predictedSaturation=Math.min(Math.min(20,foodLevel+nutrition),saturation+food.saturation());
                 for(int point=(int)Math.floor(saturation);point<(int)Math.ceil(predictedSaturation);point++)
-                    drawFoodPoint(d,right,foodY,point,0xC94ABEFF);
+                    drawFoodPoint(d,right,foodY,point,0xA8A8BFD0);
             }
         }
         if(foodSaturationOverlay){
             for(int point=0;point<(int)Math.floor(saturation);point++)
-                drawFoodPoint(d,right,foodY,point,0xE8FFD34A);
+                drawFoodPoint(d,right,foodY,point,0xB8D4B65F);
             if(saturation-Math.floor(saturation)>0.01f)
-                drawFoodPoint(d,right,foodY,(int)Math.floor(saturation),0xA8FFD34A);
+                drawFoodPoint(d,right,foodY,(int)Math.floor(saturation),0x88D4B65F);
         }
         if(foodExhaustionBar){
             float exhaustion=0f;
@@ -671,7 +679,7 @@ public final class Veyra {
             int left=center+10,width=81;
             // Removed the grey exhaustion-bar track above the food icons.
             int fill=Math.round(width*Math.max(0f,Math.min(1f,exhaustion/4f)));
-            if(fill>0)d.fill(left,foodY-4,left+fill,foodY-2,0xFFFFB84D);
+            if(fill>0)d.fill(left,foodY-4,left+fill,foodY-2,0xD9D4A66A);
         }
     }
 
