@@ -78,7 +78,7 @@ public final class HudEditorScreen extends Screen {
             float sy=Veyra.scoreboardScale*Veyra.scoreboardHeightScale;
             int contentW=Veyra.scoreboardContentWidth,contentH=Veyra.scoreboardContentHeight;
             // Vanilla's sidebar is right-aligned and vertically centered; mirror its real content size.
-            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+8)*sx);
+            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+12)*sx);
             y=Math.round((sh/2f-contentH/2f)*sy+Veyra.scoreboardOffsetY*sh);
             return new Bounds(x,y,Math.max(1,Math.round((contentW+8)*sx)),Math.max(1,Math.round(contentH*sy)));
         }
