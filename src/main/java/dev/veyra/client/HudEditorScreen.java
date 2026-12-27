@@ -141,9 +141,28 @@ public final class HudEditorScreen extends Screen {
     private boolean locked(){return selected==38?Veyra.scoreboardLocked:selected==39?Veyra.chatLocked:selected>=0&&Veyra.hudElementLocked[selected];}
     private void setLocked(boolean value){if(selected==38)Veyra.scoreboardLocked=value;else if(selected==39)Veyra.chatLocked=value;else if(selected>=0)Veyra.hudElementLocked[selected]=value;}
     private void reset(){
-        if(selected==38){Veyra.scoreboardOffsetX=0;Veyra.scoreboardOffsetY=0;Veyra.scoreboardScale=1f;Veyra.scoreboardWidthScale=1f;Veyra.scoreboardHeightScale=1f;}
-        else if(selected==39){Veyra.chatOffsetX=0;Veyra.chatOffsetY=0;Veyra.chatScaleX=1f;Veyra.chatScaleY=1f;}
-        else if(selected>=0){Veyra.hudElementX[selected]=0;Veyra.hudElementY[selected]=0;Veyra.hudElementScale[selected]=1f;Veyra.hudElementWidthScale[selected]=1f;Veyra.hudElementHeightScale[selected]=1f;}
+        if(selected==38){
+            Veyra.scoreboardOffsetX=0;Veyra.scoreboardOffsetY=0;Veyra.scoreboardScale=1f;
+            Veyra.scoreboardWidthScale=1f;Veyra.scoreboardHeightScale=1f;Veyra.scoreboardLocked=false;
+        }else if(selected==39){
+            Veyra.chatOffsetX=0;Veyra.chatOffsetY=0;Veyra.chatScaleX=1f;Veyra.chatScaleY=1f;Veyra.chatLocked=false;
+        }else if(selected>=0){
+            Veyra.hudElementX[selected]=0;Veyra.hudElementY[selected]=0;
+            Veyra.hudElementScale[selected]=1f;Veyra.hudElementWidthScale[selected]=1f;
+            Veyra.hudElementHeightScale[selected]=1f;Veyra.hudElementLocked[selected]=false;
+        }
+        syncFields();Veyra.save();
+    }
+    private void resetAll(){
+        Veyra.hudX=0f;Veyra.hudY=0f;Veyra.hudScale=0.25f;
+        for(int i=0;i<Veyra.NAMES.length;i++){
+            Veyra.hudElementX[i]=0f;Veyra.hudElementY[i]=0f;
+            Veyra.hudElementScale[i]=1f;Veyra.hudElementWidthScale[i]=1f;
+            Veyra.hudElementHeightScale[i]=1f;Veyra.hudElementLocked[i]=false;
+        }
+        Veyra.scoreboardOffsetX=0f;Veyra.scoreboardOffsetY=0f;Veyra.scoreboardScale=1f;
+        Veyra.scoreboardWidthScale=1f;Veyra.scoreboardHeightScale=1f;Veyra.scoreboardLocked=false;
+        Veyra.chatOffsetX=0f;Veyra.chatOffsetY=0f;Veyra.chatScaleX=1f;Veyra.chatScaleY=1f;Veyra.chatLocked=false;
         syncFields();Veyra.save();
     }
     private String selectedName(){return selected==38?"Scoreboard":selected==39?"Chat":selected>=0?Veyra.NAMES[selected]:"HUD element";}
