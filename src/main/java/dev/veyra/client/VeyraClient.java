@@ -29,7 +29,7 @@ public final class VeyraClient implements ClientModInitializer {
             lines.add(Text.literal(" "));
             lines.add(Text.literal("Food: +" + food.nutrition() + " hunger").formatted(Formatting.GOLD));
             lines.add(Text.literal(String.format(java.util.Locale.ROOT,
-                    "Saturation: +%.1f", food.saturation())).formatted(Formatting.YELLOW));
+                    "Saturation: +%.1f", food.nutrition()*food.saturation()*2.0f)).formatted(Formatting.YELLOW));
         });
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen || screen instanceof OptionsScreen) {
