@@ -8,15 +8,17 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.item.Items;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class Veyra {
-    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Timers", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter", "Zoom", "Freelook", "Waypoints", "Motion Blur"};
-    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Permanent Veyra badge on your nametag and player-list name", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "Show remaining time for active effects", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Camera-motion directional blur with adjustable strength and sample quality"};
-    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
+    public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Timers", "Target Info", "Held Item", "Item Durability", "World Info", "3D Skin", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter", "Zoom", "Freelook", "Waypoints", "Motion Blur", "Hitboxes"};
+    public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Permanent Veyra badge on your nametag and player-list name", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "Show remaining time for active effects", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Render your current Minecraft skin as a 3D player model", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show the block currently under your crosshair", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Camera-motion directional blur with adjustable strength and sample quality", "Clean entity hitbox outlines without the vanilla debug overlay"};
+    public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
@@ -49,6 +51,8 @@ public final class Veyra {
     public static boolean motionBlurQuality=false;
     // 0 = lowest GPU cost, 100 = maximum blur sampling quality.
     public static int motionBlurPerformance=55;
+    public static boolean foodSaturationOverlay=true, foodPreview=true, foodExhaustionBar=true, foodTooltips=true;
+    public static boolean hitboxEyeLine=true;
     private static boolean freeLookWasActive;
     private static final java.util.List<Waypoint> WAYPOINTS=new java.util.ArrayList<>();
     private static boolean waypointsLoaded;
@@ -97,6 +101,7 @@ public final class Veyra {
     static {
         java.util.Arrays.fill(moduleScale, 0.2f);
         java.util.Arrays.fill(moduleKeys, GLFW.GLFW_KEY_UNKNOWN);
+        moduleKeys[37]=GLFW.GLFW_KEY_H;
         java.util.Arrays.fill(moduleBackground,true); java.util.Arrays.fill(moduleAccent,true);
     }
     private static float readUnit(Properties p, String key, float fallback) {
@@ -134,6 +139,11 @@ public final class Veyra {
             motionBlurStrength=Math.max(0.05f,Math.min(0.85f,Float.parseFloat(p.getProperty("motionblur.strength","0.28"))));
             motionBlurQuality=Boolean.parseBoolean(p.getProperty("motionblur.quality","false"));
             motionBlurPerformance=Math.max(0,Math.min(100,Integer.parseInt(p.getProperty("motionblur.performance","55"))));
+            foodSaturationOverlay=Boolean.parseBoolean(p.getProperty("food.saturation.overlay","true"));
+            foodPreview=Boolean.parseBoolean(p.getProperty("food.preview","true"));
+            foodExhaustionBar=Boolean.parseBoolean(p.getProperty("food.exhaustion.bar","true"));
+            foodTooltips=Boolean.parseBoolean(p.getProperty("food.tooltips","true"));
+            hitboxEyeLine=Boolean.parseBoolean(p.getProperty("hitbox.eye.line","true"));
             pauseLight=Boolean.parseBoolean(p.getProperty("bright.pause","true"));
             blockLight=Boolean.parseBoolean(p.getProperty("bright.block","true"));
             skyLight=Boolean.parseBoolean(p.getProperty("bright.sky","true"));
@@ -154,7 +164,7 @@ public final class Veyra {
             hudScale=readUnit(p,"hud.scale",hudScale);
             hudX=readUnit(p,"hud.x",hudX); hudY=readUnit(p,"hud.y",hudY);
             for(int i=0;i<moduleScale.length;i++) {
-                try { int key=Integer.parseInt(p.getProperty("module."+i+".key","-1")); moduleKeys[i]=(key==-1 || (key>=32 && key<=348))?key:GLFW.GLFW_KEY_UNKNOWN; } catch(NumberFormatException ignored) { moduleKeys[i]=GLFW.GLFW_KEY_UNKNOWN; }
+                try { int key=Integer.parseInt(p.getProperty("module."+i+".key",i==37?""+GLFW.GLFW_KEY_H:"-1")); moduleKeys[i]=(key==-1 || (key>=32 && key<=348))?key:GLFW.GLFW_KEY_UNKNOWN; } catch(NumberFormatException ignored) { moduleKeys[i]=i==37?GLFW.GLFW_KEY_H:GLFW.GLFW_KEY_UNKNOWN; }
                 moduleScale[i]=readUnit(p,"module."+i+".scale",moduleScale[i]);
                 moduleBackground[i]=Boolean.parseBoolean(p.getProperty("module."+i+".background","true"));
                 moduleAccent[i]=Boolean.parseBoolean(p.getProperty("module."+i+".accent","true"));
@@ -182,6 +192,11 @@ public final class Veyra {
         p.setProperty("motionblur.strength",Float.toString(motionBlurStrength));
         p.setProperty("motionblur.quality",Boolean.toString(motionBlurQuality));
         p.setProperty("motionblur.performance",Integer.toString(motionBlurPerformance));
+        p.setProperty("food.saturation.overlay",Boolean.toString(foodSaturationOverlay));
+        p.setProperty("food.preview",Boolean.toString(foodPreview));
+        p.setProperty("food.exhaustion.bar",Boolean.toString(foodExhaustionBar));
+        p.setProperty("food.tooltips",Boolean.toString(foodTooltips));
+        p.setProperty("hitbox.eye.line",Boolean.toString(hitboxEyeLine));
         p.setProperty("bright.pause",""+pauseLight); p.setProperty("bright.block",""+blockLight);
         p.setProperty("bright.sky",""+skyLight); p.setProperty("bright.darkness",""+hideDarkness);
         p.setProperty("bright.status",""+brightStatus); p.setProperty("bright.level",""+(lightLevel/15f));
@@ -424,7 +439,7 @@ public final class Veyra {
             d.drawText(f,text,6,3,moduleTextColor(0,-1),false);
             y=18;
         }
-        for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && enabled[i]) {
+        for (int i = 1; i < enabled.length; i++) if (i != 3 && i != 6 && i != 13 && i != 14 && i != 16 && i != 17 && i != 22 && i != 27 && i != 30 && i != 33 && i != 34 && i != 35 && i != 36 && i != 37 && enabled[i]) {
             String value = switch(i) {
                 case 1 -> c.getCurrentFps() + " FPS";
                 case 2 -> String.format(java.util.Locale.ROOT, "XYZ %.0f / %.0f / %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
@@ -543,6 +558,54 @@ public final class Veyra {
         if (enabled[22]) drawSkin(d,c,d.getScaledWindowWidth()-48,8,d.getScaledWindowWidth()-8,58,26,0,0);
         if (enabled[30]) drawFpsGraph(d,c);
         if(enabled[17]) drawPotionTimers(d,c);
+        if(enabled[27]) drawFoodHud(d,c);
+    }
+
+    private static void drawFoodHud(DrawContext d,MinecraftClient c) {
+        if(c.player==null || c.player.isSpectator() || c.player.getAbilities().creativeMode)return;
+        var hunger=c.player.getHungerManager();
+        int foodLevel=Math.max(0,Math.min(20,hunger.getFoodLevel()));
+        float saturation=Math.max(0f,Math.min(foodLevel,hunger.getSaturationLevel()));
+        int center=d.getScaledWindowWidth()/2;
+        int foodY=d.getScaledWindowHeight()-39;
+        int right=center+91;
+
+        if(foodPreview){
+            var held=c.player.getMainHandStack();
+            FoodComponent food=held.get(DataComponentTypes.FOOD);
+            if(food==null)food=c.player.getOffHandStack().get(DataComponentTypes.FOOD);
+            if(food!=null && (foodLevel<20 || food.canAlwaysEat())){
+                int nutrition=Math.max(0,Math.min(food.nutrition(),20-foodLevel));
+                for(int point=foodLevel;point<foodLevel+nutrition;point++)
+                    drawFoodPoint(d,right,foodY,point,0x8059D9A5);
+                float predictedSaturation=Math.min(Math.min(20,foodLevel+nutrition),saturation+food.saturation());
+                for(int point=(int)Math.floor(saturation);point<(int)Math.ceil(predictedSaturation);point++)
+                    drawFoodPoint(d,right,foodY,point,0x8067D9F2);
+            }
+        }
+        if(foodSaturationOverlay){
+            for(int point=0;point<(int)Math.floor(saturation);point++)
+                drawFoodPoint(d,right,foodY,point,0x8CFFC85A);
+            if(saturation-Math.floor(saturation)>0.01f)
+                drawFoodPoint(d,right,foodY,(int)Math.floor(saturation),0x55FFC85A);
+        }
+        if(foodExhaustionBar){
+            float exhaustion=0f;
+            try { exhaustion=((dev.veyra.client.mixin.HungerManagerAccessor)hunger).veyra$getExhaustion(); }
+            catch(Throwable ignored) {}
+            int left=center+10,width=81;
+            d.fill(left,foodY-4,left+width,foodY-2,0xA0181B22);
+            int fill=Math.round(width*Math.max(0f,Math.min(1f,exhaustion/4f)));
+            if(fill>0)d.fill(left,foodY-4,left+fill,foodY-2,0xFFFFB84D);
+        }
+    }
+
+    private static void drawFoodPoint(DrawContext d,int right,int y,int point,int color){
+        if(point<0 || point>=20)return;
+        int icon=point/2;
+        int x=right-9-icon*8;
+        if((point&1)==0)d.fill(x+1,y+1,x+5,y+8,color);
+        else d.fill(x+5,y+1,x+8,y+8,color);
     }
 
     private static void drawArmorDurability(DrawContext d,MinecraftClient c) {
