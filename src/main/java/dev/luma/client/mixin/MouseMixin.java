@@ -1,15 +1,22 @@
 package dev.luma.client.mixin;
 import dev.luma.client.Luma;
 import net.minecraft.client.Mouse;
+import net.minecraft.entity.Entity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.MouseInput;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Mouse.class)
 public class MouseMixin {
+ @Redirect(method="updateMouse",at=@At(value="INVOKE",target="Lnet/minecraft/entity/Entity;changeLookDirection(DD)V"))
+ private void veyra$redirectLook(Entity entity,double dx,double dy){
+  if(Luma.freeLookActive) Luma.applyFreeLookDelta(entity,dx,dy);
+  else entity.changeLookDirection(dx,dy);
+ }
  @Inject(method="onMouseButton",at=@At("HEAD"))
  private void veyra$countClicks(long window,MouseInput input,int action,CallbackInfo ci){
   MinecraftClient client=MinecraftClient.getInstance();
