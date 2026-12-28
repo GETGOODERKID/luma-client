@@ -560,7 +560,7 @@ public final class Veyra {
             matrices.translate(hudElementX[0]*d.getScaledWindowWidth()/scale,hudElementY[0]*d.getScaledWindowHeight()/scale);
             matrices.scale(hudElementScale[0]*hudElementWidthScale[0],hudElementScale[0]*hudElementHeightScale[0]);
             d.fill(0,0,hudPanelWidth(text),HUD_PANEL_HEIGHT,0xD0232830);
-            d.drawText(f,hudFontText(text),6,4,moduleTextColor(0,-1),false);
+            d.drawText(f,text,6,4,moduleTextColor(0,-1),false);
             matrices.popMatrix();
             y=18;
         }
@@ -674,7 +674,7 @@ public final class Veyra {
             matrices.scale(ms*hudElementScale[i]*hudElementWidthScale[i],ms*hudElementScale[i]*hudElementHeightScale[i]);
             if(moduleBackground[i]) d.fill(0,0,hudPanelWidth(value),HUD_PANEL_HEIGHT,0xD0232323);
             int pingForColor=i==11?pingValue():-1;
-            d.drawText(f,hudFontText(value),6,4,moduleTextColor(i,pingForColor),moduleShadow[i]);
+            d.drawText(f,value,6,4,moduleTextColor(i,pingForColor),moduleShadow[i]);
             matrices.popMatrix();
             y += Math.round(18*ms);
         }
