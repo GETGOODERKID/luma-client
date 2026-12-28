@@ -132,22 +132,40 @@ public final class HudLayoutController {
         boolean top = (resizeEdges & 4) != 0;
         boolean bottom = (resizeEdges & 8) != 0;
 
+        float actualWidthChange = 0f;
+        float actualHeightChange = 0f;
         if (left || right) {
+            // Use the pointer's full fractional delta from the original press.
+            // Do not round the requested size to whole screen pixels.
             float targetWidth = startBounds.width() + (float) (right ? dx : -dx);
-            float next = startWidthScale * targetWidth / Math.max(12, startBounds.width());
-            element.widthScale(clampScale(next));
+            float next = startWidthScale * targetWidth / Math.max(12f, startBounds.width());
+            float clamped = clampScale(next);
+            element.widthScale(clamped);
+            actualWidthChange = startBounds.width() * (clamped / Math.max(0.001f, startWidthScale) - 1f);
         }
         if (top || bottom) {
             float targetHeight = startBounds.height() + (float) (bottom ? dy : -dy);
-            float next = startHeightScale * targetHeight / Math.max(10, startBounds.height());
-            element.heightScale(clampScale(next));
+            float next = startHeightScale * targetHeight / Math.max(10f, startBounds.height());
+            float clamped = clampScale(next);
+            element.heightScale(clamped);
+            actualHeightChange = startBounds.height() * (clamped / Math.max(0.001f, startHeightScale) - 1f);
         }
 
-        // Resizing changes dimensions only. Preserve the element's original
-        // top-left position even for right-anchored scoreboard/chat renderers.
-        Bounds resized = element.bounds();
-        element.offsetX(clampOffset(startOffsetX + (startBounds.x() - resized.x()) / sw));
-        element.offsetY(clampOffset(startOffsetY + (startBounds.y() - resized.y()) / sh));
+        // Move the dragged edge by the exact amount the size actually changed.
+        // This avoids feeding rounded Bounds coordinates back into the scale
+        // calculation, which caused one-pixel jumps while resizing.
+        boolean rightAnchored = element.id() == 38;
+        boolean bottomAnchored = element.id() == 39;
+        if ((left && !rightAnchored) || (right && rightAnchored)) {
+            element.offsetX(clampOffset(startOffsetX - actualWidthChange / sw));
+        } else {
+            element.offsetX(startOffsetX);
+        }
+        if (top || (bottom && bottomAnchored)) {
+            element.offsetY(clampOffset(startOffsetY - actualHeightChange / sh));
+        } else {
+            element.offsetY(startOffsetY);
+        }
         return true;
     }
 
