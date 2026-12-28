@@ -846,7 +846,7 @@ public final class Veyra {
                 float saturationGain=food.nutrition()*food.saturation()*2.0f;
                 float predictedSaturation=Math.min(Math.min(20,foodLevel+nutrition),saturation+saturationGain);
                 for(int point=(int)Math.floor(saturation);point<(int)Math.ceil(predictedSaturation);point++)
-                    drawFoodPoint(d,right,foodY,point,0xA8A8BFD0);
+                    drawFoodPoint(d,right,foodY,point,0xD9FFB52E);
             }
         }
         if(foodSaturationOverlay){
@@ -856,7 +856,7 @@ public final class Veyra {
                 if(remaining<=0f)continue;
                 int x=right-9-icon*8;
                 var sprite=net.minecraft.util.Identifier.of("minecraft",remaining>=2f?"hud/food_full":"hud/food_half");
-                d.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,sprite,x,foodY,9,9,0xB8E8C65B);
+                d.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,sprite,x,foodY,9,9,0xEFFFAD24);
             }
         }
         if(foodExhaustionBar){
