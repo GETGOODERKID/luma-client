@@ -113,7 +113,7 @@ public final class HudEditorScreen extends Screen {
             // Avoid the previous oversized padding that made selection feel offset.
             // Match the sidebar's right-edge anchored transform exactly.
             x=Math.round((sw-(contentW+10))*sx+(1f-sx)*sw+Veyra.scoreboardOffsetX*sw);
-            y=Math.round((sh/2f-contentH/2f-2)*sy+Veyra.scoreboardOffsetY*sh);
+            y=Math.round(sh/2f-(contentH/2f+2)*sy+Veyra.scoreboardOffsetY*sh);
             return new Bounds(x,y,Math.max(1,Math.round((contentW+10)*sx)),Math.max(1,Math.round((contentH+2)*sy)));
         }
         float scale=Veyra.hudElementScale[id];
@@ -243,7 +243,7 @@ public final class HudEditorScreen extends Screen {
         int x1=Math.max(0,b.x),y1=Math.max(0,b.y),x2=Math.min(width,b.x+b.w),y2=Math.min(height,b.y+b.h);
         if(x2<=x1||y2<=y1)return;
         d.fill(x1,y1,x2,y1+1,color);d.fill(x1,y2-1,x2,y2,color);
-        d.fill(x1,y1,x1+1,y2,color);d.fill(x2-1,y1,x2,y2,color);
+        if(selected!=39){d.fill(x1,y1,x1+1,y2,color);d.fill(x2-1,y1,x2,y2,color);}
     }
     private void handle(DrawContext d,int x,int y){
         d.fill(x-3,y-3,x+4,y+4,0xFF0A0D13);
