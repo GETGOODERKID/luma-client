@@ -102,7 +102,7 @@ public final class HudEditorScreen extends Screen {
             // rather than adding a large editor-only hitbox around it.
             x=Math.round(Veyra.chatOffsetX*sw+2*sx);
             y=Math.round(sh+Veyra.chatOffsetY*sh-(40+chatHeight)*sy-2*sy);
-            return new Bounds(x,y,Math.max(1,Math.round((chatWidth+4)*sx)),Math.max(1,Math.round((chatHeight+2)*sy)));
+            return new Bounds(x,y,Math.max(1,Math.round((chatWidth+12)*sx)),Math.max(1,Math.round((chatHeight+2)*sy)));
         }
         if(id==38){
             float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
@@ -111,8 +111,9 @@ public final class HudEditorScreen extends Screen {
             // Match the sidebar panel's actual fill rectangle: the preview and
             // vanilla sidebar both extend two pixels beyond the content box.
             // Avoid the previous oversized padding that made selection feel offset.
-            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+10)*sx);
-            y=Math.round(Veyra.scoreboardOffsetY*sh+(sh/2f-contentH/2f-2)*sy);
+            // Match the sidebar's right-edge anchored transform exactly.
+            x=Math.round((sw-(contentW+10))*sx+(1f-sx)*sw+Veyra.scoreboardOffsetX*sw);
+            y=Math.round((sh/2f-contentH/2f-2)*sy+Veyra.scoreboardOffsetY*sh);
             return new Bounds(x,y,Math.max(1,Math.round((contentW+10)*sx)),Math.max(1,Math.round((contentH+2)*sy)));
         }
         float scale=Veyra.hudElementScale[id];
@@ -121,7 +122,7 @@ public final class HudEditorScreen extends Screen {
             x=Math.round(8+Veyra.hudX*Math.max(0,sw-180)+Veyra.hudElementX[id]*sw);
             y=Math.round(9+(Veyra.enabled[14]?65:0)+Veyra.hudY*Math.max(0,sh-220)+Veyra.hudElementY[id]*sh);
             float total=global*scale;
-            return new Bounds(x,y,Math.max(1,Math.round((textRenderer.getWidth("Fullbright")+13)*total*widthScale(id))),Math.max(1,Math.round(15*total*heightScale(id))));
+            return new Bounds(x,y,Math.max(1,Math.round(Veyra.HUD_PANEL_WIDTH*total*widthScale(id))),Math.max(1,Math.round(Veyra.HUD_PANEL_HEIGHT*total*heightScale(id))));
         }
         if(stacked(id)){
             float global=0.75f+Veyra.hudScale;
@@ -133,8 +134,8 @@ public final class HudEditorScreen extends Screen {
             x=Math.round(8+Veyra.hudX*Math.max(0,sw-180)+Veyra.hudElementX[id]*sw);
             y=Math.round(9+(Veyra.enabled[14]?65:0)+Veyra.hudY*Math.max(0,sh-220)+row*global+Veyra.hudElementY[id]*sh);
             String label=Veyra.hudEditorText(id);
-            w=Math.round((textRenderer.getWidth(label)+13)*total*widthScale(id));
-            h=Math.round(15*total*heightScale(id));
+            w=Math.round(Veyra.HUD_PANEL_WIDTH*total*widthScale(id));
+            h=Math.round(Veyra.HUD_PANEL_HEIGHT*total*heightScale(id));
             return new Bounds(x,y,Math.max(12,w),Math.max(10,h));
         }
         switch(id){
