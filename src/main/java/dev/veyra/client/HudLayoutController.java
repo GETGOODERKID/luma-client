@@ -116,6 +116,9 @@ public final class HudLayoutController {
         float sh = Math.max(1, screenHeight);
 
         if (resizeEdges == 0) {
+            // Keep movement tied to the original grab point so the element
+            // never jumps under the cursor. Integer screen coordinates are
+            // the renderer's natural precision; alignment is applied only nearby.
             int targetX = (int) Math.round(mouseX - grabX);
             int targetY = (int) Math.round(mouseY - grabY);
             int[] aligned = snapPosition(element, targetX, targetY, screenWidth, screenHeight);
@@ -161,13 +164,13 @@ public final class HudLayoutController {
     }
 
     /**
-     * Soft alignment: snap the dragged rectangle to a 2px grid and to nearby
-     * edges/centres of other HUD rectangles. The 7px tolerance makes placement
-     * forgiving without making the pointer feel magnetically locked.
+     * Snap only when the moving element approaches another HUD element's
+     * edges or centre. There is deliberately no permanent grid: the pointer
+     * remains smooth and can be placed freely between alignment points.
      */
     private int[] snapPosition(Element moving, int x, int y, int screenWidth, int screenHeight) {
-        int snappedX = Math.round(x / 3f) * 3;
-        int snappedY = Math.round(y / 3f) * 3;
+        int snappedX = x;
+        int snappedY = y;
         int tolerance = 5;
         int movingW = moving.bounds().width();
         int movingH = moving.bounds().height();
