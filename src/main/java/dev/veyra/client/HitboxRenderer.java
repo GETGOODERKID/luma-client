@@ -47,7 +47,7 @@ public final class HitboxRenderer {
             Box search=new Box(cameraPos.x-SEARCH_DISTANCE,cameraPos.y-SEARCH_DISTANCE,cameraPos.z-SEARCH_DISTANCE,
                     cameraPos.x+SEARCH_DISTANCE,cameraPos.y+SEARCH_DISTANCE,cameraPos.z+SEARCH_DISTANCE);
             cachedEntities=client.world.getEntitiesByClass(Entity.class,search,
-                    entity->entity.isAlive()&&isCategoryEnabled(entity));
+                    entity->(entity instanceof PlayerEntity||entity.isAlive())&&isCategoryEnabled(entity));
             cachedWorld=client.world;
             lastScanTick=worldTick;
         }
@@ -66,14 +66,15 @@ public final class HitboxRenderer {
         // snaps outlines at 20 Hz while models are moving smoothly at frame rate.
         float tickDelta=client.getRenderTickCounter().getTickProgress(false);
         for(Entity entity:cachedEntities){
-            if(!entity.isAlive())continue;
+            if(!entity.isAlive()&&!(entity instanceof PlayerEntity))continue;
             if(entity==client.player&&client.options.getPerspective().isFirstPerson())continue;
             Vec3d interpolatedPos=entity.getLerpedPos(tickDelta);
             if(interpolatedPos.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
             Vec3d positionCorrection=interpolatedPos.subtract(new Vec3d(entity.getX(),entity.getY(),entity.getZ()));
             Box bounds=entity.getBoundingBox().offset(positionCorrection)
                     .offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
-            drawWireBox(matrix,consumer,bounds,r,g,b);
+            float lineWidth=(entity instanceof ItemEntity||entity instanceof ProjectileEntity)?1.0F:Veyra.hitboxThickness;
+            drawWireBox(matrix,consumer,bounds,r,g,b,lineWidth);
         }
     }
 
@@ -92,7 +93,7 @@ public final class HitboxRenderer {
     }
 
     /** Submit twelve true line primitives: no filled side strips or double-sided rectangles. */
-    private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b){
+    private static void drawWireBox(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Box q,float r,float g,float b,float lineWidth){
         Vec3d[] p={
             new Vec3d(q.minX,q.minY,q.minZ),new Vec3d(q.maxX,q.minY,q.minZ),
             new Vec3d(q.maxX,q.minY,q.maxZ),new Vec3d(q.minX,q.minY,q.maxZ),
@@ -100,13 +101,13 @@ public final class HitboxRenderer {
             new Vec3d(q.maxX,q.maxY,q.maxZ),new Vec3d(q.minX,q.maxY,q.maxZ)
         };
         int[][] edges={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
-        for(int[] edge:edges)drawSegment(m,v,p[edge[0]],p[edge[1]],r,g,b);
+        for(int[] edge:edges)drawSegment(m,v,p[edge[0]],p[edge[1]],r,g,b,lineWidth);
     }
 
-    private static void drawSegment(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Vec3d a,Vec3d b,float r,float g,float bl){
+    private static void drawSegment(net.minecraft.client.util.math.MatrixStack.Entry m,VertexConsumer v,Vec3d a,Vec3d b,float r,float g,float bl,float lineWidth){
         Vec3d normal=b.subtract(a).normalize();
         v.vertex(m,(float)a.x,(float)a.y,(float)a.z).color(r,g,bl,1.0F)
-                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(Veyra.hitboxThickness);
+                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(lineWidth);
         v.vertex(m,(float)b.x,(float)b.y,(float)b.z).color(r,g,bl,1.0F)
                 .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(Veyra.hitboxThickness);
     }
