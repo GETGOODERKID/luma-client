@@ -25,7 +25,8 @@ public final class Veyra {
             net.minecraft.util.Identifier.of("veyra_client", "hud_smooth");
     public static net.minecraft.text.Text hudFontText(String value) {
         return net.minecraft.text.Text.literal(value)
-                .setStyle(net.minecraft.text.Style.EMPTY.withFont(HUD_SMOOTH_FONT));
+                .setStyle(net.minecraft.text.Style.EMPTY.withFont(
+                        new net.minecraft.text.StyleSpriteSource.Font(HUD_SMOOTH_FONT)));
     }
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
