@@ -97,20 +97,23 @@ public final class HudEditorScreen extends Screen {
             // Include the ChatHud background, message inset, and fractional-scale
             // rounding on every edge. A small outer allowance is intentional:
             // the editor hitbox should cover the complete visible chat surface.
-            x=Math.round(Veyra.chatOffsetX*sw-3*sx);
-            y=Math.round(sh-40*sy-chatHeight*sy+Veyra.chatOffsetY*sh-4*sy);
-            return new Bounds(x,y,Math.max(1,Math.round((chatWidth+8)*sx)),Math.max(1,Math.round((chatHeight+8)*sy)));
+            // ChatHud's message background spans the text column plus its
+            // vanilla two-pixel side padding. Match that rendered rectangle
+            // rather than adding a large editor-only hitbox around it.
+            x=Math.round(Veyra.chatOffsetX*sw+2*sx);
+            y=Math.round(sh+Veyra.chatOffsetY*sh-(40+chatHeight)*sy-2*sy);
+            return new Bounds(x,y,Math.max(1,Math.round((chatWidth+4)*sx)),Math.max(1,Math.round((chatHeight+2)*sy)));
         }
         if(id==38){
             float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
             float sy=Veyra.scoreboardScale*Veyra.scoreboardHeightScale;
             int contentW=Veyra.scoreboardContentWidth,contentH=Veyra.scoreboardContentHeight;
-            // Cover the full vanilla sidebar panel, title/score columns, and
-            // antialias/scale rounding. Slightly generous edges prevent narrow
-            // glyphs and the rightmost score column from falling outside selection.
-            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+13)*sx);
-            y=Math.round(Veyra.scoreboardOffsetY*sh+(sh/2f-contentH/2f)*sy-4*sy);
-            return new Bounds(x,y,Math.max(1,Math.round((contentW+16)*sx)),Math.max(1,Math.round((contentH+8)*sy)));
+            // Match the sidebar panel's actual fill rectangle: the preview and
+            // vanilla sidebar both extend two pixels beyond the content box.
+            // Avoid the previous oversized padding that made selection feel offset.
+            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+10)*sx);
+            y=Math.round(Veyra.scoreboardOffsetY*sh+(sh/2f-contentH/2f-2)*sy);
+            return new Bounds(x,y,Math.max(1,Math.round((contentW+10)*sx)),Math.max(1,Math.round((contentH+2)*sy)));
         }
         float scale=Veyra.hudElementScale[id];
         if(id==0){
