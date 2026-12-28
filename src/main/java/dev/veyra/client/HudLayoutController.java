@@ -121,9 +121,9 @@ public final class HudLayoutController {
             // the renderer's natural precision; alignment is applied only nearby.
             int targetX = (int) Math.round(mouseX - grabX);
             int targetY = (int) Math.round(mouseY - grabY);
-            int[] aligned = snapPosition(element, targetX, targetY, screenWidth, screenHeight);
-            element.offsetX(clampOffset(startOffsetX + (aligned[0] - startBounds.x()) / sw));
-            element.offsetY(clampOffset(startOffsetY + (aligned[1] - startBounds.y()) / sh));
+            // No magnetic snapping: keep both axes continuously attached to the pointer.
+            element.offsetX(clampOffset(startOffsetX + (targetX - startBounds.x()) / sw));
+            element.offsetY(clampOffset(startOffsetY + (targetY - startBounds.y()) / sh));
             return true;
         }
 
