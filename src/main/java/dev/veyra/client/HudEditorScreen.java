@@ -293,7 +293,7 @@ public final class HudEditorScreen extends Screen {
         }
         if(selected>=0){
             int toolbarY=32, toolbarX=width/2-160, lockX=toolbarX;
-            int sizeX=toolbarX+138, homeX=toolbarX+222, resetX=toolbarX+266;
+            int sizeX=toolbarX+138, homeX=toolbarX+222, resetButtonX=toolbarX+266;
             d.fill(toolbarX,toolbarY,toolbarX+320,toolbarY+22,0xE5101722);
             d.fill(toolbarX,toolbarY,toolbarX+320,toolbarY+1,ACCENT);
             d.fill(lockX+2,toolbarY+1,lockX+24,toolbarY+21,PANEL);
@@ -346,7 +346,7 @@ public final class HudEditorScreen extends Screen {
             if(!locked()&&my>=toolbarY+1&&my<toolbarY+21){
                 if(mx>=sizeX&&mx<sizeX+80){originalSize();return true;}
                 if(mx>=homeX&&mx<homeX+42){home();return true;}
-                if(mx>=resetX&&mx<resetX+48){reset();return true;}
+                if(mx>=resetButtonX&&mx<resetButtonX+48){reset();return true;}
             }
         }
         boolean hitElement=layout.press(mx,my);
