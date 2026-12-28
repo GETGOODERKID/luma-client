@@ -420,7 +420,7 @@ public final class VeyraScreen extends Screen {
                 choiceRow(d,"Entity outline color",Veyra.hitboxColorName(),977);
                 slider(d,"Outline thickness",String.format(java.util.Locale.ROOT,"%.1f px",Veyra.hitboxThickness),(Veyra.hitboxThickness-1f)/4f,44);
                 choiceRow(d,"Block outline color",Veyra.blockOutlineColorName(),978);
-                text(d,"Only selected categories are drawn. Entity lists refresh every 4 ticks to reduce overhead.",cx+8,optionY+4,MUTED);
+                text(d,"Entity lists refresh every 2 ticks; dropped items and projectiles use thinner outlines.",cx+8,optionY+4,MUTED);
                 optionY+=24;
             } else if(detail==36){
                 heading(d,"Motion Blur");
