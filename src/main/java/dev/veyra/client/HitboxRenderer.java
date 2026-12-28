@@ -109,6 +109,6 @@ public final class HitboxRenderer {
         v.vertex(m,(float)a.x,(float)a.y,(float)a.z).color(r,g,bl,1.0F)
                 .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(lineWidth);
         v.vertex(m,(float)b.x,(float)b.y,(float)b.z).color(r,g,bl,1.0F)
-                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(Veyra.hitboxThickness);
+                .normal(m,(float)normal.x,(float)normal.y,(float)normal.z).lineWidth(lineWidth);
     }
 }
