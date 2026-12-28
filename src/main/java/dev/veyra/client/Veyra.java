@@ -19,6 +19,14 @@ public final class Veyra {
     public static final String[] NAMES = {"Fullbright", "FPS counter", "Coordinates", "Direction", "Clock", "Speed", "Crosshair", "Health", "Armor", "Hunger", "Biome", "Ping", "Session time", "Client badge", "Keystrokes", "CPS Counter", "Armor Durability", "Potion Timers", "Target Info", "Held Item", "Item Durability", "World Info", "Player Preview", "XP Info", "Inventory Counts", "Chunk Info", "Block Info", "Saturation", "Nearby Players", "Weather", "FPS Graph", "Light Level", "Jump Counter", "Zoom", "Freelook", "Waypoints", "Motion Blur", "Hitboxes", "3D Skin Layers"};
     public static final String[] DESCRIPTIONS = {"Maximum lightmap brightness", "Frames per second", "Position in the world", "Facing direction", "Local time", "Movement in blocks per second", "Minimal center reticle", "Current health", "Armor points", "Food level", "Current biome", "Connection latency", "Time since client launch", "Permanent Veyra badge on your nametag and player-list name", "Show pressed movement keys", "Count left and right mouse clicks per second", "Show remaining durability for equipped armor", "Show remaining time for active effects", "Show the name and health of the entity under your crosshair", "Show your currently held item", "Show remaining durability of your held item", "Show the current dimension and in-game time", "Show a live 3D preview of your player skin on the HUD", "Show XP level and progress to the next level", "Count totems, pearls, arrows and rockets in your inventory", "Show the chunk coordinates you are standing in", "Show a Jade-style block or dropped-item information panel", "Show your current food saturation", "Count other players in the current world", "Show whether it is raining or thundering", "Show a compact live FPS history graph", "Show the current block light level at your position", "Count jumps during this play session", "Zoom with configurable strength and smooth transitions", "Hold a key to look around without changing player rotation", "Save and display locations in your current world", "Camera-motion directional blur with adjustable strength and sample quality", "Thin entity bounding boxes with optional look-direction rays", "Add adjustable depth to the head, jacket, sleeves and pants of player skins"};
     public static final boolean[] enabled = {false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false};
+    public static final int HUD_PANEL_WIDTH = 180;
+    public static final int HUD_PANEL_HEIGHT = 16;
+    private static final net.minecraft.util.Identifier HUD_SMOOTH_FONT =
+            net.minecraft.util.Identifier.of("veyra_client", "hud_smooth");
+    public static net.minecraft.text.Text hudFontText(String value) {
+        return net.minecraft.text.Text.literal(value)
+                .setStyle(net.minecraft.text.Style.EMPTY.withFont(HUD_SMOOTH_FONT));
+    }
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
     public static boolean pauseLight=true, blockLight=true, skyLight=true, hideDarkness=true, brightStatus=false;
@@ -554,8 +562,8 @@ public final class Veyra {
             matrices.pushMatrix();
             matrices.translate(hudElementX[0]*d.getScaledWindowWidth()/scale,hudElementY[0]*d.getScaledWindowHeight()/scale);
             matrices.scale(hudElementScale[0]*hudElementWidthScale[0],hudElementScale[0]*hudElementHeightScale[0]);
-            d.fill(0,0,f.getWidth(text)+13,15,0xD0232830);
-            d.drawText(f,text,6,3,moduleTextColor(0,-1),false);
+            d.fill(0,0,HUD_PANEL_WIDTH,HUD_PANEL_HEIGHT,0xD0232830);
+            d.drawText(f,hudFontText(text),6,4,moduleTextColor(0,-1),false);
             matrices.popMatrix();
             y=18;
         }
@@ -662,15 +670,14 @@ public final class Veyra {
                 case 32 -> "Jumps " + jumpCount;
                 default -> "";
             };
-            int w = f.getWidth(value) + 13;
             float ms=0.75f + moduleScale[i]*1.25f;
             matrices.pushMatrix();
             matrices.translate(hudElementX[i]*d.getScaledWindowWidth()/scale,
                     y+hudElementY[i]*d.getScaledWindowHeight()/scale);
             matrices.scale(ms*hudElementScale[i]*hudElementWidthScale[i],ms*hudElementScale[i]*hudElementHeightScale[i]);
-            if(moduleBackground[i]) d.fill(0,0,w,15,0xD0232323);
+            if(moduleBackground[i]) d.fill(0,0,HUD_PANEL_WIDTH,HUD_PANEL_HEIGHT,0xD0232323);
             int pingForColor=i==11?pingValue():-1;
-            d.drawText(f,value,6,3,moduleTextColor(i,pingForColor),moduleShadow[i]);
+            d.drawText(f,hudFontText(value),6,4,moduleTextColor(i,pingForColor),moduleShadow[i]);
             matrices.popMatrix();
             y += Math.round(18*ms);
         }
