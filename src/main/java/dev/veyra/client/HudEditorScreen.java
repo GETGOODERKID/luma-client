@@ -302,7 +302,7 @@ public final class HudEditorScreen extends Screen {
             if(!locked()){
                 button(d,sizeX,toolbarY+1,80,20,"ORIGINAL SIZE",mx>=sizeX&&mx<sizeX+80&&my>=toolbarY+1&&my<toolbarY+21);
                 button(d,homeX,toolbarY+1,42,20,"HOME",mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21);
-                button(d,resetX,toolbarY+1,48,20,"RESET",mx>=resetX&&mx<resetX+48&&my>=toolbarY+1&&my<toolbarY+21);
+                button(d,resetButtonX,toolbarY+1,48,20,"RESET",mx>=resetButtonX&&mx<resetButtonX+48&&my>=toolbarY+1&&my<toolbarY+21);
             }
         }
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
@@ -341,7 +341,7 @@ public final class HudEditorScreen extends Screen {
         if(mx>=resetX&&mx<resetX+55&&my>=8&&my<25){resetConfirm=true;return true;}
         if(selected>=0){
             int toolbarY=32, toolbarX=width/2-160, lockX=toolbarX;
-            int sizeX=toolbarX+138, homeX=toolbarX+222, resetX=toolbarX+266;
+            int sizeX=toolbarX+138, homeX=toolbarX+222, resetButtonX=toolbarX+266;
             if(mx>=lockX+2&&mx<lockX+26&&my>=toolbarY+1&&my<toolbarY+21){setLocked(!locked());Veyra.save();return true;}
             if(!locked()&&my>=toolbarY+1&&my<toolbarY+21){
                 if(mx>=sizeX&&mx<sizeX+80){originalSize();return true;}
