@@ -22,14 +22,7 @@ public final class Veyra {
     public static final int HUD_PANEL_HEIGHT = 16;
     /** Compact panel width: actual label width plus the same six-pixel inset on each side. */
     public static int hudPanelWidth(String value) {
-        return Math.max(24, MinecraftClient.getInstance().textRenderer.getWidth(hudFontText(value)) + 12);
-    }
-    private static final net.minecraft.util.Identifier HUD_SMOOTH_FONT =
-            net.minecraft.util.Identifier.of("veyra_client", "hud_smooth");
-    public static net.minecraft.text.Text hudFontText(String value) {
-        return net.minecraft.text.Text.literal(value)
-                .setStyle(net.minecraft.text.Style.EMPTY.withFont(
-                        new net.minecraft.text.StyleSpriteSource.Font(HUD_SMOOTH_FONT)));
+        return Math.max(24, MinecraftClient.getInstance().textRenderer.getWidth(value) + 12);
     }
     public static int animation = 0;
     // Fullbright controls apply only while the module is enabled.
