@@ -739,7 +739,7 @@ public final class Veyra {
         float sy=scoreboardScale*scoreboardHeightScale;
         // Keep the sidebar's right edge anchored while scaling, using the
         // same transform as the live scoreboard mixin and editor hitbox.
-        matrices.translate((1f-sx)*sw+scoreboardOffsetX*sw,scoreboardOffsetY*sh);
+        matrices.translate((1f-sx)*sw+scoreboardOffsetX*sw,(1f-sy)*sh*0.5f+scoreboardOffsetY*sh);
         matrices.scale(sx,sy);
         d.fill(x-2,y-2,x+boxWidth,y+scoreboardContentHeight,0x990E131B);
         d.fill(x-2,y-2,x+boxWidth,y-1,0xFFB77CFF);
