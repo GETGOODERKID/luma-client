@@ -94,24 +94,23 @@ public final class HudEditorScreen extends Screen {
             int chatWidth=ChatHud.getWidth(options.getChatWidth().getValue());
             int chatHeight=ChatHud.getHeight(options.getChatHeightUnfocused().getValue());
             float sx=Veyra.chatScaleX,sy=Veyra.chatScaleY;
-            // ChatHud's drawable message area begins at its 2px left inset.
-            // Include the full inset in the editor hitbox so the visible text
-            // and background are selectable, including at non-unit scales.
-            x=Math.round(Veyra.chatOffsetX*sw+2*sx);
-            y=Math.round(sh-40*sy-chatHeight*sy+Veyra.chatOffsetY*sh-2*sy);
-            return new Bounds(x,y,Math.max(1,Math.round((chatWidth+2)*sx)),Math.max(1,Math.round((chatHeight+2)*sy)));
+            // Include the ChatHud background, message inset, and fractional-scale
+            // rounding on every edge. A small outer allowance is intentional:
+            // the editor hitbox should cover the complete visible chat surface.
+            x=Math.round(Veyra.chatOffsetX*sw-3*sx);
+            y=Math.round(sh-40*sy-chatHeight*sy+Veyra.chatOffsetY*sh-4*sy);
+            return new Bounds(x,y,Math.max(1,Math.round((chatWidth+8)*sx)),Math.max(1,Math.round((chatHeight+8)*sy)));
         }
         if(id==38){
             float sx=Veyra.scoreboardScale*Veyra.scoreboardWidthScale;
             float sy=Veyra.scoreboardScale*Veyra.scoreboardHeightScale;
             int contentW=Veyra.scoreboardContentWidth,contentH=Veyra.scoreboardContentHeight;
-            // Vanilla's sidebar is right-aligned and vertically centered; mirror its real content size.
-            // Match the actual vanilla/sidebar background rectangle, including
-            // its two-pixel outer padding on the left and top.
-            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+10)*sx);
-            // Scoreboard scaling is applied from the screen origin on Y.
-            y=Math.round(Veyra.scoreboardOffsetY*sh+(sh/2f-contentH/2f)*sy-2*sy);
-            return new Bounds(x,y,Math.max(1,Math.round((contentW+10)*sx)),Math.max(1,Math.round((contentH+2)*sy)));
+            // Cover the full vanilla sidebar panel, title/score columns, and
+            // antialias/scale rounding. Slightly generous edges prevent narrow
+            // glyphs and the rightmost score column from falling outside selection.
+            x=Math.round(sw+Veyra.scoreboardOffsetX*sw-(contentW+13)*sx);
+            y=Math.round(Veyra.scoreboardOffsetY*sh+(sh/2f-contentH/2f)*sy-4*sy);
+            return new Bounds(x,y,Math.max(1,Math.round((contentW+16)*sx)),Math.max(1,Math.round((contentH+8)*sy)));
         }
         float scale=Veyra.hudElementScale[id];
         if(id==0){
@@ -172,18 +171,28 @@ public final class HudEditorScreen extends Screen {
     private boolean isLocked(int id){return id==38?Veyra.scoreboardLocked:id==39?Veyra.chatLocked:id>=0&&Veyra.hudElementLocked[id];}
     private boolean locked(){return isLocked(selected);}
     private void setLocked(boolean value){if(selected==38)Veyra.scoreboardLocked=value;else if(selected==39)Veyra.chatLocked=value;else if(selected>=0)Veyra.hudElementLocked[selected]=value;}
-    private void reset(){
-        if(selected==38){
-            Veyra.scoreboardOffsetX=0;Veyra.scoreboardOffsetY=0;Veyra.scoreboardScale=1f;
-            Veyra.scoreboardWidthScale=1f;Veyra.scoreboardHeightScale=1f;Veyra.scoreboardLocked=false;
-        }else if(selected==39){
-            Veyra.chatOffsetX=0;Veyra.chatOffsetY=0;Veyra.chatScaleX=1f;Veyra.chatScaleY=1f;Veyra.chatLocked=false;
-        }else if(selected>=0){
-            Veyra.hudElementX[selected]=0;Veyra.hudElementY[selected]=0;
-            Veyra.hudElementScale[selected]=1f;Veyra.hudElementWidthScale[selected]=1f;
-            Veyra.hudElementHeightScale[selected]=1f;Veyra.hudElementLocked[selected]=false;
-        }
+    /** Restore only the selected element's default screen position. */
+    private void home(){
+        if(selected==38){Veyra.scoreboardOffsetX=0f;Veyra.scoreboardOffsetY=0f;}
+        else if(selected==39){Veyra.chatOffsetX=0f;Veyra.chatOffsetY=0f;}
+        else if(selected>=0){Veyra.hudElementX[selected]=0f;Veyra.hudElementY[selected]=0f;}
         syncFields();Veyra.save();
+    }
+    /** Restore the selected element's original dimensions without moving it. */
+    private void originalSize(){
+        if(selected==38){Veyra.scoreboardScale=1f;Veyra.scoreboardWidthScale=1f;Veyra.scoreboardHeightScale=1f;}
+        else if(selected==39){Veyra.chatScaleX=1f;Veyra.chatScaleY=1f;}
+        else if(selected>=0){Veyra.hudElementScale[selected]=1f;Veyra.hudElementWidthScale[selected]=1f;Veyra.hudElementHeightScale[selected]=1f;}
+        syncFields();Veyra.save();
+    }
+    /** Reset combines Home and Original Size and also unlocks the element. */
+    private void reset(){
+        home();
+        originalSize();
+        if(selected==38)Veyra.scoreboardLocked=false;
+        else if(selected==39)Veyra.chatLocked=false;
+        else if(selected>=0)Veyra.hudElementLocked[selected]=false;
+        Veyra.save();
     }
     private void resetAll(){
         Veyra.hudX=0f;Veyra.hudY=0f;Veyra.hudScale=0.25f;
@@ -283,13 +292,18 @@ public final class HudEditorScreen extends Screen {
             handle(d,b.x,b.y+b.h/2);handle(d,b.x+b.w,b.y+b.h/2);
         }
         if(selected>=0){
-            int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
-            d.fill(toolbarX,toolbarY,toolbarX+210,toolbarY+22,0xE5101722);
-            d.fill(toolbarX,toolbarY,toolbarX+210,toolbarY+1,ACCENT);
+            int toolbarY=32, toolbarX=width/2-160, lockX=toolbarX;
+            int sizeX=toolbarX+138, homeX=toolbarX+222, resetX=toolbarX+266;
+            d.fill(toolbarX,toolbarY,toolbarX+320,toolbarY+22,0xE5101722);
+            d.fill(toolbarX,toolbarY,toolbarX+320,toolbarY+1,ACCENT);
             d.fill(lockX+2,toolbarY+1,lockX+24,toolbarY+21,PANEL);
             drawLock(d,lockX+6,toolbarY+2,locked());
             d.drawText(textRenderer,selectedName(),toolbarX+31,toolbarY+7,WHITE,false);
-            if(!locked()) button(d,homeX,toolbarY+1,42,20,"HOME",mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21);
+            if(!locked()){
+                button(d,sizeX,toolbarY+1,80,20,"ORIGINAL SIZE",mx>=sizeX&&mx<sizeX+80&&my>=toolbarY+1&&my<toolbarY+21);
+                button(d,homeX,toolbarY+1,42,20,"HOME",mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21);
+                button(d,resetX,toolbarY+1,48,20,"RESET",mx>=resetX&&mx<resetX+48&&my>=toolbarY+1&&my<toolbarY+21);
+            }
         }
         int resetX=width-112,saveX=width-51,modsX=width/2-29;
         button(d,modsX,8,58,17,"MODS",mx>=modsX&&mx<modsX+58&&my>=8&&my<25);
@@ -326,9 +340,14 @@ public final class HudEditorScreen extends Screen {
         if(mx>=saveX&&mx<saveX+42&&my>=8&&my<25){Veyra.save();MinecraftClient.getInstance().setScreen(parent);return true;}
         if(mx>=resetX&&mx<resetX+55&&my>=8&&my<25){resetConfirm=true;return true;}
         if(selected>=0){
-            int toolbarY=32, toolbarX=width/2-105, lockX=toolbarX, homeX=toolbarX+164;
+            int toolbarY=32, toolbarX=width/2-160, lockX=toolbarX;
+            int sizeX=toolbarX+138, homeX=toolbarX+222, resetX=toolbarX+266;
             if(mx>=lockX+2&&mx<lockX+26&&my>=toolbarY+1&&my<toolbarY+21){setLocked(!locked());Veyra.save();return true;}
-            if(!locked()&&mx>=homeX&&mx<homeX+42&&my>=toolbarY+1&&my<toolbarY+21){reset();return true;}
+            if(!locked()&&my>=toolbarY+1&&my<toolbarY+21){
+                if(mx>=sizeX&&mx<sizeX+80){originalSize();return true;}
+                if(mx>=homeX&&mx<homeX+42){home();return true;}
+                if(mx>=resetX&&mx<resetX+48){reset();return true;}
+            }
         }
         boolean hitElement=layout.press(mx,my);
         selected=layout.selectedId();
