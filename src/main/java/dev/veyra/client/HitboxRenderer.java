@@ -60,13 +60,13 @@ public final class HitboxRenderer {
         // Vanilla entity renderers interpolate between the previous and current
         // tick positions. Do the same here; using getBoundingBox() directly
         // snaps outlines at 20 Hz while models are moving smoothly at frame rate.
-        float tickDelta=client.getRenderTickCounter().getTickDelta(false);
+        float tickDelta=client.getRenderTickCounter().getTickProgress(false);
         for(Entity entity:cachedEntities){
             if(!entity.isAlive() || !isCategoryEnabled(entity))continue;
             if(entity==client.player&&client.options.getPerspective().isFirstPerson())continue;
             Vec3d interpolatedPos=entity.getLerpedPos(tickDelta);
             if(interpolatedPos.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
-            Vec3d positionCorrection=interpolatedPos.subtract(entity.getPos());
+            Vec3d positionCorrection=interpolatedPos.subtract(new Vec3d(entity.getX(),entity.getY(),entity.getZ()));
             Box bounds=entity.getBoundingBox().offset(positionCorrection)
                     .offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
             drawWireBox(matrix,consumer,bounds,r,g,b);
