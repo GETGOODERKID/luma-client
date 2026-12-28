@@ -40,7 +40,7 @@ public final class HitboxRenderer {
         if(camera==null)return;
         Vec3d cameraPos=camera.getCameraPos();
         long worldTick=client.world.getTime();
-        if(cachedWorld!=client.world || worldTick-lastScanTick>=4 || worldTick<lastScanTick){
+        if(cachedWorld!=client.world || worldTick-lastScanTick>=1 || worldTick<lastScanTick){
             Box search=new Box(cameraPos.x-SEARCH_DISTANCE,cameraPos.y-SEARCH_DISTANCE,cameraPos.z-SEARCH_DISTANCE,
                     cameraPos.x+SEARCH_DISTANCE,cameraPos.y+SEARCH_DISTANCE,cameraPos.z+SEARCH_DISTANCE);
             cachedEntities=client.world.getEntitiesByClass(Entity.class,search,Entity::isAlive);
@@ -57,11 +57,18 @@ public final class HitboxRenderer {
         var matrix=matrices.peek();
         int color=Veyra.hitboxColor();
         float r=((color>>>16)&255)/255.0F,g=((color>>>8)&255)/255.0F,b=(color&255)/255.0F;
+        // Vanilla entity renderers interpolate between the previous and current
+        // tick positions. Do the same here; using getBoundingBox() directly
+        // snaps outlines at 20 Hz while models are moving smoothly at frame rate.
+        float tickDelta=client.getRenderTickCounter().getTickDelta(false);
         for(Entity entity:cachedEntities){
             if(!entity.isAlive() || !isCategoryEnabled(entity))continue;
             if(entity==client.player&&client.options.getPerspective().isFirstPerson())continue;
-            if(entity.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
-            Box bounds=entity.getBoundingBox().offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
+            Vec3d interpolatedPos=entity.getLerpedPos(tickDelta);
+            if(interpolatedPos.squaredDistanceTo(cameraPos)>MAX_DISTANCE*MAX_DISTANCE)continue;
+            Vec3d positionCorrection=interpolatedPos.subtract(entity.getPos());
+            Box bounds=entity.getBoundingBox().offset(positionCorrection)
+                    .offset(-cameraPos.x,-cameraPos.y,-cameraPos.z);
             drawWireBox(matrix,consumer,bounds,r,g,b);
         }
     }
