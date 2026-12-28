@@ -171,7 +171,9 @@ public final class HudLayoutController {
     private int[] snapPosition(Element moving, int x, int y, int screenWidth, int screenHeight) {
         int snappedX = x;
         int snappedY = y;
-        int tolerance = 5;
+        // Keep snapping subtle: a two-pixel capture radius gives alignment
+        // assistance without pulling the HUD toward nearby elements.
+        final int tolerance = 2;
         int movingW = moving.bounds().width();
         int movingH = moving.bounds().height();
         int bestX = tolerance + 1, bestY = tolerance + 1;
@@ -180,15 +182,17 @@ public final class HudLayoutController {
             Bounds b = other.bounds();
             int[] xTargets = {b.x(), b.x() + b.width() - movingW, b.x() + b.width(), b.x() - movingW, b.x() + b.width() / 2 - movingW / 2};
             int[] yTargets = {b.y(), b.y() + b.height() - movingH, b.y() + b.height(), b.y() - movingH, b.y() + b.height() / 2 - movingH / 2};
+            // Compare every candidate to the original pointer target, not to a
+            // previously snapped candidate. This prevents chained magnetic jumps.
             for (int candidate : xTargets) {
-                int distance = Math.abs(candidate - snappedX);
+                int distance = Math.abs(candidate - x);
                 if (distance <= tolerance && distance < bestX) {
                     snappedX = candidate;
                     bestX = distance;
                 }
             }
             for (int candidate : yTargets) {
-                int distance = Math.abs(candidate - snappedY);
+                int distance = Math.abs(candidate - y);
                 if (distance <= tolerance && distance < bestY) {
                     snappedY = candidate;
                     bestY = distance;
